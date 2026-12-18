@@ -16,6 +16,7 @@ export class SessionTimerService {
   private warningTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private sessionCheckId: ReturnType<typeof setInterval> | null = null;
   private lastActivity = 0;
+  private lastResetAt = 0;
   private isRunning = false;
   private swalVisible = false;
 
@@ -88,10 +89,12 @@ export class SessionTimerService {
   }
 
   private onActivity = (): void => {
-    this.lastActivity = Date.now();
-    // Si el SweetAlert de aviso está visible, NO cerrarlo:
-    // dejar que el usuario decida si dar "Continuar".
-    if (!this.swalVisible) {
+    const now = Date.now();
+    this.lastActivity = now;
+    // Si el SweetAlert de aviso está visible, NO cerrarlo.
+    // Throttle de 1 s para no recrear timers en cada píxel de mousemove/scroll.
+    if (!this.swalVisible && now - this.lastResetAt >= 1000) {
+      this.lastResetAt = now;
       this.resetTimers();
     }
   };
@@ -157,6 +160,7 @@ export class SessionTimerService {
       },
     }).then((result) => {
       this.swalVisible = false;
+      if (!this.isRunning) return;
       if (result.isConfirmed) {
         this.lastActivity = Date.now();
         // Renovar la actividad en el backend para que la sesión siga válida

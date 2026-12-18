@@ -1,0 +1,18 @@
+@if (loading.visible()) {
+      <div
+        class="fixed inset-0 z-[200] flex items-center justify-center bg-[#0F172A]/50 backdrop-blur-[2px] p-4 animate-backdrop-in"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <div class="flex flex-col items-center gap-3.5 px-8 py-6 rounded-2xl bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#3B5278] shadow-2xl min-w-[200px] animate-modal-in">
+          <div class="relative w-11 h-11">
+            <div class="absolute inset-0 rounded-full border-[3px] border-[#CBD5E1]/50 dark:border-[#3B5278]/50"></div>
+            <div class="absolute inset-0 rounded-full border-[3px] border-transparent border-t-[#1B365D] dark:border-t-[#0D9488] animate-spin"></div>
+          </div>
+          <span class="text-sm font-extrabold tracking-wide text-[#1B365D] dark:text-white">
+            {{ loading.mensaje() }}
+          </span>
+        </div>
+      </div>
+    }

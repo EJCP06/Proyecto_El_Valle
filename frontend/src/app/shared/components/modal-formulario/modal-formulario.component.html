@@ -1,0 +1,200 @@
+@if (abierto) {
+      <div
+        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4"
+        role="dialog"
+        aria-modal="true"
+        (click)="onBackdropClick()"
+      >
+        <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]"></div>
+
+        <div
+          class="relative z-10 w-full flex flex-col bg-white dark:bg-[#111C33] shadow-2xl border border-[#CBD5E1] dark:border-[#1E2D4A] rounded-t-3xl sm:rounded-2xl overflow-hidden max-h-[92vh] animate-modal-in"
+          [ngClass]="claseAncho"
+          (click)="$event.stopPropagation()"
+        >
+          <!-- Cabecera: Azul Institucional en claro, Verde Comunitario en oscuro -->
+          <div class="flex items-center justify-between p-4 sm:p-6 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
+            <div class="min-w-0">
+              <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate">{{ titulo }}</h3>
+              @if (subtitulo) {
+                <p class="text-[11px] sm:text-xs text-white/85 font-normal mt-0.5 truncate">{{ subtitulo }}</p>
+              }
+            </div>
+            <button
+              type="button"
+              class="w-8 h-8 flex items-center justify-center rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-all cursor-pointer disabled:opacity-40"
+              aria-label="Cerrar"
+              [disabled]="guardando"
+              (click)="cerrar.emit()"
+            >
+              <lucide-icon [name]="X" class="w-5 h-5"></lucide-icon>
+            </button>
+          </div>
+
+          <!-- Cuerpo -->
+          <form (ngSubmit)="onSubmit()" class="p-4 sm:p-6 overflow-y-auto flex-1">
+            @if (camposVisibles.length) {
+              <div class="grid grid-cols-1 gap-4" [class.md:grid-cols-2]="columnas === 2">
+                @for (campo of camposVisibles; track campo.clave) {
+                  <div [class.md:col-span-2]="columnas === 2 && campo.colSpan === 2">
+                    @if (obtenerTemplate(campo.clave); as tpl) {
+                      <ng-container
+                        *ngTemplateOutlet="tpl; context: { $implicit: modelo, modelo: modelo, campo: campo }"
+                      ></ng-container>
+                    } @else if (campo.tipo === 'checkbox') {
+                      <div>
+                        <span class="form-label">{{ campo.etiqueta }}</span>
+                        <label
+                          class="inline-flex items-center gap-3 px-3.5 py-2 rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-white dark:bg-[#16223C] hover:border-[#0D9488]/60 transition-all cursor-pointer select-none"
+                          [class.opacity-50]="estaDeshabilitado(campo)"
+                          [class.pointer-events-none]="estaDeshabilitado(campo)"
+                        >
+                          <input
+                            type="checkbox"
+                            [name]="campo.clave"
+                            class="sr-only"
+                            [ngModel]="modelo[campo.clave]"
+                            (ngModelChange)="onValorCampoChange(campo, $event)"
+                            [disabled]="estaDeshabilitado(campo)"
+                          />
+                          <span
+                            class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200"
+                            [class.bg-[#0D9488]]="modelo[campo.clave]"
+                            [class.bg-[#CBD5E1]]="!modelo[campo.clave]"
+                            [class.dark:bg-[#253657]]="!modelo[campo.clave]"
+                          >
+                            <span
+                              class="inline-block h-5 w-5 rounded-full bg-[#FFFFFF] shadow-sm transition-transform duration-200"
+                              [style.transform]="modelo[campo.clave] ? 'translateX(22px)' : 'translateX(2px)'"
+                            ></span>
+                          </span>
+                          <span
+                            class="text-xs font-extrabold uppercase tracking-wider transition-colors"
+                            [class.text-[#0D9488]]="modelo[campo.clave]"
+                            [class.dark:text-[#34D399]]="modelo[campo.clave]"
+                            [class.text-[#475569]]="!modelo[campo.clave]"
+                            [class.dark:text-slate-400]="!modelo[campo.clave]"
+                          >
+                            {{ modelo[campo.clave] ? 'ACTIVO' : 'INACTIVO' }}
+                          </span>
+                        </label>
+                        @if (obtenerAyuda(campo); as textoAyuda) {
+                          <p class="mt-1 text-[11px] text-[#475569] dark:text-slate-400 ml-1">{{ textoAyuda }}</p>
+                        }
+                      </div>
+                    } @else {
+                      <label class="form-label" [attr.for]="'campo-' + campo.clave">
+                        {{ campo.etiqueta }}@if (campo.requerido) { <span class="text-[#D82777]">*</span> }
+                      </label>
+
+                      @switch (campo.tipo || 'text') {
+                        @case ('select') {
+                          <app-autocomplete-select
+                            [items]="obtenerOpciones(campo)"
+                            [value]="modelo[campo.clave]"
+                            [disabled]="estaDeshabilitado(campo)"
+                            [placeholder]="
+                              campo.opcionVacia !== undefined
+                                ? obtenerOpcionVacia(campo)
+                                : campo.placeholder || 'Seleccione...'
+                            "
+                            [buscarPlaceholder]="'Buscar ' + campo.etiqueta.toLowerCase() + '...'"
+                            [ariaLabel]="campo.etiqueta"
+                            [allowClear]="!campo.requerido || campo.opcionVacia !== undefined"
+                            [clearValue]="campo.valorVacio !== undefined ? campo.valorVacio : ''"
+                            [optionLabel]="etiquetaOpcion"
+                            [optionValue]="valorOpcion"
+                            (valueChange)="onValorCampoChange(campo, $event)"
+                          ></app-autocomplete-select>
+                        }
+                        @case ('textarea') {
+                          <div class="flex items-start gap-2.5 px-3.5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl focus-within:ring-4 focus-within:ring-blue-600/15 focus-within:border-[#2563EB] transition-all">
+                            <lucide-icon [name]="obtenerIcono(campo)" class="w-4 h-4 shrink-0 mt-0.5 text-[#1B365D]/70 dark:text-[#34D399]"></lucide-icon>
+                            <textarea
+                              class="w-full min-w-0 bg-transparent text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none font-normal text-sm resize-y"
+                              [id]="'campo-' + campo.clave"
+                              [name]="campo.clave"
+                              [rows]="campo.filas ?? 3"
+                              [ngModel]="modelo[campo.clave]"
+                              (ngModelChange)="onValorCampoChange(campo, $event)"
+                              [disabled]="estaDeshabilitado(campo)"
+                              [required]="!!campo.requerido"
+                              [attr.maxlength]="campo.maxlength ?? null"
+                              [placeholder]="campo.placeholder || campo.etiqueta"
+                            ></textarea>
+                          </div>
+                        }
+                        @case ('number') {
+                          <div class="flex items-center gap-2.5 px-3.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl focus-within:ring-4 focus-within:ring-blue-600/15 focus-within:border-[#2563EB] transition-all">
+                            <lucide-icon [name]="obtenerIcono(campo)" class="w-4 h-4 shrink-0 text-[#1B365D]/70 dark:text-[#34D399]"></lucide-icon>
+                            <input
+                              type="number"
+                              class="w-full min-w-0 py-2.5 bg-transparent text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none font-normal text-sm"
+                              [class.font-mono]="campo.mono"
+                              [id]="'campo-' + campo.clave"
+                              [name]="campo.clave"
+                              [ngModel]="modelo[campo.clave]"
+                              (ngModelChange)="onValorCampoChange(campo, $event)"
+                              [disabled]="estaDeshabilitado(campo)"
+                              [required]="!!campo.requerido"
+                              [attr.min]="campo.min ?? null"
+                              [attr.max]="campo.max ?? null"
+                              [attr.step]="campo.step ?? null"
+                              [placeholder]="campo.placeholder || campo.etiqueta"
+                            />
+                          </div>
+                        }
+                        @default {
+                          <div class="flex items-center gap-2.5 px-3.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl focus-within:ring-4 focus-within:ring-blue-600/15 focus-within:border-[#2563EB] transition-all">
+                            <lucide-icon [name]="obtenerIcono(campo)" class="w-4 h-4 shrink-0 text-[#1B365D]/70 dark:text-[#34D399]"></lucide-icon>
+                            <input
+                              [type]="campo.tipo || 'text'"
+                              class="w-full min-w-0 py-2.5 bg-transparent text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none font-normal text-sm"
+                              [class.font-mono]="campo.mono"
+                              [class.uppercase]="campo.mayusculas"
+                              [id]="'campo-' + campo.clave"
+                              [name]="campo.clave"
+                              [ngModel]="modelo[campo.clave]"
+                              (ngModelChange)="onValorCampoChange(campo, $event)"
+                              [disabled]="estaDeshabilitado(campo)"
+                              [required]="!!campo.requerido"
+                              [attr.maxlength]="campo.maxlength ?? null"
+                              [placeholder]="campo.placeholder || campo.etiqueta"
+                            />
+                          </div>
+                        }
+                      }
+
+                      @if (obtenerAyuda(campo); as textoAyuda) {
+                        <p class="mt-1 text-[11px] text-[#475569] dark:text-slate-400 ml-1">{{ textoAyuda }}</p>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+            <ng-content></ng-content>
+
+            <!-- Pie -->
+            <div class="flex items-center justify-end gap-3 pt-4 mt-5 border-t border-[#CBD5E1] dark:border-[#1E2D4A]">
+              <button
+                type="button"
+                class="btn-secondary"
+                [disabled]="guardando"
+                (click)="cerrar.emit()"
+              >
+                {{ textoCancelar }}
+              </button>
+              <button
+                type="submit"
+                class="btn-primary"
+                [disabled]="guardando || !esValido"
+              >
+                {{ guardando ? textoGuardando : textoGuardar }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }

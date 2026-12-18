@@ -21,5 +21,9 @@ export const permissionGuard: CanActivateFn = (route, _state) => {
     return true;
   }
 
-  return router.createUrlTree(['/app/dashboard']);
+  if (modulo !== 'dashboard' && auth.hasPermission('dashboard', 'ver')) {
+    return router.createUrlTree(['/app/dashboard']);
+  }
+
+  return router.createUrlTree(['/app/perfil']);
 };

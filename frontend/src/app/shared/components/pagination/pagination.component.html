@@ -1,0 +1,30 @@
+<div class="flex items-center justify-between gap-3">
+      <div class="text-xs text-[#475569] dark:text-slate-300 font-semibold">
+        {{ endItem }} de {{ totalItems }}
+      </div>
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          (click)="goToPage(currentPage - 1, $event)"
+          [disabled]="currentPage <= 1"
+          aria-label="Página anterior"
+          class="flex items-center justify-center w-7 h-7 text-sm font-bold rounded-lg text-[#1B365D] dark:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+        >
+          &lsaquo;
+        </button>
+
+        <span class="px-1.5 text-xs font-bold text-[#1B365D] dark:text-white whitespace-nowrap">
+          {{ currentPage }} / {{ totalPages }}
+        </span>
+
+        <button
+          type="button"
+          (click)="goToPage(currentPage + 1, $event)"
+          [disabled]="currentPage >= totalPages"
+          aria-label="Página siguiente"
+          class="flex items-center justify-center w-7 h-7 text-sm font-bold rounded-lg text-[#1B365D] dark:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+        >
+          &rsaquo;
+        </button>
+      </div>
+    </div>

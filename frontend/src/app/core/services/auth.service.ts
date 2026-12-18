@@ -22,6 +22,16 @@ interface AccessResponse {
   consejos: UserCouncil[];
 }
 
+function readSessionJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = sessionStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    sessionStorage.removeItem(key);
+    return fallback;
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly api = environment.apiUrl;
@@ -31,15 +41,15 @@ export class AuthService {
   );
 
   private _user = signal<AuthUser | null>(
-    JSON.parse(sessionStorage.getItem(USER_KEY) ?? 'null')
+    readSessionJson<AuthUser | null>(USER_KEY, null)
   );
 
   private _permissions = signal<UserPermission[]>(
-    JSON.parse(sessionStorage.getItem(PERMISSIONS_KEY) ?? '[]')
+    readSessionJson<UserPermission[]>(PERMISSIONS_KEY, [])
   );
 
   private _councils = signal<UserCouncil[]>(
-    JSON.parse(sessionStorage.getItem(COUNCILS_KEY) ?? '[]')
+    readSessionJson<UserCouncil[]>(COUNCILS_KEY, [])
   );
 
   /**
@@ -153,10 +163,10 @@ export class AuthService {
     );
   }
 
-  logout(): void {
+  logout(skipApi = false): void {
     const token = this._token();
 
-    if (token) {
+    if (token && !skipApi) {
       this.http
         .post<ApiResponse<any>>(`${this.api}/auth/logout`, {})
         .pipe(catchError(() => of(null)))
@@ -180,7 +190,11 @@ export class AuthService {
     if (!token) return false;
 
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
+      const part = token.split('.')[1];
+      if (!part) return false;
+      const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const payload = JSON.parse(atob(padded));
       return payload.exp * 1000 > Date.now();
     } catch {
       return false;

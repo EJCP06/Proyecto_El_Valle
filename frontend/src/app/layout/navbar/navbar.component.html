@@ -1,0 +1,34 @@
+<header class="flex items-center justify-between px-6 h-16 bg-white dark:bg-[#111C33] border-b border-[#CBD5E1] dark:border-[#1E2D4A] sticky top-0 z-30 transition-colors duration-300">
+      <!-- Hamburger / Close button -->
+      <button (click)="sidebarService.toggle()" class="mobile-menu-btn p-2 -ml-2 rounded-xl text-[#475569] hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] transition-colors cursor-pointer" [title]="sidebarService.isOpen() ? 'Cerrar menú' : 'Abrir menú'">
+        @if (sidebarService.isOpen()) {
+          <lucide-icon [name]="X" class="w-6 h-6"></lucide-icon>
+        } @else {
+          <lucide-icon [name]="Menu" class="w-6 h-6"></lucide-icon>
+        }
+      </button>
+
+      <!-- Right area -->
+      <div class="flex items-center gap-4 navbar-right-area">
+        <!-- Theme toggle -->
+        <div class="flex items-center gap-2.5 px-3 py-1.5 bg-[#F1F5F9] dark:bg-[#16223C] rounded-full border border-[#CBD5E1] dark:border-[#253657]">
+          <lucide-icon [name]="Sun" class="w-4 h-4 text-[#D97706] shrink-0"></lucide-icon>
+          <label class="relative inline-flex items-center cursor-pointer group">
+            <input type="checkbox" [checked]="theme.isDark()" (change)="theme.toggle()" class="sr-only peer" />
+            <div class="w-9 h-5 bg-[#CBD5E1] dark:bg-[#253657] rounded-full peer-checked:bg-[#2563EB] peer-focus:outline-none after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-4 after:transition-all after:duration-300 transition-all duration-300 shadow-inner"></div>
+          </label>
+          <lucide-icon [name]="Moon" class="w-4 h-4 text-[#475569] dark:text-[#60A5FA] shrink-0"></lucide-icon>
+        </div>
+
+        <!-- User badge -->
+        <div class="flex items-center gap-3 pl-4 border-l border-[#CBD5E1] dark:border-[#1E2D4A]">
+          <div class="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-black text-xs shadow-sm">
+            {{ initials() }}
+          </div>
+          <div class="hidden sm:flex flex-col text-left">
+            <span class="text-xs font-bold text-[#0F172A] dark:text-white leading-none truncate max-w-[140px]">{{ auth.currentUser()?.nombre }}</span>
+            <span class="text-[10px] font-bold text-[#0D9488] dark:text-[#34D399] uppercase tracking-wider mt-1">{{ auth.currentUser()?.rol }}</span>
+          </div>
+        </div>
+      </div>
+    </header>

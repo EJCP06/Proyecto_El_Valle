@@ -1,0 +1,25 @@
+<div class="flex h-[100dvh] w-screen overflow-hidden bg-[#F1F5F9] dark:bg-[#0B1324] transition-colors duration-300">
+      <!-- Backdrop Overlay for Mobile Drawer -->
+      <div
+        (click)="sidebarService.close()"
+        class="mobile-backdrop fixed inset-0 bg-[#0F172A]/50 backdrop-blur-sm z-40 transition-opacity duration-300"
+        [style.opacity]="sidebarService.isOpen() ? '1' : '0'"
+        [style.pointer-events]="sidebarService.isOpen() ? 'auto' : 'none'"
+      ></div>
+
+      <!-- Sidebar -->
+      <app-sidebar class="contents" />
+
+      <!-- Main Content Area -->
+      <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Navbar -->
+        <app-navbar />
+
+        <!-- Router Outlet Container -->
+        <main class="flex-1 flex flex-col p-4 lg:p-6 overflow-y-auto bg-[#F1F5F9] dark:bg-[#0B1324] transition-colors duration-300">
+          <div class="flex-1 flex flex-col min-h-0">
+            <router-outlet />
+          </div>
+        </main>
+      </div>
+    </div>

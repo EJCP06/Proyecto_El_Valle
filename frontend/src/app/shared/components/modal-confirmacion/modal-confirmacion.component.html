@@ -1,0 +1,80 @@
+@if (confirm.state(); as dialog) {
+      <div
+        class="fixed inset-0 z-[100] flex items-center justify-center bg-[#0F172A]/60 backdrop-blur-sm p-4 animate-backdrop-in"
+        role="presentation"
+        (click)="confirm.cancelar()"
+      >
+        <div
+          class="w-full max-w-md overflow-hidden rounded-2xl border border-[#CBD5E1] dark:border-[#1E2D4A] bg-white dark:bg-[#111C33] shadow-2xl animate-modal-in"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          (click)="$event.stopPropagation()"
+        >
+          <!-- Barra superior institucional (Azul #1B365D en claro, Verde #0D9488 en oscuro) -->
+          <div class="h-1.5 w-full bg-[#1B365D] dark:bg-[#0D9488]"></div>
+
+          <!-- Cabecera -->
+          <div class="flex items-center justify-between gap-3 border-b border-[#CBD5E1] dark:border-[#1E2D4A] px-6 py-4">
+            <div class="flex min-w-0 items-center gap-3">
+              <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/10 text-[#1B365D] dark:bg-[#0D9488]/15 dark:text-[#34D399]">
+                @if (dialog.icono) {
+                  <span class="text-lg">{{ dialog.icono }}</span>
+                } @else if (dialog.tone === 'danger' || dialog.tone === 'warning') {
+                  <lucide-icon [name]="AlertTriangle" class="w-5 h-5"></lucide-icon>
+                } @else if (dialog.tone === 'success') {
+                  <lucide-icon [name]="CheckCircle2" class="w-5 h-5"></lucide-icon>
+                } @else {
+                  <lucide-icon [name]="Info" class="w-5 h-5"></lucide-icon>
+                }
+              </div>
+              <h2 id="confirm-title" class="truncate text-base font-black text-[#1B365D] dark:text-white tracking-tight">
+                {{ dialog.titulo }}
+              </h2>
+            </div>
+            <button
+              type="button"
+              aria-label="Cerrar"
+              class="shrink-0 rounded-xl p-1.5 text-[#475569] transition-colors hover:bg-[#F1F5F9] hover:text-[#1B365D] dark:text-slate-400 dark:hover:bg-[#1E2D4A] dark:hover:text-white cursor-pointer"
+              (click)="confirm.cancelar()"
+            >
+              <lucide-icon [name]="X" class="w-5 h-5"></lucide-icon>
+            </button>
+          </div>
+
+          <!-- Cuerpo -->
+          <div class="space-y-3 px-6 py-5">
+            @if (dialog.mensaje) {
+              @if (splitMessage(dialog.mensaje, dialog.resaltado); as partes) {
+                <p class="whitespace-pre-line text-sm leading-relaxed text-[#475569] dark:text-slate-300">
+                  {{ partes.antes }}<strong class="font-bold text-[#1B365D] dark:text-white">{{ partes.resaltado }}</strong>{{ partes.despues }}@if (dialog.codigo) {&nbsp;(<span
+                    class="rounded-md border border-[#CBD5E1] dark:border-[#253657] bg-[#F1F5F9] dark:bg-[#16223C] px-1.5 py-0.5 font-mono text-xs text-[#1B365D] dark:text-slate-200"
+                  >{{ dialog.codigo }}</span>)?}
+                </p>
+              } @else {
+                <p class="whitespace-pre-line text-sm leading-relaxed text-[#475569] dark:text-slate-300">
+                  {{ dialog.mensaje }}@if (dialog.codigo) {&nbsp;(<span
+                    class="rounded-md border border-[#CBD5E1] dark:border-[#253657] bg-[#F1F5F9] dark:bg-[#16223C] px-1.5 py-0.5 font-mono text-xs text-[#1B365D] dark:text-slate-200"
+                  >{{ dialog.codigo }}</span>)?}
+                </p>
+              }
+            }
+            @if (dialog.nota) {
+              <p class="text-xs leading-relaxed text-[#475569] dark:text-slate-400">{{ dialog.nota }}</p>
+            }
+          </div>
+
+          <!-- Pie -->
+          <div class="flex items-center justify-end gap-3 border-t border-[#CBD5E1] dark:border-[#1E2D4A] bg-[#F1F5F9] dark:bg-[#0F1E36] px-6 py-4">
+            @if (!dialog.soloAceptar) {
+              <button type="button" class="btn-secondary" (click)="confirm.cancelar()">{{ dialog.cancelarTexto }}</button>
+            }
+            <button
+              type="button"
+              class="btn-primary"
+              (click)="confirm.aceptar()"
+            >{{ dialog.confirmarTexto }}</button>
+          </div>
+        </div>
+      </div>
+    }

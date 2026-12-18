@@ -1,0 +1,215 @@
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { DatabaseService } from '../../common/database/database.service';
+import { AlcanceService, esAdmin } from '../../common/auth/alcance.service';
+
+@Injectable()
+export class FamiliasService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly alcance: AlcanceService,
+  ) {}
+
+  private async verificarAcceso(user: any, consejoId: number | null): Promise<boolean> {
+    if (esAdmin(user.rol)) return true;
+    if (!consejoId) return false;
+    return this.alcance.usuarioTieneAcceso(user.id, consejoId);
+  }
+
+  async getAll(user: any, page = 1, limit = 10, consejoIdQuery: any = null) {
+    const offset = (page - 1) * limit;
+    const consejoId = consejoIdQuery ? parseInt(consejoIdQuery, 10) : null;
+
+    const params: any[] = [limit, offset];
+    let sql = `
+      SELECT f.*, c.nombre as consejo_nombre,
+             (SELECT COUNT(*)::int FROM miembros m WHERE m.familia_id = f.id) as miembros_count
+        FROM familias f
+        LEFT JOIN consejos_comunales c ON f.consejo_id = c.id`;
+    let sinAcceso = false;
+
+    let permitidosCache: number[] | null = null;
+    if (esAdmin(user.rol)) {
+      if (consejoId) {
+        sql += ` WHERE f.consejo_id = $3`;
+        params.push(consejoId);
+      }
+    } else {
+      permitidosCache = await this.alcance.findConsejoIdsByUsuario(user.id);
+      if (permitidosCache.length === 0) {
+        sinAcceso = true;
+      } else {
+        sql += ` WHERE f.consejo_id = ANY($3::int[])`;
+        params.push(permitidosCache);
+        if (consejoId) {
+          sql += ` AND f.consejo_id = $4`;
+          params.push(consejoId);
+        }
+      }
+    }
+
+    let data: any[] = [];
+    if (!sinAcceso) {
+      sql += ` ORDER BY f.id DESC LIMIT $1 OFFSET $2`;
+      const res = await this.db.query(sql, params);
+      data = res.rows.map((row) => ({
+        id: row.id,
+        nombre: row.nombre,
+        direccion: row.direccion,
+        consejoId: row.consejo_id,
+        consejo: row.consejo_id ? { id: row.consejo_id, nombre: row.consejo_nombre } : null,
+        miembrosCount: row.miembros_count,
+        created_at: row.created_at,
+        updated_at: row.updated_at,
+      }));
+    }
+
+    const total = sinAcceso ? 0 : await this.count(consejoId, user, permitidosCache);
+    return { success: true, data, pagination: { page, limit, total } };
+  }
+
+  private async count(consejoId: number | null, user: any, permitidosPrev?: number[] | null): Promise<number> {
+    let sql = 'SELECT COUNT(*)::int as total FROM familias';
+    const params: any[] = [];
+    if (esAdmin(user.rol)) {
+      if (consejoId) {
+        sql += ' WHERE consejo_id = $1';
+        params.push(consejoId);
+      }
+    } else {
+      const permitidos = permitidosPrev ?? (await this.alcance.findConsejoIdsByUsuario(user.id));
+      if (permitidos.length === 0) return 0;
+      sql += ' WHERE consejo_id = ANY($1::int[])';
+      params.push(permitidos);
+      if (consejoId) {
+        sql += ' AND consejo_id = $2';
+        params.push(consejoId);
+      }
+    }
+    const res = await this.db.query(sql, params);
+    return res.rows[0].total;
+  }
+
+  private async findById(id: number, user: any) {
+    const params: any[] = [id];
+    let sql = `
+      SELECT f.*, c.nombre as consejo_nombre
+        FROM familias f
+        LEFT JOIN consejos_comunales c ON f.consejo_id = c.id
+       WHERE f.id = $1`;
+    if (!esAdmin(user.rol)) {
+      const permitidos = await this.alcance.findConsejoIdsByUsuario(user.id);
+      if (permitidos.length === 0) return null;
+      sql += ` AND f.consejo_id = ANY($2::int[])`;
+      params.push(permitidos);
+    }
+    const resFamilia = await this.db.query(sql, params);
+    if (resFamilia.rows.length === 0) return null;
+    const familia = resFamilia.rows[0];
+
+    const resMiembros = await this.db.query(
+      `SELECT id, cedula, nombre, apellido,
+              fecha_nacimiento as "fechaNacimiento",
+              sexo, telefono, email,
+              jefe_familia as "jefeFamilia"
+         FROM miembros
+        WHERE familia_id = $1
+        ORDER BY jefe_familia DESC, id ASC`,
+      [id],
+    );
+
+    return {
+      id: familia.id,
+      nombre: familia.nombre,
+      direccion: familia.direccion,
+      consejoId: familia.consejo_id,
+      consejo: familia.consejo_id ? { id: familia.consejo_id, nombre: familia.consejo_nombre } : null,
+      miembros: resMiembros.rows,
+      created_at: familia.created_at,
+    };
+  }
+
+  async getById(rawId: any, user: any) {
+    const id = Number(rawId);
+    const data = Number.isInteger(id) && id > 0 ? await this.findById(id, user) : null;
+    if (!data) {
+      throw new HttpException({ success: false, message: 'Familia no encontrada' }, HttpStatus.NOT_FOUND);
+    }
+    return { success: true, data };
+  }
+
+  private accesoDenegado() {
+    return new HttpException(
+      {
+        success: false,
+        code: 'COUNCIL_ACCESS_DENIED',
+        message: 'No tienes acceso al consejo comunal seleccionado',
+      },
+      HttpStatus.FORBIDDEN,
+    );
+  }
+
+  async create(body: any, user: any) {
+    const { nombre, direccion, consejoId } = body || {};
+    if (!nombre || !direccion) {
+      throw new HttpException(
+        { success: false, message: 'Nombre y dirección son obligatorios' },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    const cId = consejoId ? parseInt(consejoId, 10) : null;
+
+    if (!(await this.verificarAcceso(user, cId))) throw this.accesoDenegado();
+
+    const res = await this.db.query(
+      `INSERT INTO familias (nombre, direccion, consejo_id)
+       VALUES ($1, $2, $3)
+       RETURNING id, nombre, direccion, consejo_id as "consejoId", created_at`,
+      [nombre, direccion, cId],
+    );
+    return { success: true, data: res.rows[0] };
+  }
+
+  async update(rawId: any, body: any, user: any) {
+    const id = Number(rawId);
+    const { nombre, direccion, consejoId } = body || {};
+    const cId = consejoId ? parseInt(consejoId, 10) : null;
+
+    if (!esAdmin(user.rol)) {
+      const actual = Number.isInteger(id) && id > 0 ? await this.findById(id, user) : null;
+      if (!actual) {
+        throw new HttpException({ success: false, message: 'Familia no encontrada' }, HttpStatus.NOT_FOUND);
+      }
+      if (cId && !(await this.verificarAcceso(user, cId))) throw this.accesoDenegado();
+    }
+
+    const res = await this.db.query(
+      `UPDATE familias
+          SET nombre = COALESCE($1, nombre),
+              direccion = COALESCE($2, direccion),
+              consejo_id = COALESCE($3, consejo_id),
+              updated_at = CURRENT_TIMESTAMP
+        WHERE id = $4
+        RETURNING id, nombre, direccion, consejo_id as "consejoId", created_at, updated_at`,
+      [nombre, direccion, cId, id],
+    );
+    if (res.rows.length === 0) {
+      throw new HttpException({ success: false, message: 'Familia no encontrada' }, HttpStatus.NOT_FOUND);
+    }
+    return { success: true, data: res.rows[0] };
+  }
+
+  async delete(rawId: any, user: any) {
+    const id = Number(rawId);
+    if (!esAdmin(user.rol)) {
+      const actual = Number.isInteger(id) && id > 0 ? await this.findById(id, user) : null;
+      if (!actual) {
+        throw new HttpException({ success: false, message: 'Familia no encontrada' }, HttpStatus.NOT_FOUND);
+      }
+    }
+    const res = await this.db.query('DELETE FROM familias WHERE id = $1', [id]);
+    if (res.rowCount === 0) {
+      throw new HttpException({ success: false, message: 'Familia no encontrada' }, HttpStatus.NOT_FOUND);
+    }
+    return { success: true, message: 'Familia eliminada' };
+  }
+}

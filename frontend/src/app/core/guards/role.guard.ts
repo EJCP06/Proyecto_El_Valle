@@ -17,5 +17,7 @@ export const roleGuard: CanActivateFn = (route, _state) => {
     return true;
   }
 
-  return router.createUrlTree(['/app/dashboard']);
+  return router.createUrlTree([
+    auth.hasPermission('dashboard', 'ver') ? '/app/dashboard' : '/app/perfil',
+  ]);
 };

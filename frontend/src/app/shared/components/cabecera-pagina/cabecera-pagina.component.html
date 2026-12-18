@@ -1,0 +1,159 @@
+<div class="relative z-30 bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#1E2D4A] rounded-2xl p-5 shadow-sm animate-page-in">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="text-2xl font-black text-[#1B365D] dark:text-white tracking-tight truncate">{{ titulo }}</h2>
+          @if (subtitulo) {
+            <p class="text-sm text-[#475569] dark:text-slate-300 font-normal mt-0.5">{{ subtitulo }}</p>
+          }
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <ng-content select="[acciones-extra]"></ng-content>
+
+          @if (mostrarSwitchInactivos) {
+            <button
+              type="button"
+              role="switch"
+              [attr.aria-checked]="mostrarInactivos"
+              (click)="toggleInactivos.emit()"
+              class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#16223C] hover:border-[#1B365D]/40 dark:hover:border-[#0D9488]/60 transition-all cursor-pointer select-none"
+            >
+              <span
+                class="text-xs font-bold tracking-wide transition-colors"
+                [class.text-[#0D9488]]="mostrarInactivos"
+                [class.dark:text-[#34D399]]="mostrarInactivos"
+                [class.text-[#475569]]="!mostrarInactivos"
+                [class.dark:text-slate-300]="!mostrarInactivos"
+              >
+                {{ textoSwitchInactivos }}
+              </span>
+              <span
+                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200"
+                [class.bg-[#0D9488]]="mostrarInactivos"
+                [class.bg-[#CBD5E1]]="!mostrarInactivos"
+                [class.dark:bg-[#253657]]="!mostrarInactivos"
+              >
+                <span
+                  class="inline-block h-5 w-5 rounded-full bg-[#FFFFFF] shadow-sm transition-transform duration-200"
+                  [style.transform]="mostrarInactivos ? 'translateX(22px)' : 'translateX(2px)'"
+                ></span>
+              </span>
+            </button>
+          }
+
+          @if (textoBoton && puedeCrearEfectivo) {
+            <button
+              type="button"
+              class="btn-primary shrink-0"
+              [disabled]="botonDeshabilitado"
+              (click)="crear.emit()"
+            >
+              {{ textoBoton }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (mostrarBarraFiltros) {
+        <div class="mt-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-3">
+          @if (mostrarBusqueda) {
+            <div class="relative flex-1 w-full min-w-[240px] search-filter-container">
+              <div class="flex items-center w-full bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl group focus-within:ring-4 focus-within:ring-[#1B365D]/15 dark:focus-within:ring-[#0D9488]/20 focus-within:border-[#1B365D] dark:focus-within:border-[#0D9488] transition-all duration-200">
+                @if (filtroIntegrado; as filtro) {
+                  <button
+                    type="button"
+                    (click)="toggleDropdownFiltro()"
+                    [attr.aria-label]="filtro.etiqueta"
+                    class="bg-transparent hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] border-r border-[#CBD5E1] dark:border-[#3B5278] px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-[#1B365D] dark:text-[#34D399] transition-colors flex items-center gap-2 shrink-0 rounded-l-[11px] cursor-pointer"
+                  >
+                    <span>{{ etiquetaFiltroIntegrado(filtro) }}</span>
+                    <lucide-icon
+                      [name]="ChevronDown"
+                      class="w-3.5 h-3.5 transition-transform duration-200"
+                      [class.rotate-180]="dropdownFiltroAbierto"
+                    ></lucide-icon>
+                  </button>
+                }
+
+                <div class="flex items-center flex-1 min-w-0 px-3.5 gap-2.5">
+                  <lucide-icon
+                    [name]="Search"
+                    class="w-4 h-4 shrink-0 pointer-events-none text-[#1B365D]/70 dark:text-[#34D399] group-focus-within:text-[#1B365D] dark:group-focus-within:text-[#34D399] transition-colors"
+                  ></lucide-icon>
+                  <input
+                    type="text"
+                    class="w-full min-w-0 py-2.5 text-sm bg-transparent text-[#0F172A] dark:text-white placeholder:text-[#475569]/75 dark:placeholder:text-slate-400 focus:outline-none font-normal"
+                    [ngModel]="busqueda"
+                    (ngModelChange)="onBusquedaChange($event)"
+                    [placeholder]="placeholderBusqueda"
+                    [attr.aria-label]="placeholderBusqueda"
+                  />
+                  @if (busqueda) {
+                    <button
+                      type="button"
+                      aria-label="Limpiar búsqueda"
+                      title="Limpiar búsqueda"
+                      class="shrink-0 p-1 rounded-lg text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-white hover:bg-[#E2E8F0]/70 dark:hover:bg-[#1E2D4A] transition-colors cursor-pointer"
+                      (click)="onBusquedaChange('')"
+                    >
+                      <lucide-icon [name]="X" class="w-4 h-4"></lucide-icon>
+                    </button>
+                  }
+                </div>
+              </div>
+
+              @if (filtroIntegrado && dropdownFiltroAbierto) {
+                <div class="absolute z-[120] min-w-[12rem] top-full mt-2 left-0 bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#1E2D4A] rounded-2xl shadow-2xl overflow-hidden animate-drop-down">
+                  <div class="h-1 w-full bg-[#1B365D] dark:bg-[#0D9488]"></div>
+                  <div class="p-1.5 max-h-56 overflow-y-auto">
+                    @for (opt of obtenerOpcionesIntegrado(filtroIntegrado); track opt.valor) {
+                      <button
+                        type="button"
+                        (click)="seleccionarFiltroIntegrado(filtroIntegrado, opt.valor)"
+                        class="w-full px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider hover:bg-[#F1F5F9] dark:hover:bg-[#16223C] cursor-pointer transition-colors rounded-xl flex items-center justify-between text-left"
+                        [class.bg-[#1B365D]/10]="obtenerValorFiltro(filtroIntegrado) === opt.valor"
+                        [class.dark:bg-[#0D9488]/20]="obtenerValorFiltro(filtroIntegrado) === opt.valor"
+                        [class.text-[#1B365D]]="obtenerValorFiltro(filtroIntegrado) === opt.valor"
+                        [class.dark:text-[#34D399]]="obtenerValorFiltro(filtroIntegrado) === opt.valor"
+                        [class.text-[#0F172A]]="obtenerValorFiltro(filtroIntegrado) !== opt.valor"
+                        [class.dark:text-slate-200]="obtenerValorFiltro(filtroIntegrado) !== opt.valor"
+                      >
+                        <span>{{ opt.etiqueta }}</span>
+                        @if (obtenerValorFiltro(filtroIntegrado) === opt.valor) {
+                          <lucide-icon [name]="CheckCircle2" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+                        }
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          @for (filtro of filtrosRestantes; track filtro.clave) {
+            <div [ngClass]="filtro.claseAncho || 'w-full sm:w-52'">
+              <app-autocomplete-select
+                [items]="obtenerOpcionesFiltro(filtro)"
+                [value]="obtenerValorFiltro(filtro)"
+                [placeholder]="filtro.etiqueta"
+                [buscarPlaceholder]="'Buscar ' + filtro.etiqueta.toLowerCase() + '...'"
+                [ariaLabel]="filtro.etiqueta"
+                [allowClear]="filtro.opcionTodos !== undefined"
+                [clearValue]="filtro.valorTodos !== undefined ? filtro.valorTodos : ''"
+                [optionLabel]="etiquetaOpcionFiltro"
+                [optionValue]="valorOpcionFiltro"
+                (valueChange)="onFiltroChange(filtro, $event)"
+              ></app-autocomplete-select>
+            </div>
+          }
+
+          <ng-content select="[filtros]"></ng-content>
+        </div>
+      }
+
+      @if (error) {
+        <div class="mt-4 rounded-xl border border-[#D82777]/25 bg-[#D82777]/10 px-4 py-3 text-sm text-[#D82777] dark:text-rose-300">
+          {{ error }}
+        </div>
+      }
+    </div>

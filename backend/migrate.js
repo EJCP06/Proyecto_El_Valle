@@ -26,7 +26,10 @@ const MIGRACIONES = [
   { nombre: 'add_alcance_miembro', archivo: 'migration_add_alcance_miembro.sql' },
   { nombre: 'modelo_comunidad_v1', archivo: 'migration_modelo_comunidad_v1.sql' },
   { nombre: 'permisos_v1', archivo: 'migration_permisos_v1.sql' },
-  { nombre: 'reportes_v2', archivo: 'migration_reportes_v2.sql' }
+  { nombre: 'reportes_v2', archivo: 'migration_reportes_v2.sql' },
+  { nombre: 'formularios_v3', archivo: 'migration_formularios_v3.sql' },
+  { nombre: 'permisos_vocero_v1', archivo: 'migration_permisos_vocero_v1.sql' },
+  { nombre: 'indices_v1', archivo: 'migration_indices_v1.sql' }
 ];
 
 async function asegurarRegistro() {
@@ -102,12 +105,24 @@ async function migrate() {
       }
 
       const sql = fs.readFileSync(ruta, 'utf8');
-      await pool.query(sql);
-
-      await pool.query(
-        'INSERT INTO schema_migrations (nombre) VALUES ($1) ON CONFLICT (nombre) DO NOTHING',
-        [migracion.nombre]
-      );
+      const manejaTransaccion = /\bBEGIN\b/i.test(sql) && /\bCOMMIT\b/i.test(sql);
+      const client = await pool.connect();
+      try {
+        if (!manejaTransaccion) await client.query('BEGIN');
+        await client.query(sql);
+        await client.query(
+          'INSERT INTO schema_migrations (nombre) VALUES ($1) ON CONFLICT (nombre) DO NOTHING',
+          [migracion.nombre]
+        );
+        if (!manejaTransaccion) await client.query('COMMIT');
+      } catch (err) {
+        if (!manejaTransaccion) {
+          try { await client.query('ROLLBACK'); } catch { /* noop */ }
+        }
+        throw err;
+      } finally {
+        client.release();
+      }
 
       console.log(`  ✓ ${migracion.nombre}`);
     }

@@ -1,0 +1,80 @@
+<div class="relative">
+      <input
+        #input
+        type="text"
+        class="form-input pr-16"
+        autocomplete="off"
+        [disabled]="disabled"
+        [attr.aria-label]="ariaLabel || placeholder"
+        [value]="displayValue"
+        [placeholder]="open ? buscarPlaceholder : placeholder"
+        (focus)="onFocus()"
+        (input)="onInput($event)"
+        (keydown)="onKeydown($event)"
+      />
+
+      @if (hasSelection && allowClear && !disabled && !open) {
+        <button
+          type="button"
+          class="absolute right-9 top-1/2 -translate-y-1/2 p-1 text-rose-500 hover:text-rose-600 leading-none cursor-pointer"
+          title="Limpiar selección"
+          aria-label="Limpiar selección"
+          (mousedown)="$event.preventDefault()"
+          (click)="clear()"
+        >
+          <lucide-icon [name]="X" class="w-4 h-4"></lucide-icon>
+        </button>
+      }
+
+      <button
+        type="button"
+        class="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 disabled:opacity-40 cursor-pointer"
+        [disabled]="disabled"
+        (mousedown)="$event.preventDefault()"
+        (click)="toggle()"
+        tabindex="-1"
+        aria-label="Abrir opciones"
+      >
+        <lucide-icon
+          [name]="ChevronDown"
+          class="w-4 h-4 transition-transform duration-200"
+          [class.rotate-180]="open"
+        ></lucide-icon>
+      </button>
+
+      @if (open && !disabled) {
+        <div
+          class="absolute z-[110] mt-2 w-full max-h-64 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-1.5 border-t-4 border-t-blue-600"
+        >
+          @if (!filtered.length) {
+            <div class="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-400">
+              SIN RESULTADOS
+            </div>
+          } @else {
+            @for (item of filtered; track trackItem($index, item); let i = $index) {
+              <button
+                type="button"
+                class="w-full text-left px-4 py-2.5 text-[11px] font-bold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors flex items-center justify-between gap-2"
+                [class.bg-blue-50]="i === highlight"
+                [class.dark:bg-blue-500/10]="i === highlight"
+                (mouseenter)="highlight = i"
+                (mousedown)="$event.preventDefault()"
+                (click)="select(item)"
+              >
+                <span class="truncate" [class.text-blue-600]="i === highlight" [class.dark:text-blue-400]="i === highlight">
+                  {{ etiqueta(item) }}
+                </span>
+                @if (isSelected(item)) {
+                  <lucide-icon [name]="CheckCircle2" class="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400"></lucide-icon>
+                }
+              </button>
+            }
+            @if (totalCoincidencias > filtered.length) {
+              <div class="px-4 py-2.5 text-[10px] font-bold text-slate-400 border-t border-slate-100 dark:border-slate-800">
+                Mostrando {{ filtered.length }} de {{ totalCoincidencias }}. Escribe para filtrar.
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>

@@ -1,0 +1,349 @@
+import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
+import { DatabaseService } from '../../common/database/database.service';
+import { RedisService } from '../../common/cache/redis.service';
+import { AuditService } from '../../common/audit/audit.service';
+import { PermissionService } from '../../common/auth/permission.service';
+import { SESSION_KEY } from '../../common/auth/auth.constants';
+import { validarPassword } from '../../common/validators/password';
+import { ChangePasswordDto, UpdateProfileDto } from './dto/auth-usuario.dto';
+
+function parseDevice(userAgent?: string): string {
+  if (!userAgent) return 'Desconocido';
+  if (userAgent.includes('Mobile')) return 'Móvil';
+  if (userAgent.includes('Windows')) return 'Windows';
+  if (userAgent.includes('Mac')) return 'Mac';
+  if (userAgent.includes('Linux')) return 'Linux';
+  return 'Escritorio';
+}
+
+const esLocal = (ip?: string) => !ip || ip === '::1' || ip === '127.0.0.1';
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly jwt: JwtService,
+    private readonly redis: RedisService,
+    private readonly audit: AuditService,
+    private readonly permisos: PermissionService,
+  ) {}
+
+  private hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private async incrementarIntentosIP(ip?: string): Promise<void> {
+    if (esLocal(ip)) return;
+    try {
+      const cfg = await this.db.query(
+        `SELECT clave, valor FROM configuracion WHERE clave IN ('MAX_INTENTOS_LOGIN','TIEMPO_BLOQUEO_MIN')`,
+      );
+      const max = parseInt(cfg.rows.find((r) => r.clave === 'MAX_INTENTOS_LOGIN')?.valor ?? '3', 10);
+      const mins = parseInt(cfg.rows.find((r) => r.clave === 'TIEMPO_BLOQUEO_MIN')?.valor ?? '15', 10);
+      const hasta = new Date(Date.now() + mins * 60 * 1000);
+      await this.db.query(
+        `INSERT INTO ip_intentos (ip, intentos_fallidos, bloqueada_hasta, actualizado_en)
+         VALUES ($1, 1, NULL, NOW())
+         ON CONFLICT (ip) DO UPDATE SET
+           intentos_fallidos = ip_intentos.intentos_fallidos + 1,
+           bloqueada_hasta = CASE
+             WHEN ip_intentos.intentos_fallidos + 1 >= $2 THEN $3::timestamp
+             ELSE ip_intentos.bloqueada_hasta
+           END,
+           actualizado_en = NOW()`,
+        [ip, max, hasta],
+      );
+    } catch {
+      /* silencioso */
+    }
+  }
+
+  private async limpiarIntentosIP(ip?: string): Promise<void> {
+    if (esLocal(ip)) return;
+    try {
+      await this.db.query(`DELETE FROM ip_intentos WHERE ip = $1`, [ip]);
+    } catch {
+      /* silencioso */
+    }
+  }
+
+  private noAutorizado(message: string): HttpException {
+    return new HttpException({ success: false, message }, HttpStatus.UNAUTHORIZED);
+  }
+
+  private async verificarBloqueoIP(ip?: string): Promise<void> {
+    if (esLocal(ip)) return;
+    try {
+      const res = await this.db.query(
+        `SELECT bloqueada_hasta FROM ip_intentos WHERE ip = $1 AND bloqueada_hasta > NOW()`,
+        [ip],
+        { cache: false },
+      );
+      if (res.rows.length > 0) {
+        const minutos = Math.max(
+          1,
+          Math.ceil((new Date(res.rows[0].bloqueada_hasta).getTime() - Date.now()) / 60000),
+        );
+        throw new HttpException(
+          {
+            success: false,
+            code: 'IP_BLOCKED_TEMP',
+            message: `Demasiados intentos fallidos. Tu IP está bloqueada temporalmente (${minutos} min restantes).`,
+          },
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+    } catch (err) {
+      if (err instanceof HttpException) throw err;
+    }
+  }
+
+  async login(email: string, password: string, req: any) {
+    if (!email || !password) {
+      throw new HttpException(
+        { success: false, message: 'Email y contraseña requeridos' },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    await this.verificarBloqueoIP(req.ip);
+
+    const resUser = await this.db.query('SELECT * FROM usuarios WHERE LOWER(email) = LOWER($1)', [email]);
+    const usuario = resUser.rows[0];
+
+    if (!usuario || !usuario.activo) {
+      await this.incrementarIntentosIP(req.ip);
+      await this.audit.registrar({
+        accion: 'INICIAR SESIÓN FALLIDO',
+        entidad: 'AUTENTICACIÓN',
+        detalle: { email },
+        req,
+      });
+      throw this.noAutorizado('Credenciales inválidas o usuario inactivo');
+    }
+
+    const coincide = await bcrypt.compare(password, usuario.password);
+    if (!coincide) {
+      await this.incrementarIntentosIP(req.ip);
+      await this.audit.registrar({
+        accion: 'INICIAR SESIÓN FALLIDO',
+        entidad: 'AUTENTICACIÓN',
+        detalle: { email },
+        req,
+      });
+      throw this.noAutorizado('Credenciales inválidas');
+    }
+
+    const jti = crypto.randomUUID();
+    const token = this.jwt.sign({ sub: usuario.id, email: usuario.email, rol: usuario.rol, jti });
+    const expiraEn = new Date(Date.now() + 8 * 60 * 60 * 1000);
+
+    await this.db.query(
+      `INSERT INTO sesiones_usuario (usuario_id, jti, token_hash, ip, user_agent, dispositivo, expira_en)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [usuario.id, jti, this.hashToken(token), req.ip, req.headers?.['user-agent'], parseDevice(req.headers?.['user-agent']), expiraEn],
+    );
+
+    // Sesión única: se revocan todas las sesiones anteriores del usuario.
+    const revocadas = await this.db.query(
+      `UPDATE sesiones_usuario SET revocada = true WHERE usuario_id = $1 AND jti != $2 RETURNING jti`,
+      [usuario.id, jti],
+    );
+    for (const r of revocadas.rows) await this.redis.del(SESSION_KEY(r.jti));
+
+    await this.limpiarIntentosIP(req.ip);
+
+    await this.audit.registrar({
+      accion: 'INICIAR SESIÓN',
+      entidad: 'AUTENTICACIÓN',
+      entidadId: usuario.id,
+      usuarioId: usuario.id,
+      detalle: { dispositivo: parseDevice(req.headers?.['user-agent']) },
+      req,
+    });
+
+    return {
+      success: true,
+      data: {
+        token,
+        user: {
+          id: usuario.id,
+          nombre: usuario.nombre,
+          email: usuario.email,
+          rol: usuario.rol,
+          activo: usuario.activo,
+        },
+      },
+    };
+  }
+
+  async logout(req: any) {
+    if (req.user?.jti) {
+      await this.db.query(`UPDATE sesiones_usuario SET revocada = true WHERE jti = $1`, [req.user.jti]);
+      await this.redis.del(SESSION_KEY(req.user.jti));
+      await this.audit.registrar({
+        accion: 'CERRAR SESIÓN',
+        entidad: 'AUTENTICACIÓN',
+        entidadId: req.user.id,
+        usuarioId: req.user.id,
+        req,
+      });
+    }
+    return { success: true, message: 'Sesión cerrada correctamente' };
+  }
+
+  async profile(userId: number) {
+    const res = await this.db.query(
+      'SELECT id, nombre, email, rol, activo, created_at FROM usuarios WHERE id = $1',
+      [userId],
+    );
+    if (res.rows.length === 0) {
+      throw new HttpException({ success: false, message: 'Usuario no encontrado' }, HttpStatus.NOT_FOUND);
+    }
+    return { success: true, data: res.rows[0] };
+  }
+
+  async getMyAccess(userId: number) {
+    const [permisosRes, consejosRes] = await Promise.all([
+      this.db.query(
+        `SELECT p.id, p.modulo, p.accion, up.created_at as "createdAt"
+           FROM usuarios_permisos up
+           INNER JOIN permisos p ON p.id = up.permiso_id
+          WHERE up.usuario_id = $1 AND up.activo = TRUE AND p.activo = TRUE
+          ORDER BY p.modulo, p.accion`,
+        [userId],
+      ),
+      this.db.query(
+        `SELECT c.id, c.nombre, c.rif, uc.activo, uc.created_at as "createdAt"
+           FROM usuarios_consejos uc
+           INNER JOIN consejos_comunales c ON c.id = uc.consejo_id
+          WHERE uc.usuario_id = $1 AND uc.activo = TRUE
+          ORDER BY c.id`,
+        [userId],
+      ),
+    ]);
+    return { success: true, data: { permisos: permisosRes.rows, consejos: consejosRes.rows } };
+  }
+
+  async updateProfile(userId: number, dto: UpdateProfileDto, req: any) {
+    const { nombre, email } = dto;
+    if (!nombre && !email) {
+      throw new HttpException(
+        { success: false, message: 'Nombre o correo requeridos' },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const actualRes = await this.db.query(
+      'SELECT id, nombre, email, rol, activo, created_at FROM usuarios WHERE id = $1',
+      [userId],
+    );
+    const usuario = actualRes.rows[0];
+    if (!usuario) {
+      throw new HttpException({ success: false, message: 'Usuario no encontrado' }, HttpStatus.NOT_FOUND);
+    }
+
+    const nuevoNombre = String(nombre ?? usuario.nombre).trim();
+    const nuevoEmail = String(email ?? usuario.email).trim().toLowerCase();
+
+    if (nuevoNombre.length === 0) {
+      throw new HttpException({ success: false, message: 'El nombre no puede estar vacío' }, HttpStatus.BAD_REQUEST);
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevoEmail)) {
+      throw new HttpException({ success: false, message: 'El correo electrónico no es válido' }, HttpStatus.BAD_REQUEST);
+    }
+
+    if (nuevoEmail !== String(usuario.email).toLowerCase()) {
+      const existente = await this.db.query('SELECT id FROM usuarios WHERE LOWER(email) = LOWER($1)', [nuevoEmail]);
+      if (existente.rows.length > 0 && existente.rows[0].id !== usuario.id) {
+        throw new HttpException(
+          { success: false, message: 'El correo electrónico ya está registrado' },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+    }
+
+    const updatedRes = await this.db.query(
+      `UPDATE usuarios SET nombre = $1, email = $2, updated_at = CURRENT_TIMESTAMP
+        WHERE id = $3 RETURNING id, nombre, email, rol, activo, created_at`,
+      [nuevoNombre, nuevoEmail, usuario.id],
+    );
+
+    await this.audit.registrar({
+      accion: 'MODIFICAR PERFIL',
+      entidad: 'USUARIO',
+      entidadId: usuario.id,
+      usuarioId: usuario.id,
+      detalle: { nombre: nuevoNombre, email: nuevoEmail },
+      req,
+    });
+
+    return { success: true, data: updatedRes.rows[0] };
+  }
+
+  async changePassword(userId: number, dto: ChangePasswordDto, req: any) {
+    const { currentPassword, newPassword } = dto;
+    if (!currentPassword || !newPassword) {
+      throw new HttpException(
+        { success: false, message: 'Contraseña actual y nueva contraseña requeridas' },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const errores = validarPassword(newPassword);
+    if (errores.length > 0) {
+      throw new HttpException(
+        {
+          success: false,
+          message: `La contraseña no cumple los requisitos de seguridad: ${errores.join(', ')}`,
+          errors: errores,
+        },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    const res = await this.db.query('SELECT id, password FROM usuarios WHERE id = $1', [userId]);
+    const usuario = res.rows[0];
+    if (!usuario) {
+      throw new HttpException({ success: false, message: 'Usuario no encontrado' }, HttpStatus.NOT_FOUND);
+    }
+    if (!usuario.password || !(await bcrypt.compare(currentPassword, usuario.password))) {
+      throw this.noAutorizado('La contraseña actual es incorrecta');
+    }
+
+    const hash = await bcrypt.hash(newPassword, 10);
+    await this.db.query('UPDATE usuarios SET password = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2', [
+      hash,
+      usuario.id,
+    ]);
+
+    // Revocar otras sesiones activas (mantener la sesión actual si existe jti)
+    const jtiActual = req?.user?.jti ?? null;
+    const rev = await this.db.query(
+      `UPDATE sesiones_usuario
+          SET revocada = true
+        WHERE usuario_id = $1
+          AND revocada = false
+          AND ($2::text IS NULL OR jti <> $2)
+        RETURNING jti`,
+      [usuario.id, jtiActual],
+      { invalidarCache: false },
+    );
+    for (const row of rev.rows) {
+      if (row.jti) await this.redis.del(SESSION_KEY(row.jti));
+    }
+
+    await this.audit.registrar({
+      accion: 'CAMBIAR CONTRASEÑA',
+      entidad: 'USUARIO',
+      entidadId: usuario.id,
+      usuarioId: usuario.id,
+      req,
+    });
+
+    return { success: true, message: 'Contraseña actualizada correctamente' };
+  }
+}

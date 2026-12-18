@@ -7,13 +7,13 @@ export const routes: Routes = [
   // Public
   {
     path: '',
-    loadComponent: () =>
-      import('./features/inicio/inicio.component').then((m) => m.InicioComponent),
+    redirectTo: 'login',
+    pathMatch: 'full',
   },
   {
     path: 'login',
     loadComponent: () =>
-      import('./features/auth/login/login.component').then(
+      import('./features/auth/login.component').then(
         (m) => m.LoginComponent
       ),
   },
@@ -182,5 +182,5 @@ export const routes: Routes = [
   },
 
   // Wildcard
-  { path: '**', redirectTo: '' },
+  { path: '**', redirectTo: 'login' },
 ];

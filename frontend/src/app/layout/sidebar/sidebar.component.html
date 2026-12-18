@@ -1,0 +1,93 @@
+<aside
+      class="sidebar-responsive sidebar-institucional relative h-[100dvh] w-72 flex flex-col shrink-0 select-none z-50 top-0 bottom-0 left-0"
+      [ngClass]="{'mobile-open': sidebarService.isOpen()}"
+    >
+      <!-- Close button - top right (mobile) -->
+      <button
+        (click)="sidebarService.close()"
+        class="mobile-close-btn absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors cursor-pointer z-10"
+        title="Cerrar menú"
+      >
+        <lucide-icon [name]="X" class="w-4 h-4"></lucide-icon>
+      </button>
+
+      <!-- Logo Header -->
+      <div class="relative px-5 pt-6 pb-5 border-b border-white/12 overflow-hidden shrink-0">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 bg-white/15 border border-white/25 rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+            <lucide-icon [name]="Building2" class="w-5 h-5 text-white"></lucide-icon>
+          </div>
+          <div class="min-w-0">
+            <div class="flex flex-col leading-tight whitespace-nowrap">
+              <span class="text-[15px] font-extrabold text-white uppercase tracking-wider">Sistema Comunal</span>
+              <span class="text-[11px] font-semibold text-white/75 uppercase tracking-widest mt-0.5">El Valle</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto pt-4 pb-4 px-3 space-y-1 touch-scroll hide-scrollbar">
+        @for (item of visibleItems(); track item.label) {
+          <!-- Item con hijos (expandible) -->
+          @if (item.children) {
+            <div>
+              <button
+                (click)="toggleSection(item.label)"
+                class="sidebar-nav-item w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl group cursor-pointer"
+              >
+                <lucide-icon [name]="item.icon" class="w-[18px] h-[18px] shrink-0 text-white/90 group-hover:text-white transition-colors"></lucide-icon>
+                <span class="flex-1 text-left truncate text-[13px] font-semibold tracking-wide text-white">{{ item.label }}</span>
+                <lucide-icon [name]="ChevronDown" class="w-4 h-4 shrink-0 text-white/80 group-hover:text-white transition-transform duration-200" [class]="isSectionOpen(item.label) ? 'rotate-180' : ''"></lucide-icon>
+              </button>
+              @if (isSectionOpen(item.label)) {
+                <div class="ml-5 mt-1 space-y-0.5 border-l border-white/20 pl-3">
+                  @for (child of item.children; track child.route) {
+                    <a
+                      [routerLink]="child.route"
+                      (click)="onLinkClick()"
+                      class="sidebar-sub-item flex items-center gap-2.5 px-3 py-2 rounded-lg group cursor-pointer"
+                      [class.sidebar-sub-item-active]="isChildActive(child.route)"
+                    >
+                      <lucide-icon [name]="child.icon" class="w-4 h-4 shrink-0 text-white/85 group-hover:text-white"></lucide-icon>
+                      <span class="truncate text-[12.5px] font-medium tracking-wide text-white/95 group-hover:text-white">{{ child.label }}</span>
+                    </a>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <!-- Item simple -->
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="sidebar-nav-item-active"
+              (click)="onLinkClick()"
+              class="sidebar-nav-item flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl group cursor-pointer"
+              [title]="item.label"
+            >
+              <lucide-icon [name]="item.icon" class="w-[18px] h-[18px] shrink-0 text-white/90 group-hover:text-white transition-colors"></lucide-icon>
+              <span class="truncate text-[13px] font-semibold tracking-wide text-white">{{ item.label }}</span>
+            </a>
+          }
+        }
+      </nav>
+
+      <!-- Footer: Logout Button -->
+      <div class="p-3 border-t border-white/12 shrink-0">
+        <button
+          (click)="logout()"
+          [disabled]="logoutLoading()"
+          class="w-full flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-white/90 hover:text-white hover:bg-[#D82777]/25 transition-all duration-200 group cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          title="Cerrar sesión"
+        >
+          @if (!logoutLoading()) {
+            <lucide-icon [name]="LogOut" class="w-[18px] h-[18px] shrink-0 text-white/90 group-hover:text-white transition-transform"></lucide-icon>
+            <span class="truncate text-[13px] font-semibold tracking-wide text-white">Cerrar Sesión</span>
+          } @else {
+            <div class="flex items-center gap-3 w-full">
+              <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+              <span class="animate-pulse text-[13px] font-semibold tracking-wide text-white">Cerrando...</span>
+            </div>
+          }
+        </button>
+      </div>
+    </aside>

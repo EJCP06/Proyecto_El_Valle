@@ -1,0 +1,25 @@
+.page-form { max-width: 640px; }
+.form-title { font-size: 1.25rem; font-weight: 800; color: #0F172A; margin: 0 0 4px; }
+.form-desc { color: #475569; font-size: .875rem; margin: 0 0 20px; }
+.alert-error { background: rgba(216, 39, 119, 0.08); border: 1px solid rgba(216, 39, 119, 0.25); color: #D82777; border-radius: 12px; padding: 10px 14px; font-size: .85rem; margin-bottom: 12px; }
+.alert-success { background: rgba(13, 148, 136, 0.1); border: 1px solid rgba(13, 148, 136, 0.25); color: #0D9488; border-radius: 12px; padding: 16px; font-size: .9rem; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.link-btn { background: none; border: none; color: #1B365D; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; font-size: .9rem; }
+.form-card { background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(15, 23, 42, .06); display: flex; flex-direction: column; gap: 16px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: .8rem; font-weight: 700; color: #475569; }
+.field input, .field textarea, .field select { border: 1px solid #CBD5E1; border-radius: 10px; padding: 9px 13px; font-size: .875rem; color: #0F172A; outline: none; transition: border-color .15s; }
+.field input:focus, .field textarea:focus, .field select:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+.yesno-group { display: flex; flex-wrap: wrap; gap: 12px; }
+.yesno-option { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .875rem; font-weight: 500; color: #0F172A; }
+.yesno-option input[type="radio"], .yesno-option input[type="checkbox"] { width: 18px; height: 18px; accent-color: #2563EB; cursor: pointer; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 12px; border-top: 1px solid #CBD5E1; }
+.form-btn-primary { background: #2563EB; color: #FFFFFF; border: none; border-radius: 12px; padding: 10px 24px; font-weight: 700; cursor: pointer; transition: background .15s; }
+.form-btn-primary:hover { background: #1D4ED8; }
+.form-btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+.form-btn-secondary { background: #FFFFFF; color: #475569; border: 1px solid #CBD5E1; border-radius: 12px; padding: 10px 20px; font-weight: 700; cursor: pointer; transition: background .15s; }
+.form-btn-secondary:hover { background: #F1F5F9; color: #0F172A; }
+.miembros-list { display: flex; flex-direction: column; gap: 8px; }
+.miembro-btn { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 12px; cursor: pointer; transition: all 0.15s; }
+.miembro-btn:hover { border-color: #2563EB; background: rgba(37, 99, 235, 0.05); }
+.miembro-name { font-weight: 700; font-size: .875rem; color: #0F172A; }
+.miembro-cedula { font-size: .75rem; color: #475569; }

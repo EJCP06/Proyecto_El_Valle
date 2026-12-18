@@ -1,0 +1,83 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
+import { RolesGuard } from '../../common/auth/roles.guard';
+import { Roles } from '../../common/auth/decorators';
+import {
+  CreateUserDto,
+  SetConsejosDto,
+  SetPermisosDto,
+  UpdateUserDto,
+} from '../auth/dto/auth-usuario.dto';
+import { UsuariosService } from './usuarios.service';
+
+/** Rutas de administración de usuarios bajo /api/auth (compatibles con el frontend). */
+@Controller('auth')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('admin')
+export class UsuariosController {
+  constructor(private readonly usuarios: UsuariosService) {}
+
+  @Get('usuarios')
+  getAll(@Query() query: any, @Req() req: any) {
+    const page = parseInt(query.page, 10) || 1;
+    const limit = parseInt(query.limit, 10) || 50;
+    return this.usuarios.findAll(page, limit, req.user.id);
+  }
+
+  @Get('usuarios/:id')
+  getById(@Param('id') id: string) {
+    return this.usuarios.getById(id);
+  }
+
+  @Get('usuarios/:id/consejos')
+  getConsejos(@Param('id') id: string) {
+    return this.usuarios.getConsejos(id);
+  }
+
+  @Put('usuarios/:id/consejos')
+  setConsejos(@Param('id') id: string, @Body() dto: SetConsejosDto, @Req() req: any) {
+    return this.usuarios.setConsejos(id, dto.consejoIds, req);
+  }
+
+  @Get('usuarios/:id/permisos')
+  getPermisos(@Param('id') id: string) {
+    return this.usuarios.getPermisos(id);
+  }
+
+  @Put('usuarios/:id/permisos')
+  setPermisos(@Param('id') id: string, @Body() dto: SetPermisosDto, @Req() req: any) {
+    return this.usuarios.setPermisos(id, dto.permisoIds, req);
+  }
+
+  @Get('permisos')
+  getPermisosCatalogo() {
+    return this.usuarios.getPermisosCatalogo();
+  }
+
+  @Post('usuarios')
+  register(@Body() dto: CreateUserDto, @Req() req: any) {
+    return this.usuarios.register(dto, req);
+  }
+
+  @Patch('usuarios/:id')
+  updateUser(@Param('id') id: string, @Body() dto: UpdateUserDto, @Req() req: any) {
+    return this.usuarios.updateUser(id, dto, req);
+  }
+
+  @Delete('usuarios/:id')
+  deactivateUser(@Param('id') id: string, @Req() req: any) {
+    return this.usuarios.deactivateUser(id, req);
+  }
+}

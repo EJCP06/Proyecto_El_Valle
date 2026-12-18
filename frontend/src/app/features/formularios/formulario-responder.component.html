@@ -1,0 +1,87 @@
+<div class="page-form">
+      <h2 class="form-title">{{ formulario()?.titulo }}</h2>
+      <p class="form-desc">{{ formulario()?.descripcion }}</p>
+      @if (error()) { <div class="alert-error">{{ error() }}</div> }
+      @if (submitted()) {
+        <div class="alert-success">
+          Respuestas enviadas correctamente.
+          <button type="button" class="link-btn" (click)="goBack()">Volver a la familia</button>
+        </div>
+      } @else {
+        @if (formulario()?.alcance === 'individual' && !selectedMiembroId()) {
+          <div class="form-card">
+            <p class="form-desc">Este formulario es individual. Selecciona el miembro al que corresponde:</p>
+            @if (loadingMiembros()) {
+              <p class="form-desc">Cargando miembros...</p>
+            } @else {
+              <div class="miembros-list">
+                @for (m of miembros(); track m.id) {
+                  <button type="button" class="miembro-btn" (click)="selectMiembro(m)">
+                    <span class="miembro-name">{{ m.nombre }} {{ m.apellido }}</span>
+                    <span class="miembro-cedula">{{ m.cedula }}</span>
+                  </button>
+                } @empty {
+                  <p class="form-desc">No hay miembros registrados en esta familia.</p>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <form (ngSubmit)="submit()" class="form-card">
+            @for (campo of formulario()?.campos ?? []; track campo.id) {
+              <div class="field">
+                <label>{{ campo.label }}@if(campo.requerido) { <span class="text-red-500">*</span> }</label>
+                @if (campo.tipo === 'textarea') {
+                  <textarea [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" [required]="campo.requerido" rows="3"></textarea>
+                } @else if (campo.tipo === 'select') {
+                  <app-autocomplete-select [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" [options]="campoOpciones(campo)" placeholder="SELECCIONAR..."></app-autocomplete-select>
+                } @else if (campo.tipo === 'radio') {
+                  <div class="yesno-group">
+                    @for (op of campo.opciones ?? []; track op) {
+                      <label class="yesno-option">
+                        <input type="radio" [name]="campo.id!" [value]="op" [(ngModel)]="respuestas[campo.id!]" [required]="campo.requerido" />
+                        <span>{{ op }}</span>
+                      </label>
+                    }
+                  </div>
+                } @else if (campo.tipo === 'checkbox') {
+                  <div class="yesno-group">
+                    @for (op of campo.opciones ?? []; track op) {
+                      <label class="yesno-option">
+                        <input
+                          type="checkbox"
+                          [checked]="isCheckboxSelected(campo.id!, op)"
+                          (change)="toggleCheckbox(campo.id!, op, $any($event.target).checked)"
+                        />
+                        <span>{{ op }}</span>
+                      </label>
+                    }
+                  </div>
+                } @else if (campo.tipo === 'yes_no') {
+                  <div class="yesno-group">
+                    <label class="yesno-option">
+                      <input type="radio" [name]="campo.id!" value="Si" [(ngModel)]="respuestas[campo.id!]" [required]="campo.requerido"/>
+                      <span>Sí</span>
+                    </label>
+                    <label class="yesno-option">
+                      <input type="radio" [name]="campo.id!" value="No" [(ngModel)]="respuestas[campo.id!]" [required]="campo.requerido"/>
+                      <span>No</span>
+                    </label>
+                  </div>
+                } @else if (campo.tipo === 'time') {
+                  <input type="time" [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" [required]="campo.requerido" />
+                } @else {
+                  <input [type]="campo.tipo" [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" [required]="campo.requerido" />
+                }
+              </div>
+            }
+            <div class="form-actions">
+              <button type="button" class="form-btn-secondary" (click)="goBack()">Volver</button>
+              <button type="submit" class="form-btn-primary" [disabled]="saving()">
+                {{ saving() ? 'Enviando...' : 'Enviar respuestas' }}
+              </button>
+            </div>
+          </form>
+        }
+      }
+    </div>

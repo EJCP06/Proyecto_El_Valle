@@ -1,0 +1,8 @@
+.navbar-right-area {
+  margin-left: auto;
+}
+@media (min-width: 1024px) {
+  .mobile-menu-btn {
+    display: none !important;
+  }
+}
