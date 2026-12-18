@@ -9,20 +9,73 @@
       </button>
 
       <!-- Right area -->
-      <div class="flex items-center gap-4 navbar-right-area">
+      <div class="flex items-center gap-3 navbar-right-area">
+        <!-- Campana de notificaciones -->
+        <div class="relative notificaciones-container">
+          <button
+            type="button"
+            (click)="toggleNotificaciones()"
+            aria-label="Notificaciones"
+            title="Notificaciones"
+            class="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#F1F5F9] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] text-[#1B365D] dark:text-slate-200 hover:border-[#1B365D]/50 dark:hover:border-[#0D9488] hover:text-[#1B365D] dark:hover:text-[#34D399] transition-all cursor-pointer"
+          >
+            <lucide-icon [name]="Bell" class="w-4 h-4"></lucide-icon>
+            @if (noLeidas > 0) {
+              <span class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D82777] text-white text-[10px] font-black flex items-center justify-center shadow-sm">
+                {{ noLeidas > 99 ? '99+' : noLeidas }}
+              </span>
+            }
+          </button>
+
+          @if (notificacionesAbiertas()) {
+            <div class="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#1E2D4A] rounded-2xl shadow-2xl overflow-hidden z-50 animate-drop-down">
+              <div class="h-1 w-full bg-[#1B365D] dark:bg-[#0D9488]"></div>
+              <div class="flex items-center justify-between px-4 py-3 border-b border-[#E2E8F0] dark:border-[#1E2D4A]">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-[#1B365D] dark:text-white">
+                  Notificaciones
+                </span>
+                @if (noLeidas > 0) {
+                  <span class="text-[11px] font-bold text-[#0D9488] dark:text-[#34D399]">
+                    {{ noLeidas }} sin leer
+                  </span>
+                }
+              </div>
+
+              <div class="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#1E2D4A]">
+                @for (n of notificaciones(); track n.id) {
+                  <div class="px-4 py-3 hover:bg-[#F8FAFC] dark:hover:bg-[#16223C] transition-colors">
+                    <p class="text-xs font-bold text-[#0F172A] dark:text-white">{{ n.titulo }}</p>
+                    <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">{{ n.mensaje }}</p>
+                    <p class="text-[10px] text-slate-400 mt-1">{{ n.fecha }}</p>
+                  </div>
+                } @empty {
+                  <div class="px-6 py-8 flex flex-col items-center justify-center text-center gap-2">
+                    <div class="w-10 h-10 rounded-full bg-[#F1F5F9] dark:bg-[#16223C] flex items-center justify-center text-[#1B365D]/60 dark:text-[#34D399]/70">
+                      <lucide-icon [name]="Bell" class="w-5 h-5"></lucide-icon>
+                    </div>
+                    <p class="text-xs font-semibold text-[#475569] dark:text-slate-300">
+                      No hay notificaciones por ahora
+                    </p>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
         <!-- Theme toggle -->
-        <div class="flex items-center gap-2.5 px-3 py-1.5 bg-[#F1F5F9] dark:bg-[#16223C] rounded-full border border-[#CBD5E1] dark:border-[#253657]">
+        <div class="flex items-center gap-2.5 px-3 py-1.5 bg-[#F1F5F9] dark:bg-[#16223C] rounded-full border border-[#CBD5E1] dark:border-[#3B5278]">
           <lucide-icon [name]="Sun" class="w-4 h-4 text-[#D97706] shrink-0"></lucide-icon>
           <label class="relative inline-flex items-center cursor-pointer group">
             <input type="checkbox" [checked]="theme.isDark()" (change)="theme.toggle()" class="sr-only peer" />
-            <div class="w-9 h-5 bg-[#CBD5E1] dark:bg-[#253657] rounded-full peer-checked:bg-[#2563EB] peer-focus:outline-none after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-4 after:transition-all after:duration-300 transition-all duration-300 shadow-inner"></div>
+            <div class="w-9 h-5 bg-[#CBD5E1] dark:bg-[#253657] rounded-full peer-checked:bg-[#0D9488] peer-focus:outline-none after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#FFFFFF] after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-4 after:transition-all after:duration-300 transition-all duration-300 shadow-inner"></div>
           </label>
-          <lucide-icon [name]="Moon" class="w-4 h-4 text-[#475569] dark:text-[#60A5FA] shrink-0"></lucide-icon>
+          <lucide-icon [name]="Moon" class="w-4 h-4 text-[#475569] dark:text-[#34D399] shrink-0"></lucide-icon>
         </div>
 
         <!-- User badge -->
         <div class="flex items-center gap-3 pl-4 border-l border-[#CBD5E1] dark:border-[#1E2D4A]">
-          <div class="w-9 h-9 rounded-full bg-[#2563EB] text-white flex items-center justify-center font-black text-xs shadow-sm">
+          <div class="w-9 h-9 rounded-full bg-[#1B365D] dark:bg-[#0D9488] text-white flex items-center justify-center font-black text-xs shadow-sm">
             {{ initials() }}
           </div>
           <div class="hidden sm:flex flex-col text-left">

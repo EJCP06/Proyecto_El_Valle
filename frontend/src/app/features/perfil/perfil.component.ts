@@ -48,6 +48,7 @@ export class PerfilComponent implements OnInit {
   readonly EyeOff = EyeOff;
 
   private authSvc = inject(AuthService);
+  readonly auth = this.authSvc;
   private notify = inject(NotificationService);
   private catSvc = inject(CatalogoService);
 

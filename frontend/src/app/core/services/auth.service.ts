@@ -72,6 +72,10 @@ export class AuthService {
   readonly councils = this._councils.asReadonly();
 
   readonly isAdmin = computed(() => this._user()?.rol === 'admin');
+  readonly isCoordinador = computed(() => this._user()?.rol === 'coordinador');
+  readonly isAdminOrCoordinador = computed(
+    () => this._user()?.rol === 'admin' || this._user()?.rol === 'coordinador'
+  );
   readonly isVocero = computed(() => this._user()?.rol === 'vocero');
 
   constructor(private http: HttpClient) {}

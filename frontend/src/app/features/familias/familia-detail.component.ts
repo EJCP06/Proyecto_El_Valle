@@ -49,6 +49,7 @@ export class FamiliaDetailComponent implements OnInit {
   private notify  = inject(NotificationService);
 
   readonly isAdmin = this.auth.isAdmin;
+  readonly isVocero = this.auth.isVocero;
 
   readonly columnas: ColumnaTabla<Miembro>[] = [
     { clave: 'nombre', titulo: 'Nombre', valor: (m) => `${m.nombre} ${m.apellido ?? ''}`.trim() },
@@ -256,6 +257,7 @@ export class FamiliaDetailComponent implements OnInit {
   }
 
   responderFormulario(fa: FormularioAsignacionFamilia) {
+    if (!this.isVocero()) return;
     if (fa.asignaciones.length > 0) {
       const a = fa.asignaciones[0];
       this.router.navigate(['/app/formularios', a.id, 'responder'], { queryParams: { familia: this.familiaId } });

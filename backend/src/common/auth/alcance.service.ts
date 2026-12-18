@@ -23,9 +23,11 @@ export class AlcanceService {
 
   async findConsejoIdsByUsuario(usuarioId: number): Promise<number[]> {
     const res = await this.db.query(
-      `SELECT consejo_id FROM usuarios_consejos
-        WHERE usuario_id = $1 AND activo = TRUE
-        ORDER BY consejo_id`,
+      `SELECT uc.consejo_id
+         FROM usuarios_consejos uc
+         INNER JOIN consejos_comunales c ON c.id = uc.consejo_id AND c.activo = TRUE
+        WHERE uc.usuario_id = $1 AND uc.activo = TRUE
+        ORDER BY uc.consejo_id`,
       [usuarioId],
     );
     return res.rows.map((r) => r.consejo_id);
@@ -33,8 +35,10 @@ export class AlcanceService {
 
   async usuarioTieneAcceso(usuarioId: number, consejoId: number): Promise<boolean> {
     const res = await this.db.query(
-      `SELECT 1 FROM usuarios_consejos
-        WHERE usuario_id = $1 AND consejo_id = $2 AND activo = TRUE LIMIT 1`,
+      `SELECT 1
+         FROM usuarios_consejos uc
+         INNER JOIN consejos_comunales c ON c.id = uc.consejo_id AND c.activo = TRUE
+        WHERE uc.usuario_id = $1 AND uc.consejo_id = $2 AND uc.activo = TRUE LIMIT 1`,
       [usuarioId, consejoId],
     );
     return res.rowCount > 0;

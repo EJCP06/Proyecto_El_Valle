@@ -46,7 +46,7 @@ export class CreateUserDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['admin', 'vocero'])
+  @IsIn(['admin', 'coordinador', 'vocero'])
   rol?: string;
 
   @IsOptional()
@@ -58,6 +58,10 @@ export class CreateUserDto {
   @ValidateNested({ each: true })
   @Type(() => PreguntaSeguridadDto)
   preguntasSeguridad?: PreguntaSeguridadDto[];
+
+  @IsOptional()
+  @IsArray()
+  consejoIds?: number[];
 }
 
 export class UpdateUserDto {
@@ -71,7 +75,7 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['admin', 'vocero'])
+  @IsIn(['admin', 'coordinador', 'vocero'])
   rol?: string;
 
   @IsOptional()
@@ -87,6 +91,10 @@ export class UpdateUserDto {
   @ValidateNested({ each: true })
   @Type(() => PreguntaSeguridadDto)
   preguntasSeguridad?: PreguntaSeguridadDto[];
+
+  @IsOptional()
+  @IsArray()
+  consejoIds?: number[];
 }
 
 export class SetConsejosDto {

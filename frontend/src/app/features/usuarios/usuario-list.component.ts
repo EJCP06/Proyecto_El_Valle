@@ -7,7 +7,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CatalogoService, CatalogoItem } from '../../core/services/catalogo.service';
 import { Usuario } from '../../core/models/usuario.model';
-import { LucideAngularModule, Eye, Edit2, Trash2, Send, Link2 } from 'lucide-angular';
+import { LucideAngularModule, Eye, Edit2, Trash2, Send, Power, RotateCcw } from 'lucide-angular';
 import { AutocompleteSelectComponent } from '../../shared/components/autocomplete-select/autocomplete-select.component';
 import {
   CabeceraPaginaComponent,
@@ -47,11 +47,12 @@ interface UsuarioPermiso {
   templateUrl: './usuario-list.component.html'
 })
 export class UsuarioListComponent implements OnInit {
-readonly Eye = Eye;
+  readonly Eye = Eye;
   readonly Edit2 = Edit2;
   readonly Trash2 = Trash2;
   readonly Send = Send;
-  readonly Link2 = Link2;
+  readonly Power = Power;
+  readonly RotateCcw = RotateCcw;
 
   private svc    = inject(UsuariosService);
   private consejosSvc = inject(ConsejosService);
@@ -68,6 +69,35 @@ readonly Eye = Eye;
 
   usuarios = signal<Usuario[]>([]);
   loading  = signal(true);
+  mostrarDesactivados = signal(false);
+
+  toggleMostrarDesactivados() {
+    this.mostrarDesactivados.update((v) => !v);
+  }
+
+  canObserveUser(): boolean {
+    return this.authSvc.hasPermission('usuarios', 'observacion') || this.authSvc.hasPermission('usuarios', 'ver');
+  }
+
+  canEditUser(): boolean {
+    return this.authSvc.hasPermission('usuarios', 'editar');
+  }
+
+  canTelegramUser(): boolean {
+    return this.authSvc.hasPermission('usuarios', 'telegram') || this.authSvc.hasPermission('usuarios', 'editar');
+  }
+
+  canDeactivateUser(): boolean {
+    return this.authSvc.hasPermission('usuarios', 'desactivar');
+  }
+
+  canReactivateUser(): boolean {
+    return this.authSvc.hasPermission('usuarios', 'reactivar');
+  }
+
+  canDeleteUser(): boolean {
+    return this.authSvc.hasPermission('usuarios', 'eliminar');
+  }
 
   usuarioConsejos = signal<UsuarioConsejo[]>([]);
   usuarioPermisos = signal<UsuarioPermiso[]>([]);
@@ -189,7 +219,11 @@ readonly Eye = Eye;
   ];
 
   get usuariosFiltrados(): Usuario[] {
+    const verDesactivados = this.mostrarDesactivados();
     return this.usuarios().filter(u => {
+      if (verDesactivados ? u.activo !== false : u.activo === false) {
+        return false;
+      }
       const q = (this.searchQuery || '').trim().toLowerCase();
       if (!q) return true;
       const matchNombre = (u.nombre || '').toLowerCase().includes(q);
@@ -225,10 +259,25 @@ readonly Eye = Eye;
 
   preguntasCatalogo = signal<CatalogoItem[]>([]);
 
-  rolOptions: { value: string; label: string }[] = [
-    { value: 'vocero', label: 'Vocero' },
-    { value: 'admin', label: 'Administrador' },
-  ];
+  formConsejoId: number | null = null;
+
+  get rolOptions(): { value: string; label: string }[] {
+    if (this.authSvc.isAdmin()) {
+      return [
+        { value: 'vocero', label: 'Vocero' },
+        { value: 'coordinador', label: 'Coordinador' },
+        { value: 'admin', label: 'Administrador' },
+      ];
+    }
+    return [
+      { value: 'vocero', label: 'Vocero' },
+      { value: 'coordinador', label: 'Coordinador' },
+    ];
+  }
+
+  get consejoOptions(): { value: number; label: string }[] {
+    return this.todosLosConsejos().map((c) => ({ value: c.id!, label: c.nombre }));
+  }
 
   get preguntaOptions(): { value: number; label: string }[] {
     return this.preguntasCatalogo().map((q) => ({ value: q.id, label: q.nombre }));
@@ -277,9 +326,9 @@ readonly Eye = Eye;
   }
 
   loadTodosLosConsejos() {
-    this.consejosSvc.getAll(1, 100).subscribe({
+    this.consejosSvc.getAll(1, 100, true).subscribe({
       next: (r) => {
-        this.todosLosConsejos.set(r.data ?? []);
+        this.todosLosConsejos.set((r.data ?? []).filter((c) => c.activo !== false));
       },
       error: (e) => {
         this.todosLosConsejos.set([]);
@@ -333,6 +382,8 @@ readonly Eye = Eye;
     this.password = '';
     this.editingId.set(null);
     this.modalError.set('');
+    this.formConsejoId = null;
+    this.loadTodosLosConsejos();
     this.resetPreguntasForm();
     this.showModal.set(true);
   }
@@ -342,6 +393,15 @@ readonly Eye = Eye;
     this.password = '';
     this.editingId.set(u.id!);
     this.modalError.set('');
+    this.formConsejoId = null;
+    this.loadTodosLosConsejos();
+    this.svc.getUserConsejos(u.id!).subscribe({
+      next: (r) => {
+        const primero = (r.data ?? [])[0];
+        this.formConsejoId = primero?.id ? Number(primero.id) : null;
+      },
+      error: () => { this.formConsejoId = null; },
+    });
     this.resetPreguntasForm();
     this.loadPreguntasUsuario(u.id!);
     this.showModal.set(true);
@@ -488,9 +548,17 @@ readonly Eye = Eye;
       }
     }
 
+    if (this.form.rol !== 'admin' && this.todosLosConsejos().length > 0 && !this.formConsejoId) {
+      this.modalError.set('Debes seleccionar el consejo comunal asignado para este rol.');
+      return;
+    }
+
     this.saving.set(true);
     const basePayload: any = { ...this.form };
     if (this.password) basePayload.password = this.password;
+    if (this.form.rol !== 'admin') {
+      basePayload.consejoIds = this.formConsejoId ? [this.formConsejoId] : [];
+    }
     const payload: any = preguntas ? { ...basePayload, preguntasSeguridad: preguntas } : basePayload;
     const obs = id ? this.svc.update(id, payload) : this.svc.create(payload);
     obs.subscribe({
@@ -504,17 +572,34 @@ readonly Eye = Eye;
     });
   }
 
-  async deactivate(u: Usuario) {
+  async toggleActivoUsuario(u: Usuario) {
     if (this.authSvc.currentUser()?.id === u.id) {
       this.notify.warning('Acción no permitida', 'No puedes desactivar tu propia cuenta.');
       return;
     }
-    const confirmed = await this.notify.confirm('¿Desactivar usuario?', `Se desactivará la cuenta de "${u.nombre}". Podrás activarla nuevamente después.`);
+    const nuevoEstado = u.activo === false;
+    const confirmed = await this.notify.confirm(
+      nuevoEstado ? '¿Reactivar usuario?' : '¿Desactivar usuario?',
+      nuevoEstado
+        ? `La cuenta de "${u.nombre}" podrá volver a iniciar sesión en el sistema.`
+        : `La cuenta de "${u.nombre}" será desactivada y no podrá iniciar sesión hasta reactivarla.`,
+    );
     if (!confirmed) return;
-    this.svc.deactivate(u.id).subscribe({
-      next: () => { this.notify.success('Usuario desactivado'); this.load(); },
-      error: (e) => this.notify.error('Error', apiErrorMessage(e, 'Error al desactivar.')),
-    });
+    const onOk = () => {
+      this.notify.success(nuevoEstado ? 'Usuario reactivado' : 'Usuario desactivado');
+      this.load();
+    };
+    const onErr = (e: unknown) =>
+      this.notify.error('Error', apiErrorMessage(e, 'No se pudo actualizar el estado del usuario.'));
+    if (nuevoEstado) {
+      this.svc.update(u.id, { activo: true }).subscribe({ next: onOk, error: onErr });
+    } else {
+      this.svc.deactivate(u.id).subscribe({ next: onOk, error: onErr });
+    }
+  }
+
+  async deactivate(u: Usuario) {
+    return this.toggleActivoUsuario(u);
   }
 
   soloNumeros(event: KeyboardEvent) {

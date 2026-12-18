@@ -55,19 +55,53 @@ export class UsuariosService {
     return res.rows[0];
   }
 
-  async findAll(page = 1, limit = 50, excludeId: number | null = null) {
+  async findAll(page = 1, limit = 50, excludeId: number | null = null, caller?: any) {
     const offset = (page - 1) * limit;
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'admin';
+
+    if (esAdminCaller) {
+      const [dataRes, totalRes] = await Promise.all([
+        this.db.query(
+          `SELECT id, nombre, email, rol, activo, created_at, telegram_chat_id
+             FROM usuarios
+            WHERE ($1::int IS NULL OR id != $1)
+            ORDER BY id DESC LIMIT $2 OFFSET $3`,
+          [excludeId, limit, offset],
+        ),
+        this.db.query(
+          'SELECT COUNT(*)::int as total FROM usuarios WHERE ($1::int IS NULL OR id != $1)',
+          [excludeId],
+        ),
+      ]);
+      return {
+        success: true,
+        data: dataRes.rows,
+        pagination: { page, limit, total: totalRes.rows[0].total },
+      };
+    }
+
+    // Coordinador: solo ve usuarios no-admin que pertenezcan a alguno de sus consejos activos
     const [dataRes, totalRes] = await Promise.all([
       this.db.query(
-        `SELECT id, nombre, email, rol, activo, created_at, telegram_chat_id
-           FROM usuarios
-          WHERE ($1::int IS NULL OR id != $1)
-          ORDER BY id DESC LIMIT $2 OFFSET $3`,
-        [excludeId, limit, offset],
+        `SELECT DISTINCT u.id, u.nombre, u.email, u.rol, u.activo, u.created_at, u.telegram_chat_id
+           FROM usuarios u
+           INNER JOIN usuarios_consejos uc ON uc.usuario_id = u.id AND uc.activo = TRUE
+           INNER JOIN usuarios_consejos mine ON mine.consejo_id = uc.consejo_id AND mine.usuario_id = $1 AND mine.activo = TRUE
+           INNER JOIN consejos_comunales c ON c.id = uc.consejo_id AND c.activo = TRUE
+          WHERE u.rol <> 'admin'
+            AND ($2::int IS NULL OR u.id != $2)
+          ORDER BY u.id DESC LIMIT $3 OFFSET $4`,
+        [caller.id, excludeId, limit, offset],
       ),
       this.db.query(
-        'SELECT COUNT(*)::int as total FROM usuarios WHERE ($1::int IS NULL OR id != $1)',
-        [excludeId],
+        `SELECT COUNT(DISTINCT u.id)::int as total
+           FROM usuarios u
+           INNER JOIN usuarios_consejos uc ON uc.usuario_id = u.id AND uc.activo = TRUE
+           INNER JOIN usuarios_consejos mine ON mine.consejo_id = uc.consejo_id AND mine.usuario_id = $1 AND mine.activo = TRUE
+           INNER JOIN consejos_comunales c ON c.id = uc.consejo_id AND c.activo = TRUE
+          WHERE u.rol <> 'admin'
+            AND ($2::int IS NULL OR u.id != $2)`,
+        [caller.id, excludeId],
       ),
     ]);
     return {
@@ -100,35 +134,51 @@ export class UsuariosService {
     return { success: true, data: await this.findConsejos(id) };
   }
 
-  async setConsejos(rawId: any, consejoIds: any[], req: any) {
-    const id = this.parseId(rawId);
-    await this.usuarioO404(id);
-    if (!Array.isArray(consejoIds)) throw badRequest('consejoIds debe ser un arreglo');
-
+  private async sincronizarConsejosUsuario(usuarioId: number, consejoIds: any[], caller?: any): Promise<void> {
     const ids = [...new Set(consejoIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'admin';
+
+    if (!esAdminCaller && ids.length > 0) {
+      const misConsejosRes = await this.db.query(
+        `SELECT uc.consejo_id
+           FROM usuarios_consejos uc
+           INNER JOIN consejos_comunales c ON c.id = uc.consejo_id AND c.activo = TRUE
+          WHERE uc.usuario_id = $1 AND uc.activo = TRUE`,
+        [caller.id],
+      );
+      const permitidos = new Set(misConsejosRes.rows.map((r) => r.consejo_id));
+      const fueraAlcance = ids.filter((x) => !permitidos.has(x));
+      if (fueraAlcance.length > 0) {
+        throw new HttpException(
+          { success: false, message: 'Solo puedes asignar consejos comunales donde tú tienes jurisdicción' },
+          HttpStatus.FORBIDDEN,
+        );
+      }
+    }
+
     const client = await this.db.connect();
     try {
       await client.query('BEGIN');
       if (ids.length > 0) {
         const existentes = await client.query(
-          'SELECT id FROM consejos_comunales WHERE id = ANY($1::int[])',
+          'SELECT id FROM consejos_comunales WHERE id = ANY($1::int[]) AND activo = TRUE',
           [ids],
         );
         const set = new Set(existentes.rows.map((r) => r.id));
         const invalidos = ids.filter((x) => !set.has(x));
         if (invalidos.length > 0) {
-          throw badRequest(`Consejos comunales inválidos: ${invalidos.join(', ')}`, {
+          throw badRequest(`Consejos comunales inválidos o inactivos: ${invalidos.join(', ')}`, {
             code: 'INVALID_COUNCIL_IDS',
           });
         }
       }
-      await client.query('UPDATE usuarios_consejos SET activo = FALSE WHERE usuario_id = $1', [id]);
+      await client.query('UPDATE usuarios_consejos SET activo = FALSE WHERE usuario_id = $1', [usuarioId]);
       for (const consejoId of ids) {
         await client.query(
           `INSERT INTO usuarios_consejos (usuario_id, consejo_id, activo)
            VALUES ($1, $2, TRUE)
            ON CONFLICT (usuario_id, consejo_id) DO UPDATE SET activo = TRUE`,
-          [id, consejoId],
+          [usuarioId, consejoId],
         );
       }
       await client.query('COMMIT');
@@ -138,6 +188,14 @@ export class UsuariosService {
     } finally {
       client.release();
     }
+  }
+
+  async setConsejos(rawId: any, consejoIds: any[], req: any) {
+    const id = this.parseId(rawId);
+    await this.usuarioO404(id);
+    if (!Array.isArray(consejoIds)) throw badRequest('consejoIds debe ser un arreglo');
+
+    await this.sincronizarConsejosUsuario(id, consejoIds, req?.user);
 
     await this.audit.registrar({
       accion: 'ASIGNAR CONSEJOS',
@@ -248,7 +306,9 @@ export class UsuariosService {
   }
 
   async register(dto: CreateUserDto, req: any) {
-    const { nombre, email, password, rol, activo, preguntasSeguridad } = dto;
+    const { nombre, email, password, rol, activo, preguntasSeguridad, consejoIds } = dto;
+    const caller = req?.user;
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'admin';
 
     const errores = validarPassword(password);
     if (errores.length > 0) {
@@ -262,8 +322,15 @@ export class UsuariosService {
       throw badRequest('El correo electrónico ya está registrado');
     }
 
-    const hash = await bcrypt.hash(password, 10);
     const rolFinal = rol || 'vocero';
+    if (!esAdminCaller && rolFinal === 'admin') {
+      throw new HttpException(
+        { success: false, message: 'No tienes permiso para crear usuarios administradores' },
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
+    const hash = await bcrypt.hash(password, 10);
     const res = await this.db.query(
       `INSERT INTO usuarios (nombre, email, password, rol, activo)
        VALUES ($1, $2, $3, $4, $5)
@@ -271,6 +338,10 @@ export class UsuariosService {
       [nombre, email, hash, rolFinal, activo !== undefined ? activo : true],
     );
     const nuevo = res.rows[0];
+
+    if (rolFinal !== 'admin' && Array.isArray(consejoIds) && consejoIds.length > 0) {
+      await this.sincronizarConsejosUsuario(nuevo.id, consejoIds, caller);
+    }
 
     if (Array.isArray(preguntasSeguridad) && preguntasSeguridad.length > 0) {
       nuevo.preguntasSeguridad = await this.crearPreguntasParaUsuario(nuevo.id, preguntasSeguridad);
@@ -280,7 +351,7 @@ export class UsuariosService {
       accion: 'REGISTRAR',
       entidad: 'USUARIO',
       entidadId: nuevo.id,
-      detalle: { nombre, email, rol: rolFinal, activo },
+      detalle: { nombre, email, rol: rolFinal, activo, consejoIds },
       req,
     });
 
@@ -289,7 +360,19 @@ export class UsuariosService {
 
   async updateUser(rawId: any, dto: UpdateUserDto, req: any) {
     const id = this.parseId(rawId);
-    const { nombre, email, rol, activo, password, preguntasSeguridad } = dto;
+    const { nombre, email, rol, activo, password, preguntasSeguridad, consejoIds } = dto;
+    const caller = req?.user;
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'admin';
+
+    if (!esAdminCaller) {
+      const actual = await this.usuarioO404(id);
+      if (actual.rol === 'admin' || rol === 'admin') {
+        throw new HttpException(
+          { success: false, message: 'No tienes permiso para modificar o asignar el rol de administrador' },
+          HttpStatus.FORBIDDEN,
+        );
+      }
+    }
 
     if (password) {
       const errores = validarPassword(password);
@@ -323,6 +406,10 @@ export class UsuariosService {
       );
     }
     const updated = res.rows[0];
+
+    if (Array.isArray(consejoIds) && updated.rol !== 'admin') {
+      await this.sincronizarConsejosUsuario(id, consejoIds, caller);
+    }
 
     if (Array.isArray(preguntasSeguridad)) {
       await this.db.query('DELETE FROM preguntas_seguridad WHERE usuario_id = $1', [id]);

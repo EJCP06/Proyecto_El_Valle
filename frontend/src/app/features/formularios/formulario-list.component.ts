@@ -8,7 +8,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { Formulario, Familia, CampoFormulario, TipoCampo } from '../../core/models/usuario.model';
 import { PaginationComponent } from '../../shared/components/pagination/pagination.component';
 import { PaginatePipe } from '../../shared/pipes/paginate.pipe';
-import { LucideAngularModule, Eye, Edit2, Users, Trash2, ClipboardList } from 'lucide-angular';
+import { LucideAngularModule, Eye, Edit2, Users, Trash2, ClipboardList, Power, RotateCcw } from 'lucide-angular';
 import { AutocompleteSelectComponent } from '../../shared/components/autocomplete-select/autocomplete-select.component';
 import {
   CabeceraPaginaComponent,
@@ -34,6 +34,8 @@ export class FormularioListComponent implements OnInit {
   readonly Users = Users;
   readonly Trash2 = Trash2;
   readonly ClipboardList = ClipboardList;
+  readonly Power = Power;
+  readonly RotateCcw = RotateCcw;
 
   private svc     = inject(FormulariosService);
   private famSvc  = inject(FamiliasService);
@@ -41,6 +43,10 @@ export class FormularioListComponent implements OnInit {
   private auth    = inject(AuthService);
 
   readonly isAdmin = this.auth.isAdmin;
+
+  canObserveForm(): boolean {
+    return this.auth.hasPermission('formularios', 'observacion') || this.auth.hasPermission('formularios', 'ver');
+  }
 
   canCreateForm(): boolean {
     return this.auth.hasPermission('formularios', 'crear');
@@ -50,8 +56,27 @@ export class FormularioListComponent implements OnInit {
     return this.auth.hasPermission('formularios', 'editar');
   }
 
+  canDeactivateForm(): boolean {
+    return this.auth.hasPermission('formularios', 'desactivar');
+  }
+
+  canReactivateForm(): boolean {
+    return this.auth.hasPermission('formularios', 'reactivar');
+  }
+
+  canAssignForm(): boolean {
+    return this.auth.hasPermission('formularios', 'asignar') || this.auth.hasPermission('formularios', 'crear');
+  }
+
   canDeleteForm(): boolean {
     return this.auth.hasPermission('formularios', 'eliminar');
+  }
+
+  mostrarDesactivados = signal(false);
+
+  toggleMostrarDesactivados() {
+    this.mostrarDesactivados.update((v) => !v);
+    this.currentPage = 1;
   }
 
   pageSize = 6;
@@ -81,7 +106,11 @@ export class FormularioListComponent implements OnInit {
   ];
 
   get formulariosFiltrados(): Formulario[] {
+    const verDesactivados = this.mostrarDesactivados();
     return this.formularios().filter(f => {
+      if (verDesactivados ? f.activo !== false : f.activo === false) {
+        return false;
+      }
       const q = (this.searchQuery || '').trim().toLowerCase();
       if (!q) return true;
       const matchTitulo = (f.titulo || '').toLowerCase().includes(q);

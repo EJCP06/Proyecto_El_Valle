@@ -21,11 +21,10 @@ export class PermissionService {
 
     const res = await this.db.query(
       `SELECT p.modulo, p.accion
-         FROM usuarios_permisos up
-         INNER JOIN permisos p ON p.id = up.permiso_id
-        WHERE up.usuario_id = $1
-          AND up.activo = TRUE
-          AND p.activo = TRUE
+         FROM usuarios u
+         INNER JOIN roles_permisos rp ON rp.rol = u.rol AND rp.activo = TRUE
+         INNER JOIN permisos p ON p.id = rp.permiso_id AND p.activo = TRUE
+        WHERE u.id = $1
         ORDER BY p.modulo, p.accion`,
       [usuarioId],
     );

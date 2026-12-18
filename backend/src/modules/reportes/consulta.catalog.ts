@@ -42,7 +42,7 @@ const BASE_PERSONAS = `
     rep.telefono        AS representantetelefono
   FROM miembros m
   INNER JOIN familias f ON f.id = m.familia_id
-  LEFT JOIN consejos_comunales c ON c.id = f.consejo_id
+  INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE
   LEFT JOIN miembros rep ON rep.familia_id = f.id AND rep.jefe_familia = TRUE
 `;
 
@@ -70,7 +70,7 @@ const BASE_HOGARES = `
         AND x.fecha_nacimiento IS NOT NULL
         AND EXTRACT(YEAR FROM AGE(x.fecha_nacimiento)) >= 60) AS adultosmayores
   FROM familias f
-  LEFT JOIN consejos_comunales c ON c.id = f.consejo_id
+  INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE
   LEFT JOIN miembros rep ON rep.familia_id = f.id AND rep.jefe_familia = TRUE
 `;
 

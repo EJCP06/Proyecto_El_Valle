@@ -209,10 +209,11 @@ export class AuthService {
   async getMyAccess(userId: number) {
     const [permisosRes, consejosRes] = await Promise.all([
       this.db.query(
-        `SELECT p.id, p.modulo, p.accion, up.created_at as "createdAt"
-           FROM usuarios_permisos up
-           INNER JOIN permisos p ON p.id = up.permiso_id
-          WHERE up.usuario_id = $1 AND up.activo = TRUE AND p.activo = TRUE
+        `SELECT p.id, p.modulo, p.accion, rp.created_at as "createdAt"
+           FROM usuarios u
+           INNER JOIN roles_permisos rp ON rp.rol = u.rol AND rp.activo = TRUE
+           INNER JOIN permisos p ON p.id = rp.permiso_id AND p.activo = TRUE
+          WHERE u.id = $1
           ORDER BY p.modulo, p.accion`,
         [userId],
       ),
@@ -220,7 +221,7 @@ export class AuthService {
         `SELECT c.id, c.nombre, c.rif, uc.activo, uc.created_at as "createdAt"
            FROM usuarios_consejos uc
            INNER JOIN consejos_comunales c ON c.id = uc.consejo_id
-          WHERE uc.usuario_id = $1 AND uc.activo = TRUE
+          WHERE uc.usuario_id = $1 AND uc.activo = TRUE AND c.activo = TRUE
           ORDER BY c.id`,
         [userId],
       ),

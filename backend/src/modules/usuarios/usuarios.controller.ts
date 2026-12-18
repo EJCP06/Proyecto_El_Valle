@@ -25,15 +25,15 @@ import { UsuariosService } from './usuarios.service';
 /** Rutas de administración de usuarios bajo /api/auth (compatibles con el frontend). */
 @Controller('auth')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('admin')
+@Roles('admin', 'coordinador')
 export class UsuariosController {
   constructor(private readonly usuarios: UsuariosService) {}
 
   @Get('usuarios')
   getAll(@Query() query: any, @Req() req: any) {
-    const page = parseInt(query.page, 10) || 1;
-    const limit = parseInt(query.limit, 10) || 50;
-    return this.usuarios.findAll(page, limit, req.user.id);
+    const page = Math.max(1, parseInt(query.page, 10) || 1);
+    const limit = Math.min(200, Math.max(1, parseInt(query.limit, 10) || 50));
+    return this.usuarios.findAll(page, limit, req.user.id, req.user);
   }
 
   @Get('usuarios/:id')

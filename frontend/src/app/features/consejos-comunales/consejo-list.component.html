@@ -26,13 +26,16 @@
       >
         <ng-template appTablaCelda="acciones" let-fila>
           <div class="flex justify-center gap-1">
-            <button
-              (click)="openView(fila)"
-              aria-label="Ver consejo"
-              class="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-100 hover:shadow-[0_2px_10px_-3px_rgba(16,185,129,0.4)] dark:hover:bg-emerald-900/30 rounded-xl transition-all cursor-pointer"
-            >
-              <lucide-icon [name]="Eye" class="w-4 h-4"></lucide-icon>
-            </button>
+            @if (canObserveCouncil()) {
+              <button
+                (click)="openView(fila)"
+                aria-label="Ver consejo"
+                title="Observación"
+                class="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-100 hover:shadow-[0_2px_10px_-3px_rgba(16,185,129,0.4)] dark:hover:bg-emerald-900/30 rounded-xl transition-all cursor-pointer"
+              >
+                <lucide-icon [name]="Eye" class="w-4 h-4"></lucide-icon>
+              </button>
+            }
             @if (canEditCouncil()) {
               <button
                 (click)="openEdit(fila)"
@@ -42,6 +45,8 @@
               >
                 <lucide-icon [name]="Edit2" class="w-4 h-4"></lucide-icon>
               </button>
+            }
+            @if ((fila.activo && canDeactivateCouncil()) || (!fila.activo && canReactivateCouncil())) {
               <button
                 (click)="toggleActivoConsejo(fila)"
                 [attr.aria-label]="fila.activo ? 'Desactivar consejo' : 'Reactivar consejo'"

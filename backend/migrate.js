@@ -29,7 +29,13 @@ const MIGRACIONES = [
   { nombre: 'reportes_v2', archivo: 'migration_reportes_v2.sql' },
   { nombre: 'formularios_v3', archivo: 'migration_formularios_v3.sql' },
   { nombre: 'permisos_vocero_v1', archivo: 'migration_permisos_vocero_v1.sql' },
-  { nombre: 'indices_v1', archivo: 'migration_indices_v1.sql' }
+  { nombre: 'indices_v1', archivo: 'migration_indices_v1.sql' },
+  { nombre: 'rol_coordinador_v1', archivo: 'migration_rol_coordinador_v1.sql' },
+  { nombre: 'roles_permisos_v1', archivo: 'migration_roles_permisos_v1.sql' },
+  { nombre: 'permisologia_v2', archivo: 'migration_permisologia_v2.sql' },
+  { nombre: 'permisologia_v3', archivo: 'migration_permisologia_v3.sql' },
+  { nombre: 'permisos_coordinador_v1', archivo: 'migration_permisos_coordinador_v1.sql' },
+  { nombre: 'permisos_vocero_v2', archivo: 'migration_permisos_vocero_v2.sql' }
 ];
 
 async function asegurarRegistro() {
@@ -57,7 +63,7 @@ async function ajustesPrevios() {
 
   await pool.query(`
     ALTER TABLE usuarios ADD CONSTRAINT usuarios_rol_check
-    CHECK (rol IN ('admin', 'vocero'))
+    CHECK (rol IN ('admin', 'coordinador', 'vocero'))
   `);
 
   for (const col of ['parentesco', 'estado_civil', 'nivel_educativo', 'ocupacion']) {

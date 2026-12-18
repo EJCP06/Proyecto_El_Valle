@@ -40,13 +40,19 @@ export class ReportesService {
 
     const sConsejos = scope('c.id');
     const sFamilias = scope('f.consejo_id');
+    const whereConsejosActivos = sConsejos.where ? `${sConsejos.where} AND c.activo = TRUE` : 'WHERE c.activo = TRUE';
 
     const [consejosCount, familiasCount, miembrosCount, formulariosCount] = await Promise.all([
-      this.contar(`SELECT COUNT(*)::int AS total FROM consejos_comunales c ${sConsejos.where}`, sConsejos.params),
-      this.contar(`SELECT COUNT(*)::int AS total FROM familias f ${sFamilias.where}`, sFamilias.params),
+      this.contar(`SELECT COUNT(*)::int AS total FROM consejos_comunales c ${whereConsejosActivos}`, sConsejos.params),
+      this.contar(
+        `SELECT COUNT(*)::int AS total FROM familias f
+           INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE ${sFamilias.where}`,
+        sFamilias.params,
+      ),
       this.contar(
         `SELECT COUNT(*)::int AS total FROM miembros m
-           INNER JOIN familias f ON f.id = m.familia_id ${sFamilias.where}`,
+           INNER JOIN familias f ON f.id = m.familia_id
+           INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE ${sFamilias.where}`,
         sFamilias.params,
       ),
       this.contar('SELECT COUNT(*)::int AS total FROM formularios WHERE activo = TRUE', []),
@@ -56,7 +62,8 @@ export class ReportesService {
       const where = sFamilias.where ? `${sFamilias.where} AND ${condicion}` : `WHERE ${condicion}`;
       return this.contar(
         `SELECT COUNT(*)::int AS total FROM miembros m
-           INNER JOIN familias f ON f.id = m.familia_id ${where}`,
+           INNER JOIN familias f ON f.id = m.familia_id
+           INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE ${where}`,
         [...sFamilias.params, ...extra],
       );
     };
@@ -79,7 +86,7 @@ export class ReportesService {
       `SELECT c.id, c.nombre, COUNT(f.id)::int AS total
          FROM consejos_comunales c
          LEFT JOIN familias f ON f.consejo_id = c.id
-         ${sConsejos.where}
+         ${whereConsejosActivos}
         GROUP BY c.id, c.nombre
         ORDER BY c.id ASC`,
       sConsejos.params,

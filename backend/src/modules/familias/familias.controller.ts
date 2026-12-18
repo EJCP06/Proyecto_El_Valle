@@ -14,7 +14,8 @@ export class FamiliasController {
   getAll(@Req() req: any, @Query() query: any) {
     const page = Math.max(1, parseInt(query.page, 10) || 1);
     const limit = Math.min(200, Math.max(1, parseInt(query.limit, 10) || 10));
-    return this.familias.getAll(req.user, page, limit, query.consejoId ?? null);
+    const activo = query.activo !== undefined ? String(query.activo) : 'true';
+    return this.familias.getAll(req.user, page, limit, query.consejoId ?? null, activo);
   }
 
   @Get(':id')

@@ -4,6 +4,10 @@
         subtitulo="Gestiona formularios dinámicos para censos y encuestas comunales."
         modulo="formularios"
         textoBoton="+ Nuevo formulario"
+        [mostrarSwitchInactivos]="true"
+        [mostrarInactivos]="mostrarDesactivados()"
+        textoSwitchInactivos="Mostrar desactivados"
+        (toggleInactivos)="toggleMostrarDesactivados()"
         [mostrarBusqueda]="true"
         [busqueda]="searchQuery"
         placeholderBusqueda="Buscar formulario..."
@@ -54,25 +58,39 @@
                       {{ f.num_campos ?? 0 }} campo(s)
                     </span>
                     <div class="flex items-center gap-1">
-                      <button (click)="openView(f)" aria-label="Ver formulario" class="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-100 hover:shadow-[0_2px_10px_-3px_rgba(16,185,129,0.4)] rounded-xl transition-all cursor-pointer">
-                        <lucide-icon [name]="Eye" class="w-4 h-4"></lucide-icon>
-                      </button>
+                      @if (canObserveForm()) {
+                        <button (click)="openView(f)" aria-label="Ver formulario" title="Observación" class="p-2 text-slate-400 hover:text-emerald-600 hover:bg-emerald-100 hover:shadow-[0_2px_10px_-3px_rgba(16,185,129,0.4)] rounded-xl transition-all cursor-pointer">
+                          <lucide-icon [name]="Eye" class="w-4 h-4"></lucide-icon>
+                        </button>
+                      }
                       @if (canEditForm()) {
-                        <button (click)="openBuilderModal(f)" aria-label="Editar formulario" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-100 hover:shadow-[0_2px_10px_-3px_rgba(59,130,246,0.4)] rounded-xl transition-all cursor-pointer">
+                        <button (click)="openBuilderModal(f)" aria-label="Editar formulario" title="Editar" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-100 hover:shadow-[0_2px_10px_-3px_rgba(59,130,246,0.4)] rounded-xl transition-all cursor-pointer">
                           <lucide-icon [name]="Edit2" class="w-4 h-4"></lucide-icon>
                         </button>
-                        @if (canCreateForm()) {
-                          <button (click)="openAsignarModal(f)" aria-label="Asignar formulario" class="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-100 hover:shadow-[0_2px_10px_-3px_rgba(245,158,11,0.4)] rounded-xl transition-all cursor-pointer">
-                            <lucide-icon [name]="Users" class="w-4 h-4"></lucide-icon>
-                          </button>
-                        }
+                      }
+                      @if (canAssignForm() && f.activo) {
+                        <button (click)="openAsignarModal(f)" aria-label="Asignar formulario" title="Asignar a familias" class="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-100 hover:shadow-[0_2px_10px_-3px_rgba(245,158,11,0.4)] rounded-xl transition-all cursor-pointer">
+                          <lucide-icon [name]="Users" class="w-4 h-4"></lucide-icon>
+                        </button>
+                      }
+                      @if ((f.activo && canDeactivateForm()) || (!f.activo && canReactivateForm())) {
+                        <button
+                          (click)="toggleActivo(f)"
+                          [attr.aria-label]="f.activo ? 'Desactivar formulario' : 'Reactivar formulario'"
+                          [title]="f.activo ? 'Desactivar' : 'Reactivar'"
+                          class="p-2 rounded-xl transition-all cursor-pointer"
+                          [class]="f.activo
+                            ? 'text-slate-400 dark:text-slate-300 hover:text-[#D97706] hover:bg-[#D97706]/10 dark:hover:bg-[#D97706]/20'
+                            : 'text-[#0D9488] dark:text-[#34D399] hover:bg-[#0D9488]/10 dark:hover:bg-[#0D9488]/20'"
+                        >
+                          <lucide-icon [name]="f.activo ? Power : RotateCcw" class="w-4 h-4"></lucide-icon>
+                        </button>
                       }
                       @if (canDeleteForm()) {
-                        <button (click)="deleteFormulario(f)" aria-label="Eliminar formulario" class="p-2 text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 rounded-xl transition-all cursor-pointer">
+                        <button (click)="deleteFormulario(f)" aria-label="Eliminar formulario" title="Eliminar" class="p-2 text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 rounded-xl transition-all cursor-pointer">
                           <lucide-icon [name]="Trash2" class="w-4 h-4"></lucide-icon>
                         </button>
                       }
-                     
                     </div>
                   </div>
                 </div>
@@ -246,8 +264,15 @@
                   <input type="checkbox" [value]="f.id" (change)="toggleAsignar(f.id, $event)"
                     class="w-4 h-4 rounded border-2 border-slate-300 dark:border-slate-700 text-blue-600 cursor-pointer"/>
                   <div class="flex-1 min-w-0">
-                    <div class="text-sm font-bold text-slate-800 dark:text-white truncate">{{ f.nombre }}</div>
-                    <div class="text-xs text-slate-400 dark:text-slate-500 truncate">{{ f.direccion }}</div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-sm font-bold text-slate-800 dark:text-white truncate">{{ f.nombre }}</span>
+                      @if (f.consejo?.nombre) {
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399] shrink-0">
+                          {{ f.consejo?.nombre }}
+                        </span>
+                      }
+                    </div>
+                    <div class="text-xs text-slate-400 dark:text-slate-500 truncate mt-0.5">{{ f.direccion }}</div>
                   </div>
                 </label>
               }

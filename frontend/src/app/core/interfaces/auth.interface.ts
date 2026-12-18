@@ -26,7 +26,7 @@ export interface AuthUser {
   id: number;
   nombre: string;
   email: string;
-  rol: 'admin' | 'vocero';
+  rol: 'admin' | 'coordinador' | 'vocero';
   permisos?: UserPermission[];
   consejos?: UserCouncil[];
 }

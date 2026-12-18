@@ -3,7 +3,7 @@ export interface Usuario {
   id: number;
   nombre: string;
   email: string;
-  rol: 'admin' | 'vocero';
+  rol: 'admin' | 'coordinador' | 'vocero';
   activo: boolean;
   telegram_chat_id?: string | null;
   createdAt?: string;
@@ -30,6 +30,7 @@ export interface Familia {
   id: number;
   nombre: string;
   direccion: string;
+  activo?: boolean;
   consejoId: number;
   consejo?: Pick<ConsejoComunal, 'id' | 'nombre'>;
   /** Solo viene en el detalle; en el listado se usa `miembrosCount`. */

@@ -97,6 +97,8 @@ export const routes: Routes = [
           },
           {
             path: ':id/responder',
+            canActivate: [roleGuard],
+            data: { roles: ['vocero'] },
             loadComponent: () =>
               import(
                 './features/formularios/formulario-responder.component'
@@ -140,7 +142,7 @@ export const routes: Routes = [
       {
         path: 'usuarios',
         canActivate: [roleGuard],
-        data: { roles: ['admin'] },
+        data: { roles: ['admin', 'coordinador'] },
         children: [
           {
             path: '',
@@ -150,6 +152,15 @@ export const routes: Routes = [
               ),
           },
         ],
+      },
+      {
+        path: 'permisologia',
+        canActivate: [roleGuard],
+        data: { roles: ['admin'] },
+        loadComponent: () =>
+          import('./features/permisologia/permisologia.component').then(
+            (m) => m.PermisologiaComponent
+          ),
       },
       {
         path: 'auditoria',

@@ -17,7 +17,7 @@ export class ConsejosService {
     return id;
   }
 
-  async getAll(user: any, page = 1, limit = 10) {
+  async getAll(user: any, page = 1, limit = 10, soloActivos = false) {
     const offset = (page - 1) * limit;
     const params: any[] = [limit, offset];
     let sql = `SELECT c.* FROM consejos_comunales c`;
@@ -26,6 +26,9 @@ export class ConsejosService {
         INNER JOIN usuarios_consejos uc
           ON uc.consejo_id = c.id AND uc.usuario_id = $3 AND uc.activo = TRUE`;
       params.push(user.id);
+    }
+    if (soloActivos) {
+      sql += ` WHERE c.activo = TRUE`;
     }
     sql += ` ORDER BY c.id DESC LIMIT $1 OFFSET $2`;
     const dataRes = await this.db.query(sql, params);
@@ -37,6 +40,9 @@ export class ConsejosService {
         INNER JOIN usuarios_consejos uc
           ON uc.consejo_id = c.id AND uc.usuario_id = $1 AND uc.activo = TRUE`;
       countParams.push(user.id);
+    }
+    if (soloActivos) {
+      countSql += ` WHERE c.activo = TRUE`;
     }
     const countRes = await this.db.query(countSql, countParams);
 

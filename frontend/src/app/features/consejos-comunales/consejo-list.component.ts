@@ -150,12 +150,24 @@ export class ConsejoListComponent implements OnInit {
     });
   }
 
+  canObserveCouncil(): boolean {
+    return this.auth.hasPermission('consejos', 'observacion') || this.auth.hasPermission('consejos', 'ver');
+  }
+
   canCreateCouncil(): boolean {
     return this.auth.hasPermission('consejos', 'crear');
   }
 
   canEditCouncil(): boolean {
     return this.auth.hasPermission('consejos', 'editar');
+  }
+
+  canDeactivateCouncil(): boolean {
+    return this.auth.hasPermission('consejos', 'desactivar');
+  }
+
+  canReactivateCouncil(): boolean {
+    return this.auth.hasPermission('consejos', 'reactivar');
   }
 
   canDeleteCouncil(): boolean {

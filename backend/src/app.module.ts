@@ -17,6 +17,7 @@ import { FormulariosModule } from './modules/formularios/formularios.module';
 import { ReportesModule } from './modules/reportes/reportes.module';
 import { AuditoriaModule } from './modules/auditoria/auditoria.module';
 import { BackupModule } from './modules/backup/backup.module';
+import { PermisologiaModule } from './modules/permisologia/permisologia.module';
 import { RecuperacionModule } from './modules/recuperacion/recuperacion.module';
 import { PreguntasSeguridadModule } from './modules/preguntas-seguridad/preguntas-seguridad.module';
 import { TelegramModule } from './common/telegram/telegram.module';
@@ -43,6 +44,7 @@ import { HealthModule } from './modules/health/health.module';
     ReportesModule,
     AuditoriaModule,
     BackupModule,
+    PermisologiaModule,
     HealthModule,
   ],
   providers: [{ provide: APP_FILTER, useClass: HttpExceptionFilter }, CleanupService],

@@ -26,7 +26,8 @@ export class PermissionsGuard implements CanActivate {
     if (!user?.id) {
       throw new HttpException({ success: false, message: 'Usuario no autenticado' }, HttpStatus.UNAUTHORIZED);
     }
-    if (String(user.rol ?? '').toLowerCase() === 'admin') return true;
+    const rol = String(user.rol ?? '').toLowerCase();
+    if (rol === 'admin') return true;
 
     const { modulo, accion } = requerido;
     if (accion !== 'ver') {

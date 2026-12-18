@@ -11,9 +11,10 @@ export class FamiliasService {
 
   constructor(private http: HttpClient) {}
 
-  getAll(page = 1, limit = 10, consejoId?: number): Observable<PaginatedResponse<Familia>> {
+  getAll(page = 1, limit = 100, consejoId?: number, activo: boolean | 'all' = true): Observable<PaginatedResponse<Familia>> {
     let params = new HttpParams().set('page', page).set('limit', limit);
     if (consejoId) params = params.set('consejoId', consejoId);
+    params = params.set('activo', String(activo));
     return this.http.get<PaginatedResponse<Familia>>(this.url, { params });
   }
 

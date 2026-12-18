@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { LucideAngularModule, Pencil, Trash2 } from 'lucide-angular';
+import { LucideAngularModule, Pencil, Trash2, Power, RotateCcw } from 'lucide-angular';
 import { CatalogoService, CatalogoItem, CatalogoNombre } from '../../core/services/catalogo.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -47,6 +47,8 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
 
   readonly Pencil = Pencil;
   readonly Trash2 = Trash2;
+  readonly Power = Power;
+  readonly RotateCcw = RotateCcw;
 
   readonly columnas: ColumnaTabla<CatalogoItem>[] = [
     { clave: 'nombre', titulo: 'Nombre', claseCelda: 'font-bold text-slate-800 dark:text-white' },
@@ -65,6 +67,7 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
 
   catalogoItems = signal<CatalogoItem[]>([]);
   loadingCatalogo = signal(false);
+  mostrarDesactivados = signal(false);
   showForm = signal(false);
   saving = signal(false);
   editingId = signal<number | null>(null);
@@ -73,9 +76,17 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
   form: { nombre: string } = { nombre: '' };
 
   get catalogoFiltrados(): CatalogoItem[] {
+    const verDesactivados = this.mostrarDesactivados();
     const q = (this.searchQuery || '').trim().toLowerCase();
-    if (!q) return this.catalogoItems();
-    return this.catalogoItems().filter((i) => (i.nombre || '').toLowerCase().includes(q));
+    return this.catalogoItems().filter((i) => {
+      if (verDesactivados ? i.activo !== false : i.activo === false) return false;
+      if (!q) return true;
+      return (i.nombre || '').toLowerCase().includes(q);
+    });
+  }
+
+  toggleMostrarDesactivados() {
+    this.mostrarDesactivados.update((v) => !v);
   }
 
   onSearchChange(value: string | undefined) {
@@ -126,8 +137,24 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     });
   }
 
-  canManageCatalogos(): boolean {
-    return this.auth.isAdmin();
+  canCreateCatalogo(): boolean {
+    return this.auth.hasPermission('catalogos', 'crear');
+  }
+
+  canEditCatalogo(): boolean {
+    return this.auth.hasPermission('catalogos', 'editar');
+  }
+
+  canDeactivateCatalogo(): boolean {
+    return this.auth.hasPermission('catalogos', 'desactivar');
+  }
+
+  canReactivateCatalogo(): boolean {
+    return this.auth.hasPermission('catalogos', 'reactivar');
+  }
+
+  canDeleteCatalogo(): boolean {
+    return this.auth.hasPermission('catalogos', 'eliminar');
   }
 
   openCreate() {
@@ -173,13 +200,24 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     });
   }
 
-  toggleActivo(item: CatalogoItem) {
-    const prev = item.activo;
-    item.activo = !item.activo;
-    this.catSvc.update(this.seccion() as CatalogoNombre, item.id, { activo: item.activo }).subscribe({
-      next: () => {},
+  async toggleActivo(item: CatalogoItem) {
+    const nuevoEstado = !item.activo;
+    const confirmed = await this.confirm.ask({
+      tone: nuevoEstado ? 'info' : 'warning',
+      titulo: nuevoEstado ? 'Reactivar elemento' : 'Desactivar elemento',
+      mensaje: nuevoEstado
+        ? `"${item.nombre}" volverá a aparecer en los selectores del sistema.`
+        : `"${item.nombre}" dejará de aparecer en los selectores del sistema.`,
+      resaltado: item.nombre,
+      confirmarTexto: nuevoEstado ? 'Reactivar' : 'Desactivar',
+    });
+    if (!confirmed) return;
+    this.catSvc.update(this.seccion() as CatalogoNombre, item.id, { activo: nuevoEstado }).subscribe({
+      next: () => {
+        this.notify.success(nuevoEstado ? 'Elemento reactivado' : 'Elemento desactivado');
+        this.loadCatalogo();
+      },
       error: (e) => {
-        item.activo = prev;
         this.notify.error('Error', apiErrorMessage(e, 'Error al actualizar.'));
       },
     });

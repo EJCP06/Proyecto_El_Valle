@@ -51,8 +51,6 @@ export class FormulariosController {
   }
 
   @Patch(':id')
-  @UseGuards(RolesGuard)
-  @Roles('admin')
   @RequirePermission('formularios', 'editar')
   update(@Param('id') id: string, @Body() body: any) {
     return this.formularios.update(id, body);
@@ -72,6 +70,8 @@ export class FormulariosController {
 
   @Post('responder/:id')
   @HttpCode(200)
+  @UseGuards(RolesGuard)
+  @Roles('vocero')
   @RequirePermission('formularios', 'editar')
   responder(@Param('id') id: string, @Body() body: any, @Req() req: any) {
     return this.formularios.responder(id, body, req.user);

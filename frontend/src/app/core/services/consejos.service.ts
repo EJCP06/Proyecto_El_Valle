@@ -11,8 +11,11 @@ export class ConsejosService {
 
   constructor(private http: HttpClient) {}
 
-  getAll(page = 1, limit = 10): Observable<PaginatedResponse<ConsejoComunal>> {
-    const params = new HttpParams().set('page', page).set('limit', limit);
+  getAll(page = 1, limit = 10, soloActivos = false): Observable<PaginatedResponse<ConsejoComunal>> {
+    let params = new HttpParams().set('page', page).set('limit', limit);
+    if (soloActivos) {
+      params = params.set('activo', 'true');
+    }
     return this.http.get<PaginatedResponse<ConsejoComunal>>(this.url, { params });
   }
 

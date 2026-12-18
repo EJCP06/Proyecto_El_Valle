@@ -45,10 +45,28 @@
                     <lucide-icon [name]="Shield" [size]="16" class="text-slate-400"></lucide-icon>
                   </div>
                   <div class="w-full pl-12 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white font-normal capitalize flex items-center">
-                    <span class="truncate">{{ user()?.rol === 'admin' ? 'Administrador' : 'Vocero' }}</span>
+                    <span class="truncate">{{ user()?.rol === 'admin' ? 'Administrador' : (user()?.rol === 'coordinador' ? 'Coordinador' : 'Vocero') }}</span>
                   </div>
                 </div>
               </div>
+              @if (!auth.isAdmin()) {
+                <div class="space-y-2">
+                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Consejos comunales asignados</label>
+                  <div class="w-full px-4 py-3 bg-slate-50 dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl">
+                    @if (auth.councils().length > 0) {
+                      <div class="flex flex-wrap gap-2">
+                        @for (c of auth.councils(); track c.id) {
+                          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#1B365D]/10 text-[#1B365D] dark:bg-[#0D9488]/20 dark:text-[#34D399]">
+                            {{ c.nombre }}
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <span class="text-xs text-[#475569] dark:text-slate-400">Sin consejos comunales asignados.</span>
+                    }
+                  </div>
+                </div>
+              }
               <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/60">
                 <button type="button" (click)="resetCuenta()" class="px-5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
                 <button type="button" (click)="guardarCuenta()" [disabled]="cuentaSaving()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/10 hover:shadow-blue-600/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">

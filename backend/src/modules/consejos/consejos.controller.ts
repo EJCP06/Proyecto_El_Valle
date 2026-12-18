@@ -14,7 +14,8 @@ export class ConsejosController {
   getAll(@Req() req: any, @Query() query: any) {
     const page = Math.max(1, parseInt(query.page, 10) || 1);
     const limit = Math.min(200, Math.max(1, parseInt(query.limit, 10) || 10));
-    return this.consejos.getAll(req.user, page, limit);
+    const soloActivos = query.activo === 'true' || query.activo === true;
+    return this.consejos.getAll(req.user, page, limit, soloActivos);
   }
 
   @Get(':id')

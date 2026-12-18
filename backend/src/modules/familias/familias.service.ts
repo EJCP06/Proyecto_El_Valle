@@ -15,36 +15,47 @@ export class FamiliasService {
     return this.alcance.usuarioTieneAcceso(user.id, consejoId);
   }
 
-  async getAll(user: any, page = 1, limit = 10, consejoIdQuery: any = null) {
+  async getAll(user: any, page = 1, limit = 10, consejoIdQuery: any = null, activoQuery = 'true') {
     const offset = (page - 1) * limit;
     const consejoId = consejoIdQuery ? parseInt(consejoIdQuery, 10) : null;
 
     const params: any[] = [limit, offset];
+    const where: string[] = [];
+    if (activoQuery === 'true') {
+      where.push('f.activo = TRUE');
+    } else if (activoQuery === 'false') {
+      where.push('f.activo = FALSE');
+    }
+
     let sql = `
       SELECT f.*, c.nombre as consejo_nombre,
              (SELECT COUNT(*)::int FROM miembros m WHERE m.familia_id = f.id) as miembros_count
         FROM familias f
-        LEFT JOIN consejos_comunales c ON f.consejo_id = c.id`;
+        INNER JOIN consejos_comunales c ON f.consejo_id = c.id AND c.activo = TRUE`;
     let sinAcceso = false;
 
     let permitidosCache: number[] | null = null;
     if (esAdmin(user.rol)) {
       if (consejoId) {
-        sql += ` WHERE f.consejo_id = $3`;
         params.push(consejoId);
+        where.push(`f.consejo_id = $${params.length}`);
       }
     } else {
       permitidosCache = await this.alcance.findConsejoIdsByUsuario(user.id);
       if (permitidosCache.length === 0) {
         sinAcceso = true;
       } else {
-        sql += ` WHERE f.consejo_id = ANY($3::int[])`;
         params.push(permitidosCache);
+        where.push(`f.consejo_id = ANY($${params.length}::int[])`);
         if (consejoId) {
-          sql += ` AND f.consejo_id = $4`;
           params.push(consejoId);
+          where.push(`f.consejo_id = $${params.length}`);
         }
       }
+    }
+
+    if (where.length > 0) {
+      sql += ` WHERE ${where.join(' AND ')}`;
     }
 
     let data: any[] = [];
@@ -55,6 +66,7 @@ export class FamiliasService {
         id: row.id,
         nombre: row.nombre,
         direccion: row.direccion,
+        activo: row.activo !== false,
         consejoId: row.consejo_id,
         consejo: row.consejo_id ? { id: row.consejo_id, nombre: row.consejo_nombre } : null,
         miembrosCount: row.miembros_count,
@@ -63,27 +75,44 @@ export class FamiliasService {
       }));
     }
 
-    const total = sinAcceso ? 0 : await this.count(consejoId, user, permitidosCache);
+    const total = sinAcceso ? 0 : await this.count(consejoId, user, permitidosCache, activoQuery);
     return { success: true, data, pagination: { page, limit, total } };
   }
 
-  private async count(consejoId: number | null, user: any, permitidosPrev?: number[] | null): Promise<number> {
-    let sql = 'SELECT COUNT(*)::int as total FROM familias';
+  private async count(
+    consejoId: number | null,
+    user: any,
+    permitidosPrev?: number[] | null,
+    activoQuery = 'true',
+  ): Promise<number> {
+    let sql = `
+      SELECT COUNT(*)::int as total
+        FROM familias f
+        INNER JOIN consejos_comunales c ON f.consejo_id = c.id AND c.activo = TRUE`;
     const params: any[] = [];
+    const where: string[] = [];
+    if (activoQuery === 'true') {
+      where.push('f.activo = TRUE');
+    } else if (activoQuery === 'false') {
+      where.push('f.activo = FALSE');
+    }
     if (esAdmin(user.rol)) {
       if (consejoId) {
-        sql += ' WHERE consejo_id = $1';
         params.push(consejoId);
+        where.push(`f.consejo_id = $${params.length}`);
       }
     } else {
       const permitidos = permitidosPrev ?? (await this.alcance.findConsejoIdsByUsuario(user.id));
       if (permitidos.length === 0) return 0;
-      sql += ' WHERE consejo_id = ANY($1::int[])';
       params.push(permitidos);
+      where.push(`f.consejo_id = ANY($${params.length}::int[])`);
       if (consejoId) {
-        sql += ' AND consejo_id = $2';
         params.push(consejoId);
+        where.push(`f.consejo_id = $${params.length}`);
       }
+    }
+    if (where.length > 0) {
+      sql += ` WHERE ${where.join(' AND ')}`;
     }
     const res = await this.db.query(sql, params);
     return res.rows[0].total;
@@ -94,7 +123,7 @@ export class FamiliasService {
     let sql = `
       SELECT f.*, c.nombre as consejo_nombre
         FROM familias f
-        LEFT JOIN consejos_comunales c ON f.consejo_id = c.id
+        INNER JOIN consejos_comunales c ON f.consejo_id = c.id AND c.activo = TRUE
        WHERE f.id = $1`;
     if (!esAdmin(user.rol)) {
       const permitidos = await this.alcance.findConsejoIdsByUsuario(user.id);
@@ -171,7 +200,7 @@ export class FamiliasService {
 
   async update(rawId: any, body: any, user: any) {
     const id = Number(rawId);
-    const { nombre, direccion, consejoId } = body || {};
+    const { nombre, direccion, consejoId, activo } = body || {};
     const cId = consejoId ? parseInt(consejoId, 10) : null;
 
     if (!esAdmin(user.rol)) {
@@ -187,10 +216,11 @@ export class FamiliasService {
           SET nombre = COALESCE($1, nombre),
               direccion = COALESCE($2, direccion),
               consejo_id = COALESCE($3, consejo_id),
+              activo = COALESCE($4, activo),
               updated_at = CURRENT_TIMESTAMP
-        WHERE id = $4
-        RETURNING id, nombre, direccion, consejo_id as "consejoId", created_at, updated_at`,
-      [nombre, direccion, cId, id],
+        WHERE id = $5
+        RETURNING id, nombre, direccion, activo, consejo_id as "consejoId", created_at, updated_at`,
+      [nombre ?? null, direccion ?? null, cId, activo !== undefined ? Boolean(activo) : null, id],
     );
     if (res.rows.length === 0) {
       throw new HttpException({ success: false, message: 'Familia no encontrada' }, HttpStatus.NOT_FOUND);

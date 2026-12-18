@@ -495,7 +495,9 @@ export class FormulariosService {
 
       const asigQuery = `
         SELECT a.id, a.familia_id as "familiaId", f.consejo_id as "consejoId",
-               form.alcance as "alcance"
+               f.activo as "familiaActiva",
+               form.alcance as "alcance",
+               form.activo as "formularioActivo"
           FROM asignaciones a
           INNER JOIN familias f ON f.id = a.familia_id
           INNER JOIN formularios form ON form.id = a.formulario_id
@@ -521,6 +523,13 @@ export class FormulariosService {
         );
       }
       const asig = asigRes.rows[0];
+
+      if (asig.formularioActivo === false) {
+        throw badRequest('Este formulario está desactivado y no acepta nuevas respuestas', 'FORM_INACTIVE');
+      }
+      if (asig.familiaActiva === false) {
+        throw badRequest('Esta familia está desactivada', 'FAMILY_INACTIVE');
+      }
 
       if (asig.alcance === 'individual' && miembro === null) {
         throw badRequest('Debes seleccionar un miembro para responder un formulario individual', 'MEMBER_REQUIRED');

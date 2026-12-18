@@ -9,7 +9,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { FormulariosService } from '../../core/services/formularios.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Familia, Miembro, ConsejoComunal, FormularioAsignacionFamilia, CampoFormulario } from '../../core/models/usuario.model';
-import { LucideAngularModule, Eye, Edit2, Trash2, ClipboardList } from 'lucide-angular';
+import { LucideAngularModule, Eye, Edit2, Trash2, ClipboardList, Power, RotateCcw } from 'lucide-angular';
 import { AutocompleteSelectComponent } from '../../shared/components/autocomplete-select/autocomplete-select.component';
 import {
   CabeceraPaginaComponent,
@@ -39,6 +39,8 @@ export class FamiliaListComponent implements OnInit {
   readonly Edit2 = Edit2;
   readonly Trash2 = Trash2;
   readonly ClipboardList = ClipboardList;
+  readonly Power = Power;
+  readonly RotateCcw = RotateCcw;
 
   private famSvc  = inject(FamiliasService);
   private conSvc  = inject(ConsejosService);
@@ -47,6 +49,8 @@ export class FamiliaListComponent implements OnInit {
   private notify = inject(NotificationService);
   private formulariosSvc = inject(FormulariosService);
   private auth = inject(AuthService);
+
+  readonly isVocero = this.auth.isVocero;
 
   readonly columnas: ColumnaTabla<Familia>[] = [
     { clave: 'nombre', titulo: 'Nombre' },
@@ -57,6 +61,7 @@ export class FamiliaListComponent implements OnInit {
 
   familias = signal<Familia[]>([]);
   loading  = signal(true);
+  mostrarDesactivados = signal(false);
   consejos = signal<ConsejoComunal[]>([]);
 
   showFormulariosModal = signal(false);
@@ -166,12 +171,28 @@ export class FamiliaListComponent implements OnInit {
     this.searchQuery = value || '';
   }
 
-    canCreateFamily(): boolean {
+  canObserveFamily(): boolean {
+    return this.auth.hasPermission('familias', 'observacion') || this.auth.hasPermission('familias', 'ver');
+  }
+
+  canViewFormularios(): boolean {
+    return this.auth.hasPermission('familias', 'formularios') || this.auth.hasPermission('formularios', 'ver');
+  }
+
+  canCreateFamily(): boolean {
     return this.auth.hasPermission('familias', 'crear');
   }
 
   canEditFamily(): boolean {
     return this.auth.hasPermission('familias', 'editar');
+  }
+
+  canDeactivateFamily(): boolean {
+    return this.auth.hasPermission('familias', 'desactivar');
+  }
+
+  canReactivateFamily(): boolean {
+    return this.auth.hasPermission('familias', 'reactivar');
   }
 
   canDeleteFamily(): boolean {
@@ -191,15 +212,47 @@ export class FamiliaListComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.conSvc.getAll(1, 100).subscribe((r) => this.consejos.set(r.data));
-    this.famSvc.getAll().subscribe({
-      next: (r) => { this.familias.set(r.data); this.loading.set(false); },
-      error: ()  => this.loading.set(false),
-    });
+    this.conSvc.getAll(1, 100, true).subscribe((r) => this.consejos.set((r.data ?? []).filter((c) => c.activo !== false)));
+    this.cargarFamilias();
     this.catSvc.getActive('parentescos').subscribe((r) => this.parentescos.set(r.data));
     this.catSvc.getActive('estados-civiles').subscribe((r) => this.estadosCiviles.set(r.data));
     this.catSvc.getActive('niveles-educativos').subscribe((r) => this.nivelesEducativos.set(r.data));
     this.catSvc.getActive('ocupaciones').subscribe((r) => this.ocupaciones.set(r.data));
+  }
+
+  cargarFamilias() {
+    this.loading.set(true);
+    const activo = !this.mostrarDesactivados();
+    this.famSvc.getAll(1, 200, undefined, activo).subscribe({
+      next: (r) => { this.familias.set(r.data); this.loading.set(false); },
+      error: ()  => this.loading.set(false),
+    });
+  }
+
+  toggleMostrarDesactivados() {
+    this.mostrarDesactivados.update((v) => !v);
+    this.cargarFamilias();
+  }
+
+  async toggleActivoFamilia(f: Familia) {
+    const nuevoEstado = f.activo === false;
+    const confirmed = await this.notify.confirm(
+      nuevoEstado ? '¿Reactivar familia?' : '¿Desactivar familia?',
+      nuevoEstado
+        ? `La familia "${f.nombre}" volverá a estar activa en el consejo comunal.`
+        : `La familia "${f.nombre}" quedará desactivada y dejará de aparecer en el listado activo.`,
+    );
+    if (!confirmed) return;
+    this.famSvc.update(f.id!, { activo: nuevoEstado }).subscribe({
+      next: () => {
+        this.notify.success(
+          nuevoEstado ? 'Familia reactivada' : 'Familia desactivada',
+          nuevoEstado ? 'La familia ha sido reactivada.' : 'La familia ha sido desactivada.',
+        );
+        this.cargarFamilias();
+      },
+      error: (e) => this.notify.error('Error', apiErrorMessage(e, 'No se pudo actualizar el estado de la familia.')),
+    });
   }
 
   openModal() {
@@ -277,6 +330,7 @@ export class FamiliaListComponent implements OnInit {
   }
 
   openResponder(a: any) {
+    if (!this.isVocero()) return;
     this.responderAsignacion.set(a);
     this.responderLoading.set(true);
     this.responderError.set('');
