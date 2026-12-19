@@ -1,12 +1,25 @@
 <header class="flex items-center justify-between px-6 h-16 bg-white dark:bg-[#111C33] border-b border-[#CBD5E1] dark:border-[#1E2D4A] sticky top-0 z-30 transition-colors duration-300">
-      <!-- Hamburger / Close button -->
-      <button (click)="sidebarService.toggle()" class="mobile-menu-btn p-2 -ml-2 rounded-xl text-[#475569] hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] transition-colors cursor-pointer" [title]="sidebarService.isOpen() ? 'Cerrar menú' : 'Abrir menú'">
-        @if (sidebarService.isOpen()) {
-          <lucide-icon [name]="X" class="w-6 h-6"></lucide-icon>
-        } @else {
-          <lucide-icon [name]="Menu" class="w-6 h-6"></lucide-icon>
+      <!-- Left area: menu button + aviso modo mantenimiento -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button (click)="sidebarService.toggle()" class="mobile-menu-btn p-2 -ml-2 rounded-xl text-[#475569] hover:text-[#0F172A] dark:text-slate-300 dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] transition-colors cursor-pointer shrink-0" [title]="sidebarService.isOpen() ? 'Cerrar menú' : 'Abrir menú'">
+          @if (sidebarService.isOpen()) {
+            <lucide-icon [name]="X" class="w-6 h-6"></lucide-icon>
+          } @else {
+            <lucide-icon [name]="Menu" class="w-6 h-6"></lucide-icon>
+          }
+        </button>
+
+        @if (auth.isAdmin() && auth.modoMantenimiento()) {
+          <a
+            routerLink="/app/seguridad-red"
+            title="Ir a Seguridad de Red"
+            class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold hover:opacity-90 transition-opacity min-w-0"
+          >
+            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse shrink-0"></span>
+            <span class="truncate">Modo mantenimiento activo (solo administradores)</span>
+          </a>
         }
-      </button>
+      </div>
 
       <!-- Right area -->
       <div class="flex items-center gap-3 navbar-right-area">
@@ -31,23 +44,51 @@
             <div class="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#1E2D4A] rounded-2xl shadow-2xl overflow-hidden z-50 animate-drop-down">
               <div class="h-1 w-full bg-[#1B365D] dark:bg-[#0D9488]"></div>
               <div class="flex items-center justify-between px-4 py-3 border-b border-[#E2E8F0] dark:border-[#1E2D4A]">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-[#1B365D] dark:text-white">
-                  Notificaciones
-                </span>
-                @if (noLeidas > 0) {
-                  <span class="text-[11px] font-bold text-[#0D9488] dark:text-[#34D399]">
-                    {{ noLeidas }} sin leer
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-[#1B365D] dark:text-white">
+                    Notificaciones
                   </span>
+                  @if (noLeidas > 0) {
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]">
+                      {{ noLeidas }} nuevas
+                    </span>
+                  }
+                </div>
+                @if (noLeidas > 0) {
+                  <button
+                    type="button"
+                    (click)="marcarTodasLeidas()"
+                    class="inline-flex items-center gap-1 text-[11px] font-bold text-[#1B365D] dark:text-[#34D399] hover:underline cursor-pointer"
+                  >
+                    <lucide-icon [name]="CheckCheck" class="w-3.5 h-3.5"></lucide-icon>
+                    Marcar leídas
+                  </button>
                 }
               </div>
 
               <div class="max-h-80 overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#1E2D4A]">
-                @for (n of notificaciones(); track n.id) {
-                  <div class="px-4 py-3 hover:bg-[#F8FAFC] dark:hover:bg-[#16223C] transition-colors">
-                    <p class="text-xs font-bold text-[#0F172A] dark:text-white">{{ n.titulo }}</p>
-                    <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">{{ n.mensaje }}</p>
-                    <p class="text-[10px] text-slate-400 mt-1">{{ n.fecha }}</p>
-                  </div>
+                @for (n of notificaciones; track n.id) {
+                  <button
+                    type="button"
+                    (click)="abrirNotificacion(n)"
+                    class="w-full text-left px-4 py-3 hover:bg-[#F8FAFC] dark:hover:bg-[#16223C] transition-colors flex items-start gap-3 cursor-pointer"
+                    [class.bg-[#1B365D]/5]="!n.leida"
+                    [class.dark:bg-[#0D9488]/10]="!n.leida"
+                  >
+                    <div class="w-8 h-8 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 mt-0.5">
+                      <lucide-icon [name]="ShieldAlert" class="w-4 h-4"></lucide-icon>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold text-[#0F172A] dark:text-white truncate">{{ n.titulo }}</p>
+                        @if (!n.leida) {
+                          <span class="w-2 h-2 rounded-full bg-[#1B365D] dark:bg-[#34D399] shrink-0"></span>
+                        }
+                      </div>
+                      <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5 leading-snug">{{ n.mensaje }}</p>
+                      <p class="text-[10px] text-slate-400 mt-1">{{ n.fechaTexto }}</p>
+                    </div>
+                  </button>
                 } @empty {
                   <div class="px-6 py-8 flex flex-col items-center justify-center text-center gap-2">
                     <div class="w-10 h-10 rounded-full bg-[#F1F5F9] dark:bg-[#16223C] flex items-center justify-center text-[#1B365D]/60 dark:text-[#34D399]/70">

@@ -28,6 +28,13 @@ export class ConfiguracionController {
     return this.configuracion.getIpIntentos();
   }
 
+  @Get('notificaciones')
+  @UseGuards(RolesGuard)
+  @Roles('administrador')
+  getNotificaciones() {
+    return this.configuracion.getNotificacionesSeguridad();
+  }
+
   @Delete('ip-intentos/:ip')
   @UseGuards(RolesGuard)
   @Roles('administrador')

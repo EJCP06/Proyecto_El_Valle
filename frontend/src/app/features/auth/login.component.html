@@ -15,6 +15,63 @@
         <lucide-icon [name]="Moon" class="w-4 h-4 text-[#475569] dark:text-[#60A5FA]"></lucide-icon>
       </div>
 
+      @if (verificandoEstado() && !modoMantenimiento()) {
+        <div class="relative z-10 flex flex-col items-center justify-center gap-3 p-8">
+          <div class="w-9 h-9 border-[3px] border-[#1B365D]/25 border-t-[#1B365D] dark:border-[#0D9488]/25 dark:border-t-[#0D9488] rounded-full animate-spin"></div>
+        </div>
+      } @else if (modoMantenimiento() && !accesoAdminMantenimiento()) {
+        <!-- Pantalla animada de Modo Mantenimiento -->
+        <div class="w-full max-w-xl rounded-[28px] overflow-hidden shadow-2xl bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] relative z-10 animate-page-in">
+          <div class="h-1.5 w-full bg-gradient-to-r from-[#1B365D] via-[#0D9488] to-[#1B365D] dark:from-[#0D9488] dark:via-[#34D399] dark:to-[#0D9488]"></div>
+
+          <div class="p-8 sm:p-12 flex flex-col items-center text-center">
+            <!-- Marca institucional -->
+            <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#F1F5F9] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] mb-7">
+              <span class="text-base leading-none">🏘️</span>
+              <span class="text-[11px] font-black uppercase tracking-wider text-[#1B365D] dark:text-[#34D399]">
+                Consejo Comunal El Valle
+              </span>
+            </div>
+
+            <!-- Animación de mantenimiento -->
+            <div class="relative w-28 h-28 flex items-center justify-center mb-7">
+              <div class="absolute inset-0 rounded-full bg-[#1B365D]/10 dark:bg-[#0D9488]/15 animate-ping" style="animation-duration: 2.6s;"></div>
+              <div class="absolute inset-2 rounded-full bg-[#1B365D]/10 dark:bg-[#0D9488]/20 animate-pulse"></div>
+              <div class="relative w-20 h-20 rounded-3xl bg-[#1B365D] dark:bg-[#0D9488] text-white shadow-xl flex items-center justify-center">
+                <lucide-icon [name]="Settings" class="w-10 h-10 animate-spin" style="animation-duration: 6s;"></lucide-icon>
+                <div class="absolute -bottom-2 -right-2 w-9 h-9 rounded-2xl bg-[#FFFFFF] dark:bg-[#16223C] border-2 border-[#1B365D] dark:border-[#34D399] text-[#1B365D] dark:text-[#34D399] flex items-center justify-center shadow-md animate-bounce" style="animation-duration: 2.2s;">
+                  <lucide-icon [name]="Wrench" class="w-4 h-4"></lucide-icon>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mensaje principal -->
+            <h1 class="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-white tracking-tight leading-snug">
+              Lo sentimos, el sistema está en mantenimiento
+            </h1>
+            <p class="text-sm text-[#475569] dark:text-slate-300 mt-3 max-w-md leading-relaxed">
+              Estamos realizando tareas de mantenimiento y mejoras técnicas. Por favor, vuelve a intentarlo en unos minutos.
+            </p>
+
+            <!-- Indicador de estado -->
+            <div class="mt-6 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              Mantenimiento en curso
+            </div>
+
+            <!-- Acceso administrador -->
+            <div class="mt-7 flex flex-col items-center w-full">
+              <button
+                type="button"
+                (click)="accesoAdminMantenimiento.set(true)"
+                class="text-xs font-bold text-[#1B365D] dark:text-[#34D399] hover:underline transition-colors cursor-pointer"
+              >
+                ¿Eres administrador? Iniciar sesión
+              </button>
+            </div>
+          </div>
+        </div>
+      } @else {
       <div class="w-full max-w-5xl flex flex-col lg:flex-row rounded-[24px] md:rounded-[32px] overflow-hidden shadow-2xl bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#1E2D4A] relative z-10 transition-all duration-300">
         
         <!-- Left Panel: Branding & Info (Azul Institucional #1B365D) -->
@@ -57,6 +114,21 @@
         <!-- Right Panel: Login Form -->
         <div class="w-full lg:w-[55%] p-8 md:p-12 lg:p-20 flex flex-col justify-center bg-white dark:bg-transparent transition-all">
           <div class="max-w-md mx-auto w-full">
+
+            @if (modoMantenimiento() && accesoAdminMantenimiento()) {
+              <div class="mb-5 flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200/80 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-bold">
+                <button
+                  type="button"
+                  (click)="accesoAdminMantenimiento.set(false)"
+                  title="Volver al aviso de mantenimiento"
+                  aria-label="Volver al aviso de mantenimiento"
+                  class="p-1 -ml-1 rounded-lg hover:bg-amber-200/50 dark:hover:bg-amber-500/20 transition-colors cursor-pointer shrink-0 inline-flex items-center justify-center"
+                >
+                  <lucide-icon [name]="ArrowLeft" class="w-4 h-4"></lucide-icon>
+                </button>
+                <span>Modo mantenimiento activo (solo administradores)</span>
+              </div>
+            }
 
             @if (!mostrarRecuperacion()) {
               <!-- Welcome Header -->
@@ -611,4 +683,5 @@
         </div>
 
       </div>
+      }
     </div>

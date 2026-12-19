@@ -1,29 +1,25 @@
-import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { SidebarService } from '../../core/services/sidebar.service';
-import { LucideAngularModule, Sun, Moon, Menu, X, Bell } from 'lucide-angular';
-
-export interface NotificacionItem {
-  id: string;
-  titulo: string;
-  mensaje: string;
-  fecha: string;
-  leida: boolean;
-}
+import { NotificacionItem, NotificacionesService } from '../../core/services/notificaciones.service';
+import { LucideAngularModule, Sun, Moon, Menu, X, Bell, ShieldAlert, CheckCheck } from 'lucide-angular';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, RouterLink, LucideAngularModule],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.css',
 })
-export class NavbarComponent {
+export class NavbarComponent implements OnInit, OnDestroy {
   auth = inject(AuthService);
   theme = inject(ThemeService);
   sidebarService = inject(SidebarService);
+  notificacionesSvc = inject(NotificacionesService);
+  private router = inject(Router);
   private elRef = inject(ElementRef);
 
   readonly Sun = Sun;
@@ -31,16 +27,66 @@ export class NavbarComponent {
   readonly Menu = Menu;
   readonly X = X;
   readonly Bell = Bell;
+  readonly ShieldAlert = ShieldAlert;
+  readonly CheckCheck = CheckCheck;
 
   notificacionesAbiertas = signal(false);
-  notificaciones = signal<NotificacionItem[]>([]);
+  private estadoTimer: ReturnType<typeof setInterval> | null = null;
+
+  ngOnInit(): void {
+    this.notificacionesSvc.iniciarPolling();
+    this.auth.refreshEstadoSistema();
+    this.estadoTimer = setInterval(() => this.auth.refreshEstadoSistema(), 15_000);
+  }
+
+  @HostListener('window:storage', ['$event'])
+  onStorageChange(event: StorageEvent): void {
+    if (event.key === 'ev_modo_mantenimiento') {
+      this.auth.modoMantenimiento.set(event.newValue === 'true');
+    }
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange(): void {
+    if (document.visibilityState === 'visible') {
+      this.auth.refreshEstadoSistema();
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.notificacionesSvc.detenerPolling();
+    if (this.estadoTimer) {
+      clearInterval(this.estadoTimer);
+      this.estadoTimer = null;
+    }
+  }
 
   get noLeidas(): number {
-    return this.notificaciones().filter((n) => !n.leida).length;
+    return this.notificacionesSvc.noLeidas();
+  }
+
+  get notificaciones(): NotificacionItem[] {
+    return this.notificacionesSvc.notificaciones();
   }
 
   toggleNotificaciones(): void {
-    this.notificacionesAbiertas.update((v) => !v);
+    const abrir = !this.notificacionesAbiertas();
+    this.notificacionesAbiertas.set(abrir);
+    if (abrir) {
+      this.notificacionesSvc.refresh();
+    }
+  }
+
+  abrirNotificacion(item: NotificacionItem): void {
+    this.notificacionesSvc.marcarLeida(item.id);
+    this.notificacionesAbiertas.set(false);
+    if (item.ruta) {
+      this.router.navigateByUrl(item.ruta);
+    }
+  }
+
+  marcarTodasLeidas(): void {
+    this.notificacionesSvc.marcarTodasLeidas();
   }
 
   @HostListener('document:click', ['$event'])

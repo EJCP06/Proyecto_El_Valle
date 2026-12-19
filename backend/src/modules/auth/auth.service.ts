@@ -39,12 +39,18 @@ export class AuthService {
     if (esLocal(ip)) return;
     try {
       const cfg = await this.db.query(
-        `SELECT clave, valor FROM configuracion WHERE clave IN ('MAX_INTENTOS_LOGIN','TIEMPO_BLOQUEO_MIN')`,
+        `SELECT clave, valor FROM configuracion WHERE clave IN ('IP_VALIDACION','MAX_INTENTOS_LOGIN','TIEMPO_BLOQUEO_MIN','NOTIFICAR_BLOQUEO_RECURRENTE')`,
       );
-      const max = parseInt(cfg.rows.find((r) => r.clave === 'MAX_INTENTOS_LOGIN')?.valor ?? '3', 10);
-      const mins = parseInt(cfg.rows.find((r) => r.clave === 'TIEMPO_BLOQUEO_MIN')?.valor ?? '15', 10);
+      const validacionActiva = (cfg.rows.find((r) => r.clave === 'IP_VALIDACION')?.valor ?? 'true') === 'true';
+      if (!validacionActiva) return;
+
+      const rawMax = cfg.rows.find((r) => r.clave === 'MAX_INTENTOS_LOGIN')?.valor;
+      const rawMins = cfg.rows.find((r) => r.clave === 'TIEMPO_BLOQUEO_MIN')?.valor;
+      const max = parseInt(rawMax ?? '', 10);
+      const mins = parseInt(rawMins ?? '', 10);
+      if (!Number.isFinite(max) || max <= 0 || !Number.isFinite(mins) || mins <= 0) return;
       const hasta = new Date(Date.now() + mins * 60 * 1000);
-      await this.db.query(
+      const res = await this.db.query(
         `INSERT INTO ip_intentos (ip, intentos_fallidos, bloqueada_hasta, actualizado_en)
          VALUES ($1, 1, NULL, NOW())
          ON CONFLICT (ip) DO UPDATE SET
@@ -53,9 +59,19 @@ export class AuthService {
              WHEN ip_intentos.intentos_fallidos + 1 >= $2 THEN $3::timestamp
              ELSE ip_intentos.bloqueada_hasta
            END,
-           actualizado_en = NOW()`,
+           actualizado_en = NOW()
+         RETURNING intentos_fallidos, bloqueada_hasta`,
         [ip, max, hasta],
       );
+      const fila = res.rows[0];
+      if (fila && fila.intentos_fallidos >= max && fila.bloqueada_hasta) {
+        await this.audit.registrar({
+          accion: 'BLOQUEO IP',
+          entidad: 'SEGURIDAD',
+          detalle: { ip, intentos: fila.intentos_fallidos, minutos: mins },
+          ip,
+        });
+      }
     } catch {
       /* silencioso */
     }
@@ -77,6 +93,11 @@ export class AuthService {
   private async verificarBloqueoIP(ip?: string): Promise<void> {
     if (esLocal(ip)) return;
     try {
+      const cfg = await this.db.query(
+        `SELECT valor FROM configuracion WHERE clave = 'IP_VALIDACION'`,
+      );
+      if (cfg.rows[0] && cfg.rows[0].valor !== 'true') return;
+
       const res = await this.db.query(
         `SELECT bloqueada_hasta FROM ip_intentos WHERE ip = $1 AND bloqueada_hasta > NOW()`,
         [ip],
@@ -98,6 +119,20 @@ export class AuthService {
       }
     } catch (err) {
       if (err instanceof HttpException) throw err;
+    }
+  }
+
+  async getEstadoSistema() {
+    try {
+      const res = await this.db.query(
+        `SELECT valor FROM configuracion WHERE clave = 'MODO_MANTENIMIENTO'`,
+        [],
+        { cache: false },
+      );
+      const activo = (res.rows[0]?.valor ?? 'false') === 'true';
+      return { success: true, data: { modoMantenimiento: activo } };
+    } catch {
+      return { success: true, data: { modoMantenimiento: false } };
     }
   }
 
@@ -135,6 +170,18 @@ export class AuthService {
         req,
       });
       throw this.noAutorizado('Credenciales inválidas');
+    }
+
+    const estado = await this.getEstadoSistema();
+    if (estado.data.modoMantenimiento && String(usuario.rol || '').toLowerCase() !== 'administrador') {
+      throw new HttpException(
+        {
+          success: false,
+          code: 'MAINTENANCE_MODE',
+          message: 'Lo sentimos, el sistema se encuentra en mantenimiento.',
+        },
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
     }
 
     const jti = crypto.randomUUID();

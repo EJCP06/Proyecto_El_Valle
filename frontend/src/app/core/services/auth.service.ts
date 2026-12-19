@@ -131,6 +131,30 @@ export class AuthService {
       );
   }
 
+  readonly modoMantenimiento = signal(false);
+
+  getEstadoSistema(): Observable<ApiResponse<{ modoMantenimiento: boolean }>> {
+    return this.http.get<ApiResponse<{ modoMantenimiento: boolean }>>(
+      `${this.api}/auth/estado-sistema`
+    );
+  }
+
+  setModoMantenimiento(activo: boolean): void {
+    this.modoMantenimiento.set(activo);
+    try {
+      localStorage.setItem('ev_modo_mantenimiento', String(activo));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  refreshEstadoSistema(): void {
+    this.getEstadoSistema().subscribe({
+      next: (res) => this.modoMantenimiento.set(!!res.data?.modoMantenimiento),
+      error: () => {},
+    });
+  }
+
   hasPermission(modulo: string, accion: string): boolean {
     if (this.isAdmin()) {
       return true;

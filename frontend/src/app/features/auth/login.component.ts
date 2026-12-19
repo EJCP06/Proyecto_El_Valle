@@ -1,5 +1,5 @@
 import { apiErrorMessage } from '../../core/utils/http-error';
-import { Component, inject, signal, OnDestroy } from '@angular/core';
+import { Component, HostListener, inject, signal, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -24,7 +24,9 @@ import {
   Clock,
   CheckCircle2,
   HelpCircle,
-  Send
+  Send,
+  Wrench,
+  Settings,
 } from 'lucide-angular';
 
 @Component({
@@ -33,7 +35,7 @@ import {
   imports: [CommonModule, FormsModule, LucideAngularModule],
   templateUrl: './login.component.html'
 })
-export class LoginComponent implements OnDestroy {
+export class LoginComponent implements OnInit, OnDestroy {
   private auth = inject(AuthService);
   private router = inject(Router);
   private notify = inject(NotificationService);
@@ -44,6 +46,11 @@ export class LoginComponent implements OnDestroy {
   loading = signal(false);
   error = signal('');
   showPassword = signal(false);
+
+  modoMantenimiento = signal(false);
+  verificandoEstado = signal(true);
+  accesoAdminMantenimiento = signal(false);
+  private intervaloMantenimiento: ReturnType<typeof setInterval> | null = null;
 
   mostrarRecuperacion = signal(false);
   metodoRecuperacion = signal<'correo' | 'preguntas' | 'telegram' | null>(null);
@@ -81,6 +88,49 @@ export class LoginComponent implements OnDestroy {
   readonly CheckCircle2 = CheckCircle2;
   readonly HelpCircle = HelpCircle;
   readonly Send = Send;
+  readonly Wrench = Wrench;
+  readonly Settings = Settings;
+
+  ngOnInit() {
+    this.verificarModoMantenimiento(false);
+    this.intervaloMantenimiento = setInterval(() => {
+      this.verificarModoMantenimiento(true);
+    }, 5000);
+  }
+
+  @HostListener('window:storage', ['$event'])
+  onStorageChange(event: StorageEvent) {
+    if (event.key === 'ev_modo_mantenimiento') {
+      const activo = event.newValue === 'true';
+      this.modoMantenimiento.set(activo);
+      if (!activo) this.accesoAdminMantenimiento.set(false);
+    }
+  }
+
+  @HostListener('document:visibilitychange')
+  onVisibilityChange() {
+    if (document.visibilityState === 'visible') {
+      this.verificarModoMantenimiento(true);
+    }
+  }
+
+  verificarModoMantenimiento(silencioso = false) {
+    if (!silencioso) this.verificandoEstado.set(true);
+    this.auth.getEstadoSistema().subscribe({
+      next: (res) => {
+        const activo = !!res.data?.modoMantenimiento;
+        this.modoMantenimiento.set(activo);
+        if (!activo) this.accesoAdminMantenimiento.set(false);
+        if (!silencioso) this.verificandoEstado.set(false);
+      },
+      error: () => {
+        if (!silencioso) {
+          this.modoMantenimiento.set(false);
+          this.verificandoEstado.set(false);
+        }
+      },
+    });
+  }
 
   get tituloRecuperacion(): string {
     if (!this.metodoRecuperacion()) return 'Elige un método de recuperación';
@@ -92,6 +142,10 @@ export class LoginComponent implements OnDestroy {
 
   ngOnDestroy() {
     this.detenerTemporizador();
+    if (this.intervaloMantenimiento) {
+      clearInterval(this.intervaloMantenimiento);
+      this.intervaloMantenimiento = null;
+    }
   }
 
   get tiempoFormateado(): string {

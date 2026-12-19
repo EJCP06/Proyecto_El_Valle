@@ -9,6 +9,11 @@ import { LoginDto } from './dto/login.dto';
 export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
+  @Get('estado-sistema')
+  estadoSistema() {
+    return this.auth.getEstadoSistema();
+  }
+
   @Post('login')
   @HttpCode(200)
   @UseGuards(LoginRateLimitGuard)
