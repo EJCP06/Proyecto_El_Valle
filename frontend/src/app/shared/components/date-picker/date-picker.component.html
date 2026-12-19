@@ -1,0 +1,171 @@
+<div class="relative">
+  <button
+    type="button"
+    (click)="toggle()"
+    [disabled]="disabled"
+    [attr.aria-label]="ariaLabel"
+    class="h-[46px] w-full sm:w-40 px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm flex items-center justify-between gap-2 hover:border-[#1B365D]/60 dark:hover:border-[#0D9488]/70 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all cursor-pointer disabled:opacity-50"
+  >
+    <span class="flex items-center gap-2 min-w-0">
+      <lucide-icon [name]="Calendar" class="w-4 h-4 shrink-0 text-[#1B365D]/75 dark:text-[#34D399]"></lucide-icon>
+      <span
+        class="truncate text-xs font-semibold"
+        [class]="displayText ? 'text-[#0F172A] dark:text-white' : 'text-[#64748B] dark:text-slate-400'"
+      >
+        {{ displayText || placeholder }}
+      </span>
+    </span>
+    @if (value && !disabled) {
+      <span
+        role="button"
+        tabindex="0"
+        title="Limpiar fecha"
+        (click)="clear($event)"
+        (keydown.enter)="clear($event)"
+        class="text-rose-500 hover:text-rose-600 transition-colors shrink-0 inline-flex items-center"
+      >
+        <lucide-icon [name]="XCircle" class="w-4 h-4"></lucide-icon>
+      </span>
+    }
+  </button>
+
+  @if (open && !disabled) {
+    <div
+      (click)="$event.stopPropagation()"
+      class="absolute z-[130] mt-2 w-72 rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl p-3"
+      [class.right-0]="alignRight"
+      [class.left-0]="!alignRight"
+    >
+      <!-- Navegación mes/año -->
+      <div class="flex items-center justify-between gap-1 mb-3">
+        <button
+          type="button"
+          (click)="prevNav()"
+          aria-label="Anterior"
+          class="w-8 h-8 rounded-xl flex items-center justify-center text-[#1B365D] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C] transition-colors cursor-pointer shrink-0"
+        >
+          <lucide-icon [name]="ChevronLeft" class="w-4 h-4"></lucide-icon>
+        </button>
+
+        <div class="flex items-center gap-1">
+          <button
+            type="button"
+            (click)="toggleMonths()"
+            title="Seleccionar mes"
+            class="px-2.5 py-1 rounded-lg text-xs font-black uppercase tracking-wider transition-colors cursor-pointer"
+            [class]="viewMode === 'months'
+              ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white'
+              : 'text-[#1B365D] dark:text-white hover:bg-[#1B365D]/10 dark:hover:bg-[#0D9488]/20 hover:text-[#1B365D] dark:hover:text-[#34D399]'"
+          >
+            {{ mesNombre }}
+          </button>
+          <button
+            type="button"
+            (click)="toggleYears()"
+            title="Seleccionar año"
+            class="px-2 py-1 rounded-lg text-xs font-black uppercase tracking-wider transition-colors cursor-pointer"
+            [class]="viewMode === 'years'
+              ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white'
+              : 'text-[#1B365D] dark:text-white hover:bg-[#1B365D]/10 dark:hover:bg-[#0D9488]/20 hover:text-[#1B365D] dark:hover:text-[#34D399]'"
+          >
+            {{ viewYear }}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          (click)="nextNav()"
+          aria-label="Siguiente"
+          class="w-8 h-8 rounded-xl flex items-center justify-center text-[#1B365D] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C] transition-colors cursor-pointer shrink-0"
+        >
+          <lucide-icon [name]="ChevronRight" class="w-4 h-4"></lucide-icon>
+        </button>
+      </div>
+
+      @if (viewMode === 'days') {
+        <!-- Días de la semana -->
+        <div class="grid grid-cols-7 gap-1 mb-1.5">
+          @for (d of diasSemana; track d) {
+            <div class="text-center text-[10px] font-black uppercase tracking-wider text-[#64748B] dark:text-slate-400 py-1">
+              {{ d }}
+            </div>
+          }
+        </div>
+
+        <!-- Cuadrícula de días -->
+        <div class="grid grid-cols-7 gap-1">
+          @for (c of celdas; track c.iso) {
+            <button
+              type="button"
+              (click)="selectDate(c.iso)"
+              class="h-8 w-8 mx-auto rounded-xl text-xs font-bold flex items-center justify-center transition-all cursor-pointer"
+              [class]="value === c.iso
+                ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white font-black shadow-xs'
+                : (c.esHoy
+                    ? 'border border-[#0D9488] text-[#0D9488] dark:text-[#34D399] hover:bg-[#0D9488]/10'
+                    : (c.esMesActual
+                        ? 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'
+                        : 'text-slate-300 dark:text-slate-600 hover:bg-[#F1F5F9]/60 dark:hover:bg-[#16223C]/50'))"
+            >
+              {{ c.dia }}
+            </button>
+          }
+        </div>
+      } @else if (viewMode === 'months') {
+        <!-- Selector rápido de meses -->
+        <div class="grid grid-cols-3 gap-1.5 py-1">
+          @for (m of mesesCortos; track m; let idx = $index) {
+            <button
+              type="button"
+              (click)="selectMonth(idx)"
+              class="h-10 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center justify-center transition-all cursor-pointer"
+              [class]="viewMonth === idx
+                ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white font-black shadow-xs'
+                : (viewYear === todayYear && idx === todayMonth
+                    ? 'border border-[#0D9488] text-[#0D9488] dark:text-[#34D399] hover:bg-[#0D9488]/10'
+                    : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]')"
+            >
+              {{ m }}
+            </button>
+          }
+        </div>
+      } @else {
+        <!-- Selector rápido de años -->
+        <div class="grid grid-cols-3 gap-1.5 py-1">
+          @for (y of aniosLista; track y) {
+            <button
+              type="button"
+              (click)="selectYear(y)"
+              class="h-10 rounded-xl text-xs font-bold flex items-center justify-center transition-all cursor-pointer"
+              [class]="viewYear === y
+                ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white font-black shadow-xs'
+                : (y === todayYear
+                    ? 'border border-[#0D9488] text-[#0D9488] dark:text-[#34D399] hover:bg-[#0D9488]/10'
+                    : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]')"
+            >
+              {{ y }}
+            </button>
+          }
+        </div>
+      }
+
+      <!-- Acciones rápidas -->
+      <div class="mt-3 pt-2.5 border-t border-[#E2E8F0] dark:border-[#253657] flex items-center justify-between">
+        <button
+          type="button"
+          (click)="clear()"
+          class="text-xs font-bold text-[#475569] dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 px-2 py-1 rounded-lg transition-colors cursor-pointer"
+        >
+          Limpiar
+        </button>
+        <button
+          type="button"
+          (click)="selectToday()"
+          class="text-xs font-black text-[#1B365D] dark:text-[#34D399] hover:underline px-2 py-1 rounded-lg transition-colors cursor-pointer"
+        >
+          Hoy
+        </button>
+      </div>
+    </div>
+  }
+</div>

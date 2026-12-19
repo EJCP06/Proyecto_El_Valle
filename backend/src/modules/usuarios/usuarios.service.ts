@@ -532,8 +532,21 @@ export class UsuariosService {
       await this.revocarSesionesUsuario(id);
     }
 
+    const soloCambioEstado =
+      activo !== undefined &&
+      !nombre &&
+      !nombres &&
+      !apellidos &&
+      !email &&
+      !rol &&
+      !password &&
+      !Array.isArray(consejoIds) &&
+      !Array.isArray(preguntasSeguridad) &&
+      cedula === undefined &&
+      tipoDocumento === undefined;
+
     await this.audit.registrar({
-      accion: 'MODIFICAR',
+      accion: soloCambioEstado ? (activo ? 'REACTIVAR' : 'DESACTIVAR') : 'MODIFICAR',
       entidad: 'USUARIO',
       entidadId: id,
       detalle: { nombre, email, rol, activo, password: password ? 'actualizada' : undefined },

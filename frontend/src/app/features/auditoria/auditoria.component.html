@@ -10,14 +10,25 @@
     (busquedaChange)="onSearchChange($event)"
   >
     <div filtros class="flex flex-wrap items-center gap-2">
-      <input type="date" [(ngModel)]="filtros.desde" (ngModelChange)="aplicarFiltro()" class="form-input w-auto" aria-label="Desde" />
+      <app-date-picker
+        [(ngModel)]="filtros.desde"
+        (ngModelChange)="aplicarFiltro()"
+        placeholder="Desde"
+        ariaLabel="Desde"
+      ></app-date-picker>
       <span class="text-xs font-bold text-slate-400">a</span>
-      <input type="date" [(ngModel)]="filtros.hasta" (ngModelChange)="aplicarFiltro()" class="form-input w-auto" aria-label="Hasta" />
+      <app-date-picker
+        [(ngModel)]="filtros.hasta"
+        (ngModelChange)="aplicarFiltro()"
+        placeholder="Hasta"
+        ariaLabel="Hasta"
+        [alignRight]="true"
+      ></app-date-picker>
       @if (filtrosActivos()) {
         <button
           (click)="limpiarFiltros()"
           title="Limpiar filtros"
-          class="inline-flex items-center justify-center px-3 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 rounded-xl transition-all text-sm cursor-pointer shrink-0"
+          class="h-[46px] w-[46px] inline-flex items-center justify-center bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-300 rounded-xl transition-all text-sm cursor-pointer shrink-0"
         >
           <lucide-icon [name]="FilterX" class="w-4 h-4"></lucide-icon>
         </button>
@@ -25,7 +36,7 @@
       <button
         (click)="load()"
         title="Refrescar"
-        class="inline-flex items-center justify-center px-3 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-all text-sm cursor-pointer shrink-0"
+        class="h-[46px] w-[46px] inline-flex items-center justify-center bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#1B365D] dark:text-[#34D399] rounded-xl transition-all text-sm cursor-pointer shrink-0"
       >
         <lucide-icon [name]="RefreshCw" class="w-4 h-4"></lucide-icon>
       </button>
@@ -46,7 +57,7 @@
   >
     <ng-template appTablaCelda="fecha" let-fila>
       <span class="text-sm text-slate-500 dark:text-slate-400 whitespace-nowrap">
-        {{ fila.created_at | date: 'dd/MM/yyyy HH:mm' }}
+        {{ fila.created_at | date: 'dd/MM/yyyy hh:mm a' }}
       </span>
     </ng-template>
 
@@ -92,7 +103,7 @@
         <div class="min-w-0">
           <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate">Detalle del registro</h3>
           <p class="text-[10px] sm:text-xs text-blue-100 font-normal mt-0.5 truncate">
-            {{ detalleActual()!.accion }} · {{ detalleActual()!.created_at | date: 'dd/MM/yyyy HH:mm' }}
+            {{ detalleActual()!.accion }} · {{ detalleActual()!.created_at | date: 'dd/MM/yyyy hh:mm a' }}
           </p>
         </div>
         <button
@@ -114,9 +125,9 @@
             }
           </div>
           <div>
-            <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">Entidad</div>
+            <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">Módulo</div>
             <div class="font-semibold text-slate-800 dark:text-slate-100">
-              {{ detalleActual()!.entidad }} @if (detalleActual()!.entidad_id) { · #{{ detalleActual()!.entidad_id }} }
+              {{ detalleActual()!.entidad }}
             </div>
           </div>
           <div>
@@ -125,7 +136,7 @@
           </div>
           <div>
             <div class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">Fecha</div>
-            <div class="font-semibold text-slate-800 dark:text-slate-100">{{ detalleActual()!.created_at | date: 'dd/MM/yyyy HH:mm:ss' }}</div>
+            <div class="font-semibold text-slate-800 dark:text-slate-100">{{ detalleActual()!.created_at | date: 'dd/MM/yyyy hh:mm:ss a' }}</div>
           </div>
         </div>
         @if (detalleActual()!.detalle) {

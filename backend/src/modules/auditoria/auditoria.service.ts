@@ -11,7 +11,7 @@ export class AuditoriaService {
 
     if (filtros.entidad) {
       values.push(filtros.entidad);
-      clauses.push(`a.entidad = $${values.length}`);
+      clauses.push(`a.entidad ILIKE $${values.length}`);
     }
     if (filtros.accion) {
       values.push(`%${filtros.accion}%`);

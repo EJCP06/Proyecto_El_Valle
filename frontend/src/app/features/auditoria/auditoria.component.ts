@@ -13,6 +13,7 @@ import {
   TablaCeldaDirective,
   TablaDinamicaComponent,
 } from '../../shared/components/tabla-dinamica/tabla-dinamica.component';
+import { DatePickerComponent } from '../../shared/components/date-picker/date-picker.component';
 
 @Component({
   selector: 'app-auditoria',
@@ -25,6 +26,7 @@ import {
     CabeceraPaginaComponent,
     TablaDinamicaComponent,
     TablaCeldaDirective,
+    DatePickerComponent,
   ],
   templateUrl: './auditoria.component.html',
 })
@@ -43,8 +45,42 @@ export class AuditoriaComponent implements OnInit {
   loading = signal(true);
   detalleActual = signal<Auditoria | null>(null);
 
-  entidades = signal<string[]>([]);
-  acciones = signal<string[]>([]);
+  entidades = signal<string[]>([
+    'AUTENTICACIÓN',
+    'BACKUP',
+    'CATALOGOS',
+    'CONFIGURACIÓN',
+    'CONSEJOS',
+    'FAMILIAS',
+    'FORMULARIOS',
+    'MIEMBROS',
+    'PERMISOLOGIA',
+    'REPORTES',
+    'USUARIO',
+  ]);
+  acciones = signal<string[]>([
+    'ASIGNAR',
+    'CAMBIAR CONTRASEÑA',
+    'CERRAR SESIÓN',
+    'CREAR',
+    'CREAR BACKUP',
+    'DESACTIVAR',
+    'DESBLOQUEAR IP',
+    'ELIMINAR',
+    'ELIMINAR BACKUP',
+    'EXPORTAR REPORTE',
+    'INICIAR SESIÓN',
+    'INICIAR SESIÓN FALLIDO',
+    'MODIFICAR',
+    'MODIFICAR PERFIL',
+    'MODIFICAR PREGUNTAS DE SEGURIDAD',
+    'REACTIVAR',
+    'REGISTRAR',
+    'RESPONDER',
+    'RESTAURAR BACKUP',
+    'VERIFICAR BACKUP',
+    'VINCULAR TELEGRAM',
+  ]);
 
   filtros: { search: string; entidad: string; accion: string; desde: string; hasta: string } = {
     search: '',
@@ -58,8 +94,7 @@ export class AuditoriaComponent implements OnInit {
     { clave: 'fecha', titulo: 'Fecha' },
     { clave: 'usuario', titulo: 'Usuario' },
     { clave: 'accion', titulo: 'Acción' },
-    { clave: 'entidad', titulo: 'Entidad', claseCelda: 'font-semibold' },
-    { clave: 'entidad_id', titulo: 'Registro' },
+    { clave: 'entidad', titulo: 'Módulo', claseCelda: 'font-semibold' },
     { clave: 'ip', titulo: 'IP', claseCelda: 'font-mono text-xs' },
     { clave: 'detalle', titulo: 'Detalle' },
   ];
@@ -67,10 +102,10 @@ export class AuditoriaComponent implements OnInit {
   readonly filtrosCabecera: FiltroCabecera[] = [
     {
       clave: 'entidad',
-      etiqueta: 'Entidad',
+      etiqueta: 'Módulo',
       valor: () => this.filtros.entidad,
       opciones: () => this.entidades().map((e) => ({ valor: e, etiqueta: e })),
-      opcionTodos: 'Todas las entidades',
+      opcionTodos: 'TODO',
       valorTodos: '',
       alCambiar: (valor) => {
         this.filtros.entidad = valor ?? '';

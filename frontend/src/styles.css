@@ -412,6 +412,9 @@
   .z-\[120\] {
     z-index: 120;
   }
+  .z-\[130\] {
+    z-index: 130;
+  }
   .z-\[200\] {
     z-index: 200;
   }
@@ -640,6 +643,9 @@
   .max-h-\[95vh\] {
     max-height: 95vh;
   }
+  .max-h-\[196px\] {
+    max-height: 196px;
+  }
   .min-h-0 {
     min-height: 0;
   }
@@ -709,8 +715,8 @@
   .w-\[45\%\] {
     width: 45%;
   }
-  .w-auto {
-    width: auto;
+  .w-\[46px\] {
+    width: 46px;
   }
   .w-fit {
     width: fit-content;
@@ -811,6 +817,9 @@
   }
   .grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .grid-cols-7 {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
   .flex-col {
     flex-direction: column;
@@ -1060,6 +1069,9 @@
   .border-l {
     border-left-style: var(--tw-border-style);
     border-left-width: 1px;
+  }
+  .border-\[\#0D9488\] {
+    border-color: #0D9488;
   }
   .border-\[\#0D9488\]\/50 {
     border-color: color-mix(in oklab, #0D9488 50%, transparent);
@@ -1427,6 +1439,9 @@
   .pt-2 {
     padding-top: calc(var(--spacing) * 2);
   }
+  .pt-2\.5 {
+    padding-top: calc(var(--spacing) * 2.5);
+  }
   .pt-3 {
     padding-top: calc(var(--spacing) * 3);
   }
@@ -1663,6 +1678,9 @@
   }
   .text-\[\#1B365D\]\/70 {
     color: color-mix(in oklab, #1B365D 70%, transparent);
+  }
+  .text-\[\#1B365D\]\/75 {
+    color: color-mix(in oklab, #1B365D 75%, transparent);
   }
   .text-\[\#1B365D\]\/85 {
     color: color-mix(in oklab, #1B365D 85%, transparent);
@@ -2064,9 +2082,9 @@
       color: var(--color-blue-600);
     }
   }
-  .placeholder\:text-\[\#64748B\] {
+  .placeholder\:text-\[\#475569\] {
     &::placeholder {
-      color: #64748B;
+      color: #475569;
     }
   }
   .placeholder\:text-\[\#475569\]\/75 {
@@ -2231,6 +2249,13 @@
       }
     }
   }
+  .hover\:border-\[\#1B365D\]\/60 {
+    &:hover {
+      @media (hover: hover) {
+        border-color: color-mix(in oklab, #1B365D 60%, transparent);
+      }
+    }
+  }
   .hover\:border-\[\#D82777\]\/40 {
     &:hover {
       @media (hover: hover) {
@@ -2276,6 +2301,13 @@
     &:hover {
       @media (hover: hover) {
         background-color: #0F766E;
+      }
+    }
+  }
+  .hover\:bg-\[\#1B365D\]\/10 {
+    &:hover {
+      @media (hover: hover) {
+        background-color: color-mix(in oklab, #1B365D 10%, transparent);
       }
     }
   }
@@ -2346,6 +2378,13 @@
     &:hover {
       @media (hover: hover) {
         background-color: #F1F5F9;
+      }
+    }
+  }
+  .hover\:bg-\[\#F1F5F9\]\/60 {
+    &:hover {
+      @media (hover: hover) {
+        background-color: color-mix(in oklab, #F1F5F9 60%, transparent);
       }
     }
   }
@@ -2803,6 +2842,11 @@
   .sm\:w-10 {
     @media (width >= 40rem) {
       width: calc(var(--spacing) * 10);
+    }
+  }
+  .sm\:w-40 {
+    @media (width >= 40rem) {
+      width: calc(var(--spacing) * 40);
     }
   }
   .sm\:w-52 {
@@ -3738,6 +3782,15 @@
       }
     }
   }
+  .dark\:hover\:border-\[\#0D9488\]\/70 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          border-color: color-mix(in oklab, #0D9488 70%, transparent);
+        }
+      }
+    }
+  }
   .dark\:hover\:border-\[\#34D399\] {
     &:where(.dark, .dark *) {
       &:hover {
@@ -3797,6 +3850,15 @@
       &:hover {
         @media (hover: hover) {
           background-color: #16223C;
+        }
+      }
+    }
+  }
+  .dark\:hover\:bg-\[\#16223C\]\/50 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          background-color: color-mix(in oklab, #16223C 50%, transparent);
         }
       }
     }
@@ -3977,6 +4039,15 @@
       &:hover {
         @media (hover: hover) {
           color: var(--color-red-400);
+        }
+      }
+    }
+  }
+  .dark\:hover\:text-rose-400 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          color: var(--color-rose-400);
         }
       }
     }
