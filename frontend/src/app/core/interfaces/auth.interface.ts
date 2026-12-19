@@ -25,8 +25,12 @@ export interface LoginResponse {
 export interface AuthUser {
   id: number;
   nombre: string;
+  nombres?: string;
+  apellidos?: string;
+  tipoDocumento?: 'V' | 'E' | 'P' | null;
+  cedula?: string | null;
   email: string;
-  rol: 'admin' | 'coordinador' | 'vocero';
+  rol: 'administrador' | 'coordinador' | 'vocero';
   permisos?: UserPermission[];
   consejos?: UserCouncil[];
 }

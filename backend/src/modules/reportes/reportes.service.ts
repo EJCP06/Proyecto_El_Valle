@@ -15,10 +15,13 @@ export class ReportesService {
   }
 
   private async alcanceDe(usuarioId: number, rol: string): Promise<number[] | null> {
-    if (String(rol || '').toLowerCase() === 'admin') return null;
+    if (String(rol || '').toLowerCase() === 'administrador') return null;
     const acceso = await this.db.query(
-      `SELECT consejo_id FROM usuarios_consejos
-        WHERE usuario_id = $1 AND activo = TRUE ORDER BY consejo_id`,
+      `SELECT uc.consejo_id
+         FROM usuarios_consejos uc
+         INNER JOIN consejos_comunales c ON c.id = uc.consejo_id AND c.activo = TRUE
+        WHERE uc.usuario_id = $1 AND uc.activo = TRUE
+        ORDER BY uc.consejo_id`,
       [usuarioId],
     );
     const ids = acceso.rows.map((row) => row.consejo_id);
@@ -41,25 +44,26 @@ export class ReportesService {
     const sConsejos = scope('c.id');
     const sFamilias = scope('f.consejo_id');
     const whereConsejosActivos = sConsejos.where ? `${sConsejos.where} AND c.activo = TRUE` : 'WHERE c.activo = TRUE';
+    const whereFamiliasActivas = sFamilias.where ? `${sFamilias.where} AND f.activo = TRUE` : 'WHERE f.activo = TRUE';
 
     const [consejosCount, familiasCount, miembrosCount, formulariosCount] = await Promise.all([
       this.contar(`SELECT COUNT(*)::int AS total FROM consejos_comunales c ${whereConsejosActivos}`, sConsejos.params),
       this.contar(
         `SELECT COUNT(*)::int AS total FROM familias f
-           INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE ${sFamilias.where}`,
+           INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE ${whereFamiliasActivas}`,
         sFamilias.params,
       ),
       this.contar(
         `SELECT COUNT(*)::int AS total FROM miembros m
            INNER JOIN familias f ON f.id = m.familia_id
-           INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE ${sFamilias.where}`,
+           INNER JOIN consejos_comunales c ON c.id = f.consejo_id AND c.activo = TRUE ${whereFamiliasActivas}`,
         sFamilias.params,
       ),
       this.contar('SELECT COUNT(*)::int AS total FROM formularios WHERE activo = TRUE', []),
     ]);
 
     const contarMiembros = (condicion: string, extra: any[] = []) => {
-      const where = sFamilias.where ? `${sFamilias.where} AND ${condicion}` : `WHERE ${condicion}`;
+      const where = `${whereFamiliasActivas} AND ${condicion}`;
       return this.contar(
         `SELECT COUNT(*)::int AS total FROM miembros m
            INNER JOIN familias f ON f.id = m.familia_id
@@ -85,7 +89,7 @@ export class ReportesService {
     const familiasPorConsejo = await this.db.query(
       `SELECT c.id, c.nombre, COUNT(f.id)::int AS total
          FROM consejos_comunales c
-         LEFT JOIN familias f ON f.consejo_id = c.id
+         LEFT JOIN familias f ON f.consejo_id = c.id AND f.activo = TRUE
          ${whereConsejosActivos}
         GROUP BY c.id, c.nombre
         ORDER BY c.id ASC`,

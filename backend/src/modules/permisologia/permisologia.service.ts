@@ -7,8 +7,8 @@ const ROLES_META: Record<
   string,
   { rol: string; nombre: string; descripcion: string; protegido: boolean }
 > = {
-  admin: {
-    rol: 'admin',
+  administrador: {
+    rol: 'administrador',
     nombre: 'Administrador',
     descripcion: 'Control total del sistema, seguridad, auditoría y respaldos.',
     protegido: true,
@@ -27,7 +27,7 @@ const ROLES_META: Record<
   },
 };
 
-const ROLES_ORDEN = ['admin', 'coordinador', 'vocero'] as const;
+const ROLES_ORDEN = ['administrador', 'coordinador', 'vocero'] as const;
 
 @Injectable()
 export class PermisologiaService {
@@ -88,7 +88,7 @@ export class PermisologiaService {
 
     const roles = ROLES_ORDEN.map((rol) => {
       const meta = ROLES_META[rol];
-      const permisoIds = rol === 'admin' ? allPermisoIds : rolePermMap.get(rol) ?? [];
+      const permisoIds = rol === 'administrador' ? allPermisoIds : rolePermMap.get(rol) ?? [];
       return {
         ...meta,
         usuariosCount: countMap.get(rol) ?? 0,

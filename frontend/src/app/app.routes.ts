@@ -142,7 +142,7 @@ export const routes: Routes = [
       {
         path: 'usuarios',
         canActivate: [roleGuard],
-        data: { roles: ['admin', 'coordinador'] },
+        data: { roles: ['administrador', 'coordinador'] },
         children: [
           {
             path: '',
@@ -156,7 +156,7 @@ export const routes: Routes = [
       {
         path: 'permisologia',
         canActivate: [roleGuard],
-        data: { roles: ['admin'] },
+        data: { roles: ['administrador'] },
         loadComponent: () =>
           import('./features/permisologia/permisologia.component').then(
             (m) => m.PermisologiaComponent
@@ -165,7 +165,7 @@ export const routes: Routes = [
       {
         path: 'auditoria',
         canActivate: [roleGuard],
-        data: { roles: ['admin'] },
+        data: { roles: ['administrador'] },
         loadComponent: () =>
           import('./features/auditoria/auditoria.component').then(
             (m) => m.AuditoriaComponent
@@ -174,7 +174,7 @@ export const routes: Routes = [
       {
         path: 'seguridad-red',
         canActivate: [roleGuard],
-        data: { roles: ['admin'] },
+        data: { roles: ['administrador'] },
         loadComponent: () =>
           import('./features/seguridad-red/seguridad-red.component').then(
             (m) => m.SeguridadRedComponent
@@ -183,7 +183,7 @@ export const routes: Routes = [
       {
         path: 'backup',
         canActivate: [roleGuard],
-        data: { roles: ['admin'] },
+        data: { roles: ['administrador'] },
         loadComponent: () =>
           import('./features/backup/backup.component').then(
             (m) => m.BackupComponent

@@ -238,7 +238,7 @@ export class RecuperacionService {
     const user = req?.user;
     if (!user) throw httpError('Autenticación requerida', 401);
     const rolUser = String(user.rol || '').toLowerCase();
-    if (rolUser !== 'admin' && rolUser !== 'coordinador' && String(user.email || '').toLowerCase().trim() !== emailLower) {
+    if (rolUser !== 'administrador' && rolUser !== 'coordinador' && String(user.email || '').toLowerCase().trim() !== emailLower) {
       throw httpError('Solo puedes vincular Telegram a tu propia cuenta', 403);
     }
     const result = await this.db.query(

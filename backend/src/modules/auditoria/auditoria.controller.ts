@@ -6,7 +6,7 @@ import { AuditoriaService } from './auditoria.service';
 
 @Controller('auditoria')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('admin')
+@Roles('administrador')
 export class AuditoriaController {
   constructor(private readonly auditoria: AuditoriaService) {}
 

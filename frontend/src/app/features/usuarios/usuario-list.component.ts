@@ -4,10 +4,29 @@ import { FormsModule } from '@angular/forms';
 import { UsuariosService } from '../../core/services/usuarios.service';
 import { ConsejosService } from '../../core/services/consejos.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmService } from '../../shared/services/confirm.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CatalogoService, CatalogoItem } from '../../core/services/catalogo.service';
 import { Usuario } from '../../core/models/usuario.model';
-import { LucideAngularModule, Eye, Edit2, Trash2, Send, Power, RotateCcw } from 'lucide-angular';
+import {
+  LucideAngularModule,
+  Eye,
+  EyeOff,
+  Edit2,
+  Trash2,
+  Send,
+  Power,
+  RotateCcw,
+  User,
+  CreditCard,
+  Mail,
+  Shield,
+  Building2,
+  KeyRound,
+  Check,
+  ChevronDown,
+  CheckCircle2,
+} from 'lucide-angular';
 import { AutocompleteSelectComponent } from '../../shared/components/autocomplete-select/autocomplete-select.component';
 import {
   CabeceraPaginaComponent,
@@ -48,20 +67,58 @@ interface UsuarioPermiso {
 })
 export class UsuarioListComponent implements OnInit {
   readonly Eye = Eye;
+  readonly EyeOff = EyeOff;
   readonly Edit2 = Edit2;
   readonly Trash2 = Trash2;
   readonly Send = Send;
   readonly Power = Power;
   readonly RotateCcw = RotateCcw;
+  readonly User = User;
+  readonly CreditCard = CreditCard;
+  readonly Mail = Mail;
+  readonly Shield = Shield;
+  readonly Building2 = Building2;
+  readonly KeyRound = KeyRound;
+  readonly Check = Check;
+  readonly ChevronDown = ChevronDown;
+  readonly CheckCircle2 = CheckCircle2;
 
   private svc    = inject(UsuariosService);
   private consejosSvc = inject(ConsejosService);
   private notify = inject(NotificationService);
+  private confirm = inject(ConfirmService);
   private catSvc = inject(CatalogoService);
   private authSvc = inject(AuthService);
 
   readonly columnas: ColumnaTabla<Usuario>[] = [
-    { clave: 'nombre', titulo: 'Nombre' },
+    {
+      clave: 'nombres',
+      titulo: 'Nombres',
+      valor: (u) => {
+        const n = (u.nombres || '').trim();
+        if (n) return n;
+        return (u.nombre || '').trim().split(/\s+/)[0] || '—';
+      },
+    },
+    {
+      clave: 'apellidos',
+      titulo: 'Apellidos',
+      valor: (u) => {
+        const a = (u.apellidos || '').trim();
+        if (a) return a;
+        const parts = (u.nombre || '').trim().split(/\s+/);
+        return parts.slice(1).join(' ') || '—';
+      },
+    },
+    {
+      clave: 'cedula',
+      titulo: 'Cédula/Documento',
+      valor: (u) => {
+        const ced = (u.cedula || '').trim();
+        if (!ced) return '—';
+        return u.tipoDocumento ? `${u.tipoDocumento}-${ced}` : ced;
+      },
+    },
     { clave: 'email', titulo: 'Correo' },
     { clave: 'rol', titulo: 'Rol' },
     { clave: 'activo', titulo: 'Estado', tipo: 'estado' },
@@ -208,7 +265,9 @@ export class UsuarioListComponent implements OnInit {
       valor: () => this.searchFilter,
       opciones: [
         { valor: 'todo', etiqueta: 'Todos' },
-        { valor: 'nombre', etiqueta: 'Nombre' },
+        { valor: 'nombres', etiqueta: 'Nombres' },
+        { valor: 'apellidos', etiqueta: 'Apellidos' },
+        { valor: 'cedula', etiqueta: 'Cédula/Documento' },
         { valor: 'email', etiqueta: 'Correo' },
         { valor: 'rol', etiqueta: 'Rol' },
       ],
@@ -226,13 +285,20 @@ export class UsuarioListComponent implements OnInit {
       }
       const q = (this.searchQuery || '').trim().toLowerCase();
       if (!q) return true;
-      const matchNombre = (u.nombre || '').toLowerCase().includes(q);
+      const nombres = (u.nombres || u.nombre || '').toLowerCase();
+      const apellidos = (u.apellidos || '').toLowerCase();
+      const doc = `${u.tipoDocumento || ''}-${u.cedula || ''}`.toLowerCase();
+      const matchNombres = nombres.includes(q);
+      const matchApellidos = apellidos.includes(q);
+      const matchCedula = doc.includes(q) || (u.cedula || '').toLowerCase().includes(q);
       const matchEmail = (u.email || '').toLowerCase().includes(q);
       const matchRol = (u.rol || '').toLowerCase().includes(q);
-      if (this.searchFilter === 'nombre') return matchNombre;
+      if (this.searchFilter === 'nombres') return matchNombres;
+      if (this.searchFilter === 'apellidos') return matchApellidos;
+      if (this.searchFilter === 'cedula') return matchCedula;
       if (this.searchFilter === 'email') return matchEmail;
       if (this.searchFilter === 'rol') return matchRol;
-      return matchNombre || matchEmail || matchRol;
+      return matchNombres || matchApellidos || matchCedula || matchEmail || matchRol;
     });
   }
 
@@ -241,10 +307,25 @@ export class UsuarioListComponent implements OnInit {
   saving     = signal(false);
   modalError = signal('');
   password   = '';
+  showPassword = signal(false);
+  showTipoDocDropdown = signal(false);
+
+  readonly tipoDocOptions: { value: 'V' | 'E' | 'P'; label: string }[] = [
+    { value: 'V', label: 'V · Venezolana' },
+    { value: 'E', label: 'E · Extranjero' },
+    { value: 'P', label: 'P · Pasaporte' },
+  ];
+
+  selectTipoDocumento(tipo: 'V' | 'E' | 'P') {
+    this.form.tipoDocumento = tipo;
+    this.showTipoDocDropdown.set(false);
+  }
 
   // View modal
   showViewModal = signal(false);
   viewUsuario   = signal<Usuario | null>(null);
+  viewConsejoNombre = signal<string>('');
+  viewPreguntas = signal<string[]>([]);
   showAccessModal = signal(false);
   accessUsuario = signal<Usuario | null>(null);
 
@@ -255,7 +336,23 @@ export class UsuarioListComponent implements OnInit {
   telegramLinkCargando  = signal(false);
   telegramLinkError     = signal('');
 
-  form: Partial<Usuario> = { nombre: '', email: '', rol: 'vocero' };
+  form: Partial<Usuario> = {
+    nombre: '',
+    nombres: '',
+    apellidos: '',
+    tipoDocumento: 'V',
+    cedula: '',
+    email: '',
+    rol: 'vocero',
+    activo: true,
+  };
+
+  rolLabel(rol?: string): string {
+    const r = (rol || '').toLowerCase();
+    if (r === 'administrador') return 'Administrador';
+    if (r === 'coordinador') return 'Coordinador';
+    return 'Vocero';
+  }
 
   preguntasCatalogo = signal<CatalogoItem[]>([]);
 
@@ -266,7 +363,7 @@ export class UsuarioListComponent implements OnInit {
       return [
         { value: 'vocero', label: 'Vocero' },
         { value: 'coordinador', label: 'Coordinador' },
-        { value: 'admin', label: 'Administrador' },
+        { value: 'administrador', label: 'Administrador' },
       ];
     }
     return [
@@ -281,6 +378,18 @@ export class UsuarioListComponent implements OnInit {
 
   get preguntaOptions(): { value: number; label: string }[] {
     return this.preguntasCatalogo().map((q) => ({ value: q.id, label: q.nombre }));
+  }
+
+  preguntaOptionsPara(index: number): { value: number; label: string }[] {
+    const seleccionadas = new Set(
+      this.preguntasForm
+        .map((p, i) => (i === index ? null : p.preguntaId))
+        .filter((id) => id !== null && id !== undefined && String(id) !== '')
+        .map((id) => Number(id)),
+    );
+    return this.preguntasCatalogo()
+      .filter((q) => !seleccionadas.has(Number(q.id)))
+      .map((q) => ({ value: q.id, label: q.nombre }));
   }
   preguntasForm: { preguntaId: number | null; respuesta: string }[] = [
     { preguntaId: null, respuesta: '' },
@@ -378,8 +487,18 @@ export class UsuarioListComponent implements OnInit {
   }
 
   openModal() {
-    this.form = { nombre: '', email: '', rol: 'vocero', activo: true };
+    this.form = {
+      nombre: '',
+      nombres: '',
+      apellidos: '',
+      tipoDocumento: 'V',
+      cedula: '',
+      email: '',
+      rol: undefined,
+      activo: true,
+    };
     this.password = '';
+    this.showPassword.set(false);
     this.editingId.set(null);
     this.modalError.set('');
     this.formConsejoId = null;
@@ -389,8 +508,16 @@ export class UsuarioListComponent implements OnInit {
   }
 
   openEdit(u: Usuario) {
-    this.form = { ...u };
+    const parts = (u.nombre || '').trim().split(/\s+/);
+    this.form = {
+      ...u,
+      nombres: u.nombres ?? parts[0] ?? '',
+      apellidos: u.apellidos ?? parts.slice(1).join(' '),
+      tipoDocumento: u.tipoDocumento || 'V',
+      cedula: u.cedula || '',
+    };
     this.password = '';
+    this.showPassword.set(false);
     this.editingId.set(u.id!);
     this.modalError.set('');
     this.formConsejoId = null;
@@ -403,7 +530,6 @@ export class UsuarioListComponent implements OnInit {
       error: () => { this.formConsejoId = null; },
     });
     this.resetPreguntasForm();
-    this.loadPreguntasUsuario(u.id!);
     this.showModal.set(true);
   }
 
@@ -460,8 +586,37 @@ export class UsuarioListComponent implements OnInit {
   }
 
   openView(u: Usuario) {
-    this.viewUsuario.set(u);
+    const parts = (u.nombre || '').trim().split(/\s+/);
+    this.viewUsuario.set({
+      ...u,
+      nombres: u.nombres ?? parts[0] ?? '',
+      apellidos: u.apellidos ?? parts.slice(1).join(' '),
+      tipoDocumento: u.tipoDocumento || null,
+      cedula: u.cedula || '',
+    });
+    this.viewConsejoNombre.set(u.rol === 'administrador' ? 'Todos (Global)' : 'Cargando...');
+    this.viewPreguntas.set([]);
     this.showViewModal.set(true);
+
+    if (u.rol !== 'administrador') {
+      this.svc.getUserConsejos(u.id).subscribe({
+        next: (r) => {
+          const lista = r.data ?? [];
+          this.viewConsejoNombre.set(
+            lista.length > 0 ? lista.map((c) => c.nombre).join(', ') : 'Sin consejo asignado',
+          );
+        },
+        error: () => this.viewConsejoNombre.set('Sin consejo asignado'),
+      });
+    }
+
+    this.authSvc.getPreguntasByUsuario(u.id).subscribe({
+      next: (r) => {
+        const data: { pregunta?: string }[] = r.data ?? [];
+        this.viewPreguntas.set(data.map((p) => p.pregunta || '').filter(Boolean));
+      },
+      error: () => this.viewPreguntas.set([]),
+    });
   }
 
   openAccess(u: Usuario) {
@@ -522,7 +677,25 @@ export class UsuarioListComponent implements OnInit {
   save() {
     this.modalError.set('');
     const id = this.editingId();
-    const preguntas = this.buildPreguntasPayload(Boolean(id));
+    const nombres = (this.form.nombres || '').trim();
+    const apellidos = (this.form.apellidos || '').trim();
+    const cedula = (this.form.cedula || '').trim();
+    const tipoDocumento = (this.form.tipoDocumento || 'V') as 'V' | 'E' | 'P';
+
+    if (!nombres || !apellidos) {
+      this.modalError.set('Nombres y apellidos son obligatorios.');
+      return;
+    }
+    if (!cedula) {
+      this.modalError.set('La cédula o documento de identidad es obligatorio.');
+      return;
+    }
+    if (!this.form.rol) {
+      this.modalError.set('Debes seleccionar el rol del sistema.');
+      return;
+    }
+
+    const preguntas = !id ? this.buildPreguntasPayload(false) : null;
     if (preguntas === 'invalid') {
       return;
     }
@@ -548,15 +721,22 @@ export class UsuarioListComponent implements OnInit {
       }
     }
 
-    if (this.form.rol !== 'admin' && this.todosLosConsejos().length > 0 && !this.formConsejoId) {
+    if (this.form.rol !== 'administrador' && this.todosLosConsejos().length > 0 && !this.formConsejoId) {
       this.modalError.set('Debes seleccionar el consejo comunal asignado para este rol.');
       return;
     }
 
     this.saving.set(true);
-    const basePayload: any = { ...this.form };
+    const basePayload: any = {
+      ...this.form,
+      nombres,
+      apellidos,
+      nombre: `${nombres} ${apellidos}`.trim(),
+      tipoDocumento,
+      cedula,
+    };
     if (this.password) basePayload.password = this.password;
-    if (this.form.rol !== 'admin') {
+    if (this.form.rol !== 'administrador') {
       basePayload.consejoIds = this.formConsejoId ? [this.formConsejoId] : [];
     }
     const payload: any = preguntas ? { ...basePayload, preguntasSeguridad: preguntas } : basePayload;
@@ -578,28 +758,45 @@ export class UsuarioListComponent implements OnInit {
       return;
     }
     const nuevoEstado = u.activo === false;
-    const confirmed = await this.notify.confirm(
-      nuevoEstado ? '¿Reactivar usuario?' : '¿Desactivar usuario?',
-      nuevoEstado
+    const confirmed = await this.confirm.ask({
+      tone: nuevoEstado ? 'info' : 'warning',
+      titulo: nuevoEstado ? 'Reactivar usuario' : 'Desactivar usuario',
+      mensaje: nuevoEstado
         ? `La cuenta de "${u.nombre}" podrá volver a iniciar sesión en el sistema.`
         : `La cuenta de "${u.nombre}" será desactivada y no podrá iniciar sesión hasta reactivarla.`,
-    );
+      resaltado: u.nombre,
+      confirmarTexto: nuevoEstado ? 'Reactivar' : 'Desactivar',
+    });
     if (!confirmed) return;
-    const onOk = () => {
-      this.notify.success(nuevoEstado ? 'Usuario reactivado' : 'Usuario desactivado');
-      this.load();
-    };
-    const onErr = (e: unknown) =>
-      this.notify.error('Error', apiErrorMessage(e, 'No se pudo actualizar el estado del usuario.'));
-    if (nuevoEstado) {
-      this.svc.update(u.id, { activo: true }).subscribe({ next: onOk, error: onErr });
-    } else {
-      this.svc.deactivate(u.id).subscribe({ next: onOk, error: onErr });
-    }
+    this.svc.update(u.id, { activo: nuevoEstado }).subscribe({
+      next: () => {
+        this.notify.success(nuevoEstado ? 'Usuario reactivado' : 'Usuario desactivado');
+        this.load();
+      },
+      error: (e) => this.notify.error('Error', apiErrorMessage(e, 'No se pudo actualizar el estado del usuario.')),
+    });
   }
 
-  async deactivate(u: Usuario) {
-    return this.toggleActivoUsuario(u);
+  async deleteUsuario(u: Usuario) {
+    if (this.authSvc.currentUser()?.id === u.id) {
+      this.notify.warning('Acción no permitida', 'No puedes eliminar tu propia cuenta.');
+      return;
+    }
+    const confirmed = await this.confirm.ask({
+      tone: 'danger',
+      titulo: 'Eliminar usuario',
+      mensaje: `Se eliminará permanentemente la cuenta de "${u.nombre}" y no se podrá deshacer.`,
+      resaltado: u.nombre,
+      confirmarTexto: 'Eliminar',
+    });
+    if (!confirmed) return;
+    this.svc.delete(u.id).subscribe({
+      next: () => {
+        this.notify.success('Usuario eliminado', 'La cuenta del usuario se eliminó correctamente.');
+        this.load();
+      },
+      error: (e) => this.notify.error('Error', apiErrorMessage(e, 'Error al eliminar el usuario.')),
+    });
   }
 
   soloNumeros(event: KeyboardEvent) {

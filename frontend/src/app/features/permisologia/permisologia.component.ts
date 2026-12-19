@@ -127,7 +127,7 @@ export class PermisologiaComponent implements OnInit {
   saving = signal(false);
   roles = signal<RolPermisologia[]>([]);
   catalogo = signal<PermisoCatalogo[]>([]);
-  selectedRol = signal<'admin' | 'coordinador' | 'vocero'>('coordinador');
+  selectedRol = signal<'administrador' | 'coordinador' | 'vocero'>('coordinador');
   selectedIds = signal<Set<number>>(new Set());
   searchQuery = signal('');
 
@@ -219,7 +219,7 @@ export class PermisologiaComponent implements OnInit {
     });
   }
 
-  selectRol(rol: 'admin' | 'coordinador' | 'vocero') {
+  selectRol(rol: 'administrador' | 'coordinador' | 'vocero') {
     this.selectedRol.set(rol);
     this.syncSelectedIds(rol);
   }
@@ -230,7 +230,7 @@ export class PermisologiaComponent implements OnInit {
   }
 
   rolIcon(rol: string) {
-    if (rol === 'admin') return this.Shield;
+    if (rol === 'administrador') return this.Shield;
     if (rol === 'coordinador') return this.UserCheck;
     return this.Users;
   }

@@ -122,7 +122,7 @@ export class ReportesController {
   }
 
   @Get('stats')
-  @RequirePermission('reportes', 'ver')
+  @RequirePermission('dashboard', 'ver')
   async getStats(@Req() req: any) {
     const data = await this.reportes.getDashboardStats(req.user.id, req.user.rol);
     return { success: true, data };

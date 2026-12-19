@@ -16,21 +16,21 @@ export class ConfiguracionController {
 
   @Patch(':clave')
   @UseGuards(RolesGuard)
-  @Roles('admin')
+  @Roles('administrador')
   update(@Param('clave') clave: string, @Body() body: any, @Req() req: any) {
     return this.configuracion.update(clave, body?.valor, req);
   }
 
   @Get('ip-intentos')
   @UseGuards(RolesGuard)
-  @Roles('admin')
+  @Roles('administrador')
   getIpIntentos() {
     return this.configuracion.getIpIntentos();
   }
 
   @Delete('ip-intentos/:ip')
   @UseGuards(RolesGuard)
-  @Roles('admin')
+  @Roles('administrador')
   desbloquearIp(@Param('ip') ip: string, @Req() req: any) {
     return this.configuracion.desbloquearIp(ip, req);
   }

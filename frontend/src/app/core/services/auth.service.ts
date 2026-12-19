@@ -71,10 +71,10 @@ export class AuthService {
   readonly permissions = this._permissions.asReadonly();
   readonly councils = this._councils.asReadonly();
 
-  readonly isAdmin = computed(() => this._user()?.rol === 'admin');
+  readonly isAdmin = computed(() => this._user()?.rol === 'administrador');
   readonly isCoordinador = computed(() => this._user()?.rol === 'coordinador');
   readonly isAdminOrCoordinador = computed(
-    () => this._user()?.rol === 'admin' || this._user()?.rol === 'coordinador'
+    () => this._user()?.rol === 'administrador' || this._user()?.rol === 'coordinador'
   );
   readonly isVocero = computed(() => this._user()?.rol === 'vocero');
 
@@ -229,6 +229,21 @@ export class AuthService {
     );
   }
 
+  refreshProfile(): Observable<ApiResponse<AuthUser>> {
+    return this.http.get<ApiResponse<AuthUser>>(`${this.api}/auth/me`).pipe(
+      tap((res) => {
+        if (res.success && res.data) {
+          const updated = {
+            ...this._user(),
+            ...res.data,
+          };
+          this._user.set(updated);
+          sessionStorage.setItem(USER_KEY, JSON.stringify(updated));
+        }
+      }),
+    );
+  }
+
   changePassword(
     currentPassword: string,
     newPassword: string
@@ -244,16 +259,26 @@ export class AuthService {
 
   updateProfile(
     nombre: string,
-    email: string
+    email: string,
+    nombres?: string,
+    apellidos?: string,
+    tipoDocumento?: 'V' | 'E' | 'P',
+    cedula?: string,
+    password?: string,
   ): Observable<ApiResponse<AuthUser>> {
+    const body: Record<string, any> = {
+      nombre,
+      nombres,
+      apellidos,
+      tipoDocumento,
+      cedula,
+      email,
+    };
+    if (password && password.trim().length > 0) {
+      body['password'] = password;
+    }
     return this.http
-      .patch<ApiResponse<AuthUser>>(
-        `${this.api}/auth/me`,
-        {
-          nombre,
-          email,
-        }
-      )
+      .patch<ApiResponse<AuthUser>>(`${this.api}/auth/me`, body)
       .pipe(
         tap((res) => {
           if (res.success && res.data) {

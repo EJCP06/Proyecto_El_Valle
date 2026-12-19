@@ -46,7 +46,10 @@ export class UsuariosService {
 
   private async usuarioO404(id: number) {
     const res = await this.db.query(
-      'SELECT id, nombre, email, rol, activo, created_at FROM usuarios WHERE id = $1',
+      `SELECT id, nombre, nombres, apellidos,
+              tipo_documento as "tipoDocumento", cedula,
+              email, rol, activo, created_at
+         FROM usuarios WHERE id = $1`,
       [id],
     );
     if (res.rows.length === 0) {
@@ -57,12 +60,14 @@ export class UsuariosService {
 
   async findAll(page = 1, limit = 50, excludeId: number | null = null, caller?: any) {
     const offset = (page - 1) * limit;
-    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'admin';
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'administrador';
 
     if (esAdminCaller) {
       const [dataRes, totalRes] = await Promise.all([
         this.db.query(
-          `SELECT id, nombre, email, rol, activo, created_at, telegram_chat_id
+          `SELECT id, nombre, nombres, apellidos,
+                  tipo_documento as "tipoDocumento", cedula,
+                  email, rol, activo, created_at, telegram_chat_id
              FROM usuarios
             WHERE ($1::int IS NULL OR id != $1)
             ORDER BY id DESC LIMIT $2 OFFSET $3`,
@@ -83,12 +88,14 @@ export class UsuariosService {
     // Coordinador: solo ve usuarios no-admin que pertenezcan a alguno de sus consejos activos
     const [dataRes, totalRes] = await Promise.all([
       this.db.query(
-        `SELECT DISTINCT u.id, u.nombre, u.email, u.rol, u.activo, u.created_at, u.telegram_chat_id
+        `SELECT DISTINCT u.id, u.nombre, u.nombres, u.apellidos,
+                u.tipo_documento as "tipoDocumento", u.cedula,
+                u.email, u.rol, u.activo, u.created_at, u.telegram_chat_id
            FROM usuarios u
            INNER JOIN usuarios_consejos uc ON uc.usuario_id = u.id AND uc.activo = TRUE
            INNER JOIN usuarios_consejos mine ON mine.consejo_id = uc.consejo_id AND mine.usuario_id = $1 AND mine.activo = TRUE
            INNER JOIN consejos_comunales c ON c.id = uc.consejo_id AND c.activo = TRUE
-          WHERE u.rol <> 'admin'
+          WHERE u.rol <> 'administrador'
             AND ($2::int IS NULL OR u.id != $2)
           ORDER BY u.id DESC LIMIT $3 OFFSET $4`,
         [caller.id, excludeId, limit, offset],
@@ -99,7 +106,7 @@ export class UsuariosService {
            INNER JOIN usuarios_consejos uc ON uc.usuario_id = u.id AND uc.activo = TRUE
            INNER JOIN usuarios_consejos mine ON mine.consejo_id = uc.consejo_id AND mine.usuario_id = $1 AND mine.activo = TRUE
            INNER JOIN consejos_comunales c ON c.id = uc.consejo_id AND c.activo = TRUE
-          WHERE u.rol <> 'admin'
+          WHERE u.rol <> 'administrador'
             AND ($2::int IS NULL OR u.id != $2)`,
         [caller.id, excludeId],
       ),
@@ -136,7 +143,7 @@ export class UsuariosService {
 
   private async sincronizarConsejosUsuario(usuarioId: number, consejoIds: any[], caller?: any): Promise<void> {
     const ids = [...new Set(consejoIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
-    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'admin';
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'administrador';
 
     if (!esAdminCaller && ids.length > 0) {
       const misConsejosRes = await this.db.query(
@@ -306,9 +313,35 @@ export class UsuariosService {
   }
 
   async register(dto: CreateUserDto, req: any) {
-    const { nombre, email, password, rol, activo, preguntasSeguridad, consejoIds } = dto;
+    const {
+      nombre,
+      nombres,
+      apellidos,
+      tipoDocumento,
+      cedula,
+      email,
+      password,
+      rol,
+      activo,
+      preguntasSeguridad,
+      consejoIds,
+    } = dto;
     const caller = req?.user;
-    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'admin';
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'administrador';
+
+    const nombresLimpio = (nombres ?? '').trim();
+    const apellidosLimpio = (apellidos ?? '').trim();
+    const nombreCompleto =
+      [nombresLimpio, apellidosLimpio].filter(Boolean).join(' ').trim() || (nombre ?? '').trim();
+    if (!nombreCompleto) {
+      throw badRequest('Nombres y apellidos son requeridos');
+    }
+
+    const cedulaLimpia = (cedula ?? '').trim() || null;
+    const tipoDocLimpio = cedulaLimpia ? (tipoDocumento || 'V').toUpperCase() : (tipoDocumento || null);
+    if (tipoDocLimpio && !['V', 'E', 'P'].includes(tipoDocLimpio)) {
+      throw badRequest('El tipo de documento debe ser V, E o P');
+    }
 
     const errores = validarPassword(password);
     if (errores.length > 0) {
@@ -323,7 +356,7 @@ export class UsuariosService {
     }
 
     const rolFinal = rol || 'vocero';
-    if (!esAdminCaller && rolFinal === 'admin') {
+    if (!esAdminCaller && rolFinal === 'administrador') {
       throw new HttpException(
         { success: false, message: 'No tienes permiso para crear usuarios administradores' },
         HttpStatus.FORBIDDEN,
@@ -331,15 +364,33 @@ export class UsuariosService {
     }
 
     const hash = await bcrypt.hash(password, 10);
-    const res = await this.db.query(
-      `INSERT INTO usuarios (nombre, email, password, rol, activo)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, nombre, email, rol, activo, created_at`,
-      [nombre, email, hash, rolFinal, activo !== undefined ? activo : true],
-    );
+    let res;
+    try {
+      res = await this.db.query(
+        `INSERT INTO usuarios (nombre, nombres, apellidos, tipo_documento, cedula, email, password, rol, activo)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, rol, activo, created_at`,
+        [
+          nombreCompleto,
+          nombresLimpio || nombreCompleto,
+          apellidosLimpio,
+          tipoDocLimpio,
+          cedulaLimpia,
+          email,
+          hash,
+          rolFinal,
+          activo !== undefined ? activo : true,
+        ],
+      );
+    } catch (err: any) {
+      if (err?.code === '23505') {
+        throw badRequest('Ya existe un usuario registrado con ese correo o documento de identidad');
+      }
+      throw err;
+    }
     const nuevo = res.rows[0];
 
-    if (rolFinal !== 'admin' && Array.isArray(consejoIds) && consejoIds.length > 0) {
+    if (rolFinal !== 'administrador' && Array.isArray(consejoIds) && consejoIds.length > 0) {
       await this.sincronizarConsejosUsuario(nuevo.id, consejoIds, caller);
     }
 
@@ -351,7 +402,17 @@ export class UsuariosService {
       accion: 'REGISTRAR',
       entidad: 'USUARIO',
       entidadId: nuevo.id,
-      detalle: { nombre, email, rol: rolFinal, activo, consejoIds },
+      detalle: {
+        nombre: nombreCompleto,
+        nombres: nombresLimpio,
+        apellidos: apellidosLimpio,
+        tipoDocumento: tipoDocLimpio,
+        cedula: cedulaLimpia,
+        email,
+        rol: rolFinal,
+        activo,
+        consejoIds,
+      },
       req,
     });
 
@@ -360,18 +421,46 @@ export class UsuariosService {
 
   async updateUser(rawId: any, dto: UpdateUserDto, req: any) {
     const id = this.parseId(rawId);
-    const { nombre, email, rol, activo, password, preguntasSeguridad, consejoIds } = dto;
+    const {
+      nombre,
+      nombres,
+      apellidos,
+      tipoDocumento,
+      cedula,
+      email,
+      rol,
+      activo,
+      password,
+      preguntasSeguridad,
+      consejoIds,
+    } = dto;
     const caller = req?.user;
-    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'admin';
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'administrador';
 
+    const actual = await this.usuarioO404(id);
     if (!esAdminCaller) {
-      const actual = await this.usuarioO404(id);
-      if (actual.rol === 'admin' || rol === 'admin') {
+      if (actual.rol === 'administrador' || rol === 'administrador') {
         throw new HttpException(
           { success: false, message: 'No tienes permiso para modificar o asignar el rol de administrador' },
           HttpStatus.FORBIDDEN,
         );
       }
+    }
+
+    const nombresFinal = nombres !== undefined ? nombres.trim() : actual.nombres;
+    const apellidosFinal = apellidos !== undefined ? apellidos.trim() : actual.apellidos;
+    const nombreFinal =
+      nombres !== undefined || apellidos !== undefined
+        ? [nombresFinal, apellidosFinal].filter(Boolean).join(' ').trim() || actual.nombre
+        : nombre ?? actual.nombre;
+
+    const cedulaFinal = cedula !== undefined ? (cedula.trim() || null) : actual.cedula;
+    const tipoDocFinal =
+      tipoDocumento !== undefined
+        ? (tipoDocumento ? tipoDocumento.toUpperCase() : null)
+        : actual.tipoDocumento;
+    if (tipoDocFinal && !['V', 'E', 'P'].includes(tipoDocFinal)) {
+      throw badRequest('El tipo de documento debe ser V, E o P');
     }
 
     if (password) {
@@ -388,17 +477,39 @@ export class UsuariosService {
       ]);
     }
 
-    const res = await this.db.query(
-      `UPDATE usuarios
-          SET nombre = COALESCE($1, nombre),
-              email  = COALESCE($2, email),
-              rol    = COALESCE($3, rol),
-              activo = COALESCE($4, activo),
-              updated_at = CURRENT_TIMESTAMP
-        WHERE id = $5
-        RETURNING id, nombre, email, rol, activo, created_at`,
-      [nombre ?? null, email ?? null, rol ?? null, activo !== undefined ? activo : null, id],
-    );
+    let res;
+    try {
+      res = await this.db.query(
+        `UPDATE usuarios
+            SET nombre         = COALESCE($1, nombre),
+                nombres        = $2,
+                apellidos      = $3,
+                tipo_documento = $4,
+                cedula         = $5,
+                email          = COALESCE($6, email),
+                rol            = COALESCE($7, rol),
+                activo         = COALESCE($8, activo),
+                updated_at     = CURRENT_TIMESTAMP
+          WHERE id = $9
+          RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, rol, activo, created_at`,
+        [
+          nombreFinal,
+          nombresFinal,
+          apellidosFinal,
+          cedulaFinal ? (tipoDocFinal || 'V') : tipoDocFinal,
+          cedulaFinal,
+          email ?? null,
+          rol ?? null,
+          activo !== undefined ? activo : null,
+          id,
+        ],
+      );
+    } catch (err: any) {
+      if (err?.code === '23505') {
+        throw badRequest('Ya existe un usuario registrado con ese correo o documento de identidad');
+      }
+      throw err;
+    }
     if (res.rows.length === 0) {
       throw new HttpException(
         { success: false, message: 'Usuario no encontrado o no actualizado' },
@@ -407,7 +518,7 @@ export class UsuariosService {
     }
     const updated = res.rows[0];
 
-    if (Array.isArray(consejoIds) && updated.rol !== 'admin') {
+    if (Array.isArray(consejoIds) && updated.rol !== 'administrador') {
       await this.sincronizarConsejosUsuario(id, consejoIds, caller);
     }
 
@@ -432,21 +543,36 @@ export class UsuariosService {
     return { success: true, data: updated };
   }
 
-  async deactivateUser(rawId: any, req: any) {
+  async deleteUser(rawId: any, req: any) {
     const id = this.parseId(rawId);
     if (req?.user?.id === id) {
-      throw badRequest('No puedes desactivar tu propia cuenta');
+      throw badRequest('No puedes eliminar tu propia cuenta');
     }
-    await this.usuarioO404(id);
-    await this.db.query('UPDATE usuarios SET activo = false, updated_at = CURRENT_TIMESTAMP WHERE id = $1', [id]);
+    const actual = await this.usuarioO404(id);
+    const caller = req?.user;
+    const esAdminCaller = !caller || String(caller.rol || '').toLowerCase() === 'administrador';
+    if (!esAdminCaller && String(actual.rol || '').toLowerCase() === 'administrador') {
+      throw new HttpException(
+        { success: false, message: 'No tienes permiso para eliminar a un administrador' },
+        HttpStatus.FORBIDDEN,
+      );
+    }
+
     await this.permisos.invalidar(id);
     await this.revocarSesionesUsuario(id);
+    await this.db.query('DELETE FROM usuarios WHERE id = $1', [id]);
+
     await this.audit.registrar({
-      accion: 'DESACTIVAR',
+      accion: 'ELIMINAR',
       entidad: 'USUARIO',
       entidadId: id,
+      detalle: { nombre: actual.nombre, email: actual.email, rol: actual.rol },
       req,
     });
-    return { success: true, message: 'Usuario desactivado' };
+    return { success: true, message: 'Usuario eliminado correctamente' };
+  }
+
+  async deactivateUser(rawId: any, req: any) {
+    return this.deleteUser(rawId, req);
   }
 }

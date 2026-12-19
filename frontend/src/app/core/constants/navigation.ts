@@ -49,11 +49,11 @@ export const NAV_ITEMS: NavItem[] = [
     icon: UserCog,
     children: [
       { label: 'Perfil', icon: User, route: '/app/perfil' },
-      { label: 'Usuarios', icon: Users, route: '/app/usuarios', roles: ['admin', 'coordinador'] },
-      { label: 'Permisología', icon: KeyRound, route: '/app/permisologia', roles: ['admin'] },
-      { label: 'Auditoría', icon: ShieldCheck, route: '/app/auditoria', roles: ['admin'] },
-      { label: 'Seguridad de Red', icon: Network, route: '/app/seguridad-red', roles: ['admin'] },
-      { label: 'Backup y Restauración', icon: Database, route: '/app/backup', roles: ['admin'] },
+      { label: 'Usuarios', icon: Users, route: '/app/usuarios', roles: ['administrador', 'coordinador'] },
+      { label: 'Permisología', icon: KeyRound, route: '/app/permisologia', roles: ['administrador'] },
+      { label: 'Auditoría', icon: ShieldCheck, route: '/app/auditoria', roles: ['administrador'] },
+      { label: 'Seguridad de Red', icon: Network, route: '/app/seguridad-red', roles: ['administrador'] },
+      { label: 'Backup y Restauración', icon: Database, route: '/app/backup', roles: ['administrador'] },
     ],
   },
 ];

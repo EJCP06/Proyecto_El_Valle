@@ -6,7 +6,7 @@ import { PermisologiaService } from './permisologia.service';
 
 @Controller('permisologia')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('admin')
+@Roles('administrador')
 export class PermisologiaController {
   constructor(private readonly permisologia: PermisologiaService) {}
 

@@ -10,7 +10,7 @@ export interface Alcance {
 export const SENTINEL_SIN_ACCESO = [-1];
 
 export function esAdmin(rol?: string | null): boolean {
-  return String(rol || '').toLowerCase() === 'admin';
+  return String(rol || '').toLowerCase() === 'administrador';
 }
 
 /**

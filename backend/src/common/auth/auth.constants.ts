@@ -11,7 +11,7 @@ export const INACTIVIDAD_MS = 5 * 60 * 1000;
 export interface AuthenticatedUser {
   id: number;
   email: string;
-  rol: 'admin' | 'coordinador' | 'vocero' | string;
+  rol: 'administrador' | 'coordinador' | 'vocero' | string;
   jti: string;
 }
 

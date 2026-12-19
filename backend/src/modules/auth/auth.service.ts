@@ -172,6 +172,10 @@ export class AuthService {
         user: {
           id: usuario.id,
           nombre: usuario.nombre,
+          nombres: usuario.nombres,
+          apellidos: usuario.apellidos,
+          tipoDocumento: usuario.tipo_documento,
+          cedula: usuario.cedula,
           email: usuario.email,
           rol: usuario.rol,
           activo: usuario.activo,
@@ -197,7 +201,10 @@ export class AuthService {
 
   async profile(userId: number) {
     const res = await this.db.query(
-      'SELECT id, nombre, email, rol, activo, created_at FROM usuarios WHERE id = $1',
+      `SELECT id, nombre, nombres, apellidos,
+              tipo_documento as "tipoDocumento", cedula,
+              email, rol, activo, created_at
+         FROM usuarios WHERE id = $1`,
       [userId],
     );
     if (res.rows.length === 0) {
@@ -230,8 +237,8 @@ export class AuthService {
   }
 
   async updateProfile(userId: number, dto: UpdateProfileDto, req: any) {
-    const { nombre, email } = dto;
-    if (!nombre && !email) {
+    const { nombre, nombres, apellidos, tipoDocumento, cedula, email, password } = dto;
+    if (!nombre && !nombres && !apellidos && !email && cedula === undefined && tipoDocumento === undefined && !password) {
       throw new HttpException(
         { success: false, message: 'Nombre o correo requeridos' },
         HttpStatus.BAD_REQUEST,
@@ -239,7 +246,10 @@ export class AuthService {
     }
 
     const actualRes = await this.db.query(
-      'SELECT id, nombre, email, rol, activo, created_at FROM usuarios WHERE id = $1',
+      `SELECT id, nombre, nombres, apellidos,
+              tipo_documento as "tipoDocumento", cedula,
+              email, rol, activo, created_at
+         FROM usuarios WHERE id = $1`,
       [userId],
     );
     const usuario = actualRes.rows[0];
@@ -247,11 +257,21 @@ export class AuthService {
       throw new HttpException({ success: false, message: 'Usuario no encontrado' }, HttpStatus.NOT_FOUND);
     }
 
-    const nuevoNombre = String(nombre ?? usuario.nombre).trim();
+    const nuevosNombres = nombres !== undefined ? String(nombres).trim() : (usuario.nombres ?? '');
+    const nuevosApellidos = apellidos !== undefined ? String(apellidos).trim() : (usuario.apellidos ?? '');
+    const nuevoNombre =
+      nombres !== undefined || apellidos !== undefined
+        ? [nuevosNombres, nuevosApellidos].filter(Boolean).join(' ').trim()
+        : String(nombre ?? usuario.nombre).trim();
     const nuevoEmail = String(email ?? usuario.email).trim().toLowerCase();
+    const nuevaCedula = cedula !== undefined ? (String(cedula).trim() || null) : usuario.cedula;
+    const nuevoTipoDoc =
+      tipoDocumento !== undefined
+        ? (tipoDocumento ? String(tipoDocumento).toUpperCase() : null)
+        : usuario.tipoDocumento;
 
     if (nuevoNombre.length === 0) {
-      throw new HttpException({ success: false, message: 'El nombre no puede estar vacío' }, HttpStatus.BAD_REQUEST);
+      throw new HttpException({ success: false, message: 'Nombres y apellidos no pueden estar vacíos' }, HttpStatus.BAD_REQUEST);
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevoEmail)) {
       throw new HttpException({ success: false, message: 'El correo electrónico no es válido' }, HttpStatus.BAD_REQUEST);
@@ -267,18 +287,64 @@ export class AuthService {
       }
     }
 
-    const updatedRes = await this.db.query(
-      `UPDATE usuarios SET nombre = $1, email = $2, updated_at = CURRENT_TIMESTAMP
-        WHERE id = $3 RETURNING id, nombre, email, rol, activo, created_at`,
-      [nuevoNombre, nuevoEmail, usuario.id],
-    );
+    if (password && String(password).trim().length > 0) {
+      const erroresPass = validarPassword(password);
+      if (erroresPass.length > 0) {
+        throw new HttpException(
+          {
+            success: false,
+            message: `La contraseña no cumple los requisitos de seguridad: ${erroresPass.join(', ')}`,
+            errors: erroresPass,
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      const hash = await bcrypt.hash(password, 10);
+      await this.db.query(
+        'UPDATE usuarios SET password = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2',
+        [hash, usuario.id],
+      );
+    }
+
+    let updatedRes;
+    try {
+      updatedRes = await this.db.query(
+        `UPDATE usuarios
+            SET nombre = $1,
+                nombres = $2,
+                apellidos = $3,
+                tipo_documento = $4,
+                cedula = $5,
+                email = $6,
+                updated_at = CURRENT_TIMESTAMP
+          WHERE id = $7
+          RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, rol, activo, created_at`,
+        [
+          nuevoNombre,
+          nuevosNombres || nuevoNombre,
+          nuevosApellidos,
+          nuevaCedula ? (nuevoTipoDoc || 'V') : nuevoTipoDoc,
+          nuevaCedula,
+          nuevoEmail,
+          usuario.id,
+        ],
+      );
+    } catch (err: any) {
+      if (err?.code === '23505') {
+        throw new HttpException(
+          { success: false, message: 'Ya existe un usuario con ese correo o documento de identidad' },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      throw err;
+    }
 
     await this.audit.registrar({
       accion: 'MODIFICAR PERFIL',
       entidad: 'USUARIO',
       entidadId: usuario.id,
       usuarioId: usuario.id,
-      detalle: { nombre: nuevoNombre, email: nuevoEmail },
+      detalle: { nombre: nuevoNombre, nombres: nuevosNombres, apellidos: nuevosApellidos, tipoDocumento: nuevoTipoDoc, cedula: nuevaCedula, email: nuevoEmail },
       req,
     });
 

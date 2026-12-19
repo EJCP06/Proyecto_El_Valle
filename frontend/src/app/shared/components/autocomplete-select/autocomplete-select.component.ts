@@ -10,7 +10,7 @@ import {
   inject,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { LucideAngularModule, ChevronDown, X, CheckCircle2 } from 'lucide-angular';
+import { LucideAngularModule, ChevronDown, XCircle, CheckCircle2 } from 'lucide-angular';
 
 export interface SelectOption {
   value: any;
@@ -39,7 +39,7 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
   @ViewChild('input') private inputRef?: ElementRef<HTMLInputElement>;
 
   readonly ChevronDown = ChevronDown;
-  readonly X = X;
+  readonly XCircle = XCircle;
   readonly CheckCircle2 = CheckCircle2;
 
   @Input() items: any[] = [];
@@ -51,6 +51,7 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
   @Input() disabled = false;
   @Input() allowClear = true;
   @Input() clearValue: any = '';
+  @Input() maxHeightClass = 'max-h-64';
   @Input() optionLabel: (item: any) => string = (item) => item?.nombre ?? item?.etiqueta ?? '';
   @Input() optionValue: (item: any) => any = (item) =>
     item && 'id' in item ? item.id : item?.valor;

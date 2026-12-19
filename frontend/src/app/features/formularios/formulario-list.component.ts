@@ -147,7 +147,7 @@ export class FormularioListComponent implements OnInit {
   builderError      = signal('');
   builderTitulo      = '';
   builderDescripcion = '';
-  builderAlcance: 'familiar' | 'individual' = 'familiar';
+  builderAlcance: 'familiar' | 'individual' | '' = '';
   builderCampos      = signal<CampoFormulario[]>([]);
   builderActivo      = signal(true);
 
@@ -198,7 +198,7 @@ export class FormularioListComponent implements OnInit {
       this.builderEditingId.set(null);
       this.builderTitulo = '';
       this.builderDescripcion = '';
-      this.builderAlcance = 'familiar';
+      this.builderAlcance = '';
       this.builderCampos.set([]);
       this.builderActivo.set(true);
       this.showBuilderModal.set(true);
@@ -221,6 +221,7 @@ export class FormularioListComponent implements OnInit {
 
   saveBuilder() {
     if (!this.builderTitulo.trim()) { this.builderError.set('El título es requerido.'); return; }
+    if (!this.builderAlcance) { this.builderError.set('Debes seleccionar el alcance del formulario.'); return; }
     this.builderSaving.set(true);
     this.builderError.set('');
 

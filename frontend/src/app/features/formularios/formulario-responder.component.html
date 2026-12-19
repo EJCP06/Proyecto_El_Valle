@@ -34,7 +34,7 @@
                 @if (campo.tipo === 'textarea') {
                   <textarea [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" [required]="campo.requerido" rows="3"></textarea>
                 } @else if (campo.tipo === 'select') {
-                  <app-autocomplete-select [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" [options]="campoOpciones(campo)" placeholder="SELECCIONAR..."></app-autocomplete-select>
+                  <app-autocomplete-select [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" [options]="campoOpciones(campo)" placeholder="Seleccione..."></app-autocomplete-select>
                 } @else if (campo.tipo === 'radio') {
                   <div class="yesno-group">
                     @for (op of campo.opciones ?? []; track op) {

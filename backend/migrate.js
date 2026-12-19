@@ -35,7 +35,9 @@ const MIGRACIONES = [
   { nombre: 'permisologia_v2', archivo: 'migration_permisologia_v2.sql' },
   { nombre: 'permisologia_v3', archivo: 'migration_permisologia_v3.sql' },
   { nombre: 'permisos_coordinador_v1', archivo: 'migration_permisos_coordinador_v1.sql' },
-  { nombre: 'permisos_vocero_v2', archivo: 'migration_permisos_vocero_v2.sql' }
+  { nombre: 'permisos_vocero_v2', archivo: 'migration_permisos_vocero_v2.sql' },
+  { nombre: 'usuarios_identidad_v1', archivo: 'migration_usuarios_identidad_v1.sql' },
+  { nombre: 'rol_administrador_v1', archivo: 'migration_rol_administrador_v1.sql' }
 ];
 
 async function asegurarRegistro() {
@@ -61,9 +63,11 @@ async function ajustesPrevios() {
   // quedaron con el constraint viejo o directamente sin él.
   await pool.query('ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS usuarios_rol_check');
 
+  await pool.query("UPDATE usuarios SET rol = 'administrador' WHERE LOWER(rol) = 'admin'");
+
   await pool.query(`
     ALTER TABLE usuarios ADD CONSTRAINT usuarios_rol_check
-    CHECK (rol IN ('admin', 'coordinador', 'vocero'))
+    CHECK (rol IN ('administrador', 'coordinador', 'vocero'))
   `);
 
   for (const col of ['parentesco', 'estado_civil', 'nivel_educativo', 'ocupacion']) {

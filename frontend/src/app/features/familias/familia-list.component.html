@@ -111,7 +111,7 @@
                 </div>
                 <div class="space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Consejo Comunal <span class="text-red-500">*</span></label>
-                  <app-autocomplete-select [(ngModel)]="form.consejoId" name="consejoId" [options]="consejoOptions" placeholder="Seleccionar consejo..."></app-autocomplete-select>
+                  <app-autocomplete-select [(ngModel)]="form.consejoId" name="consejoId" [options]="consejoOptions" placeholder="Seleccione..."></app-autocomplete-select>
                 </div>
               </div>
 
@@ -454,7 +454,7 @@
                         <textarea [name]="campo.id" [(ngModel)]="responderRespuestas[campo.id]" [required]="campo.requerido" rows="3"
                           class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm"></textarea>
                       } @else if (campo.tipo === 'select') {
-                        <app-autocomplete-select [name]="campo.id" [(ngModel)]="responderRespuestas[campo.id]" [options]="campoSelectOptions(campo)" placeholder="Seleccionar..."></app-autocomplete-select>
+                        <app-autocomplete-select [name]="campo.id" [(ngModel)]="responderRespuestas[campo.id]" [options]="campoSelectOptions(campo)" placeholder="Seleccione..."></app-autocomplete-select>
                       } @else if (campo.tipo === 'radio' || campo.tipo === 'yes_no') {
                         <div class="yesno-group">
                           @for (op of campo.opciones ?? []; track op) {
@@ -555,19 +555,19 @@
                 </div>
                 <div class="md:col-span-1 space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Parentesco</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.parentesco" name="mParentesco" [options]="parentescoOptions" placeholder="— Seleccionar —"></app-autocomplete-select>
+                  <app-autocomplete-select [(ngModel)]="miembroForm.parentesco" name="mParentesco" [options]="parentescoOptions" placeholder="Seleccione..."></app-autocomplete-select>
                 </div>
                 <div class="md:col-span-1 space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Estado civil</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.estadoCivil" name="mEstadoCivil" [options]="estadoCivilOptions" placeholder="— Seleccionar —"></app-autocomplete-select>
+                  <app-autocomplete-select [(ngModel)]="miembroForm.estadoCivil" name="mEstadoCivil" [options]="estadoCivilOptions" placeholder="Seleccione..."></app-autocomplete-select>
                 </div>
                 <div class="md:col-span-1 space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Nivel educativo</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.nivelEducativo" name="mNivelEducativo" [options]="nivelEducativoOptions" placeholder="— Seleccionar —"></app-autocomplete-select>
+                  <app-autocomplete-select [(ngModel)]="miembroForm.nivelEducativo" name="mNivelEducativo" [options]="nivelEducativoOptions" placeholder="Seleccione..."></app-autocomplete-select>
                 </div>
                 <div class="md:col-span-2 space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Ocupación</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.ocupacion" name="mOcupacion" [options]="ocupacionOptions" placeholder="— Seleccionar —"></app-autocomplete-select>
+                  <app-autocomplete-select [(ngModel)]="miembroForm.ocupacion" name="mOcupacion" [options]="ocupacionOptions" placeholder="Seleccione..."></app-autocomplete-select>
                 </div>
                 <div class="md:col-span-2 space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Teléfono</label>

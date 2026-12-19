@@ -13,7 +13,8 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { RolesGuard } from '../../common/auth/roles.guard';
-import { Roles } from '../../common/auth/decorators';
+import { PermissionsGuard } from '../../common/auth/permissions.guard';
+import { RequirePermission, Roles } from '../../common/auth/decorators';
 import {
   CreateUserDto,
   SetConsejosDto,
@@ -24,12 +25,13 @@ import { UsuariosService } from './usuarios.service';
 
 /** Rutas de administración de usuarios bajo /api/auth (compatibles con el frontend). */
 @Controller('auth')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('admin', 'coordinador')
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
+@Roles('administrador', 'coordinador')
 export class UsuariosController {
-  constructor(private readonly usuarios: UsuariosService) {}
+  constructor(private readonly usuarios: UsuariosService) { }
 
   @Get('usuarios')
+  @RequirePermission('usuarios', 'ver')
   getAll(@Query() query: any, @Req() req: any) {
     const page = Math.max(1, parseInt(query.page, 10) || 1);
     const limit = Math.min(200, Math.max(1, parseInt(query.limit, 10) || 50));
@@ -67,17 +69,20 @@ export class UsuariosController {
   }
 
   @Post('usuarios')
+  @RequirePermission('usuarios', 'crear')
   register(@Body() dto: CreateUserDto, @Req() req: any) {
     return this.usuarios.register(dto, req);
   }
 
   @Patch('usuarios/:id')
+  @RequirePermission('usuarios', 'editar')
   updateUser(@Param('id') id: string, @Body() dto: UpdateUserDto, @Req() req: any) {
     return this.usuarios.updateUser(id, dto, req);
   }
 
   @Delete('usuarios/:id')
-  deactivateUser(@Param('id') id: string, @Req() req: any) {
-    return this.usuarios.deactivateUser(id, req);
+  @RequirePermission('usuarios', 'eliminar')
+  deleteUser(@Param('id') id: string, @Req() req: any) {
+    return this.usuarios.deleteUser(id, req);
   }
 }

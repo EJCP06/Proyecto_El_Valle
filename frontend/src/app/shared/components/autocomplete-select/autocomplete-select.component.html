@@ -2,7 +2,7 @@
       <input
         #input
         type="text"
-        class="form-input pr-16"
+        class="form-input h-[46px] pr-16"
         autocomplete="off"
         [disabled]="disabled"
         [attr.aria-label]="ariaLabel || placeholder"
@@ -16,13 +16,13 @@
       @if (hasSelection && allowClear && !disabled && !open) {
         <button
           type="button"
-          class="absolute right-9 top-1/2 -translate-y-1/2 p-1 text-rose-500 hover:text-rose-600 leading-none cursor-pointer"
+          class="absolute right-9 top-1/2 -translate-y-1/2 p-1 text-rose-500 hover:text-rose-600 leading-none cursor-pointer transition-colors"
           title="Limpiar selección"
           aria-label="Limpiar selección"
           (mousedown)="$event.preventDefault()"
           (click)="clear()"
         >
-          <lucide-icon [name]="X" class="w-4 h-4"></lucide-icon>
+          <lucide-icon [name]="XCircle" class="w-4 h-4"></lucide-icon>
         </button>
       }
 
@@ -44,7 +44,8 @@
 
       @if (open && !disabled) {
         <div
-          class="absolute z-[110] mt-2 w-full max-h-64 overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl p-1.5 border-t-4 border-t-blue-600"
+          class="absolute z-[110] mt-2 w-full overflow-y-auto rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl p-1.5"
+          [class]="maxHeightClass"
         >
           @if (!filtered.length) {
             <div class="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-400">
@@ -54,23 +55,26 @@
             @for (item of filtered; track trackItem($index, item); let i = $index) {
               <button
                 type="button"
-                class="w-full text-left px-4 py-2.5 text-[11px] font-bold rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-colors flex items-center justify-between gap-2"
-                [class.bg-blue-50]="i === highlight"
-                [class.dark:bg-blue-500/10]="i === highlight"
+                class="w-full text-left px-3.5 py-2.5 text-xs font-bold rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
+                [class]="isSelected(item)
+                  ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
+                  : (i === highlight
+                      ? 'bg-[#F1F5F9] dark:bg-[#16223C] text-[#1B365D] dark:text-white'
+                      : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]')"
                 (mouseenter)="highlight = i"
                 (mousedown)="$event.preventDefault()"
                 (click)="select(item)"
               >
-                <span class="truncate" [class.text-blue-600]="i === highlight" [class.dark:text-blue-400]="i === highlight">
+                <span class="truncate">
                   {{ etiqueta(item) }}
                 </span>
                 @if (isSelected(item)) {
-                  <lucide-icon [name]="CheckCircle2" class="w-3.5 h-3.5 shrink-0 text-blue-600 dark:text-blue-400"></lucide-icon>
+                  <lucide-icon [name]="CheckCircle2" class="w-4 h-4 shrink-0 text-[#1B365D] dark:text-[#34D399]"></lucide-icon>
                 }
               </button>
             }
             @if (totalCoincidencias > filtered.length) {
-              <div class="px-4 py-2.5 text-[10px] font-bold text-slate-400 border-t border-slate-100 dark:border-slate-800">
+              <div class="px-4 py-2.5 text-[10px] font-bold text-slate-400 border-t border-slate-100 dark:border-[#253657]">
                 Mostrando {{ filtered.length }} de {{ totalCoincidencias }}. Escribe para filtrar.
               </div>
             }

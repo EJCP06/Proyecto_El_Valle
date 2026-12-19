@@ -1,236 +1,462 @@
-<div class="flex flex-col flex-1 min-h-0 space-y-4 animate-in fade-in duration-300">
-      <!-- Page Header -->
-      <header>
-        <h2 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Mi Perfil</h2>
-        <p class="text-xs text-slate-500 dark:text-slate-400 font-normal">Administra los datos de tu cuenta, tu contraseña y tus preguntas de seguridad.</p>
-      </header>
+<div class="animate-page-in flex flex-col flex-1 min-h-0 gap-4">
+  <!-- Cabecera + Banner de resumen del usuario unificados en un solo card -->
+  <section class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-2xl shadow-xs p-5 sm:p-6 space-y-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h2 class="text-2xl font-black text-[#1B365D] dark:text-white tracking-tight">Mi Perfil</h2>
+        <p class="text-xs sm:text-sm text-[#475569] dark:text-slate-400 mt-0.5">
+          Administra los datos de tu cuenta y preguntas de seguridad.
+        </p>
+      </div>
+    </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <!-- Datos de la cuenta -->
-        <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-4">
-          <div class="flex items-center gap-3 mb-3">
-            <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
-              <lucide-icon [name]="UserCog" class="w-4 h-4 text-white"></lucide-icon>
-            </div>
-            <div>
-              <h3 class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">Datos de la cuenta</h3>
-              <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Información registrada de tu usuario.</p>
-            </div>
+    <div class="pt-4 border-t border-[#E2E8F0] dark:border-[#253657] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-4 min-w-0">
+        <div class="w-13 h-13 rounded-full bg-[#1B365D] dark:bg-[#0D9488] text-white flex items-center justify-center text-base font-black tracking-wide shrink-0 shadow-sm">
+          {{ userInitials }}
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-black text-[#0F172A] dark:text-white truncate">
+            {{ user()?.nombre || 'Usuario' }}
+          </h3>
+          <p class="text-xs sm:text-sm text-[#475569] dark:text-slate-400 truncate">
+            {{ user()?.email || '' }}
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-blue-300 border border-[#BFDBFE] dark:border-[#3B5278]">
+          <lucide-icon [name]="Lock" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+          Rol del Sistema: {{ rolLabel }}
+        </span>
+
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#CCFBF1]/70 dark:bg-[#0D9488]/20 text-[#0F766E] dark:text-[#34D399] border border-[#99F6E4] dark:border-[#0D9488]/40">
+          {{ auth.isAdmin() ? 'Consejo asignado: Todos (Global)' : 'Consejo Comunal: ' + consejoAsignadoLabel }}
+        </span>
+
+        <span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#ECFDF5] dark:bg-emerald-500/15 text-[#047857] dark:text-emerald-300 border border-[#A7F3D0] dark:border-emerald-500/30">
+          <span class="w-2 h-2 rounded-full bg-[#10B981]"></span>
+          Cuenta Activa
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Datos de la cuenta + Cambiar contraseña (ancho completo, uno debajo del otro) -->
+  <div class="grid grid-cols-1 gap-4">
+    <!-- Datos de la cuenta -->
+    <section class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-2xl shadow-xs p-5 sm:p-6 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-9 h-9 bg-[#1B365D] dark:bg-[#0D9488] rounded-xl flex items-center justify-center shrink-0 shadow-xs">
+            <lucide-icon [name]="UserCog" class="w-4 h-4 text-white"></lucide-icon>
           </div>
-            <div class="space-y-3">
-              <div class="space-y-2">
-                <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Nombre completo</label>
-                <div class="relative">
-                  <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <lucide-icon [name]="User" [size]="16" class="text-slate-400"></lucide-icon>
-                  </div>
-                  <input [(ngModel)]="cuentaForm.nombre" name="cuentaNombre" type="text" autocomplete="name" placeholder="Tu nombre..."
-                    class="w-full pl-12 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
-                </div>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Correo electrónico</label>
-                <div class="relative">
-                  <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <lucide-icon [name]="Mail" [size]="16" class="text-slate-400"></lucide-icon>
-                  </div>
-                  <input [(ngModel)]="cuentaForm.email" name="cuentaEmail" type="email" autocomplete="email" placeholder="tu@correo.com"
-                    class="w-full pl-12 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
-                </div>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Rol del sistema</label>
-                <div class="relative">
-                  <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <lucide-icon [name]="Shield" [size]="16" class="text-slate-400"></lucide-icon>
-                  </div>
-                  <div class="w-full pl-12 pr-4 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white font-normal capitalize flex items-center">
-                    <span class="truncate">{{ user()?.rol === 'admin' ? 'Administrador' : (user()?.rol === 'coordinador' ? 'Coordinador' : 'Vocero') }}</span>
-                  </div>
-                </div>
-              </div>
-              @if (!auth.isAdmin()) {
-                <div class="space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Consejos comunales asignados</label>
-                  <div class="w-full px-4 py-3 bg-slate-50 dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl">
-                    @if (auth.councils().length > 0) {
-                      <div class="flex flex-wrap gap-2">
-                        @for (c of auth.councils(); track c.id) {
-                          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#1B365D]/10 text-[#1B365D] dark:bg-[#0D9488]/20 dark:text-[#34D399]">
-                            {{ c.nombre }}
-                          </span>
-                        }
-                      </div>
-                    } @else {
-                      <span class="text-xs text-[#475569] dark:text-slate-400">Sin consejos comunales asignados.</span>
-                    }
-                  </div>
-                </div>
-              }
-              <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/60">
-                <button type="button" (click)="resetCuenta()" class="px-5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
-                <button type="button" (click)="guardarCuenta()" [disabled]="cuentaSaving()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/10 hover:shadow-blue-600/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
-                  @if (!cuentaSaving()) {
-                    <lucide-icon [name]="Save" class="w-4 h-4"></lucide-icon>
-                    <span>Guardar cambios</span>
-                  } @else {
-                    <div class="flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-[800ms]">
-                      <div class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      <span class="animate-pulse">Guardando...</span>
-                    </div>
-                  }
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Cambiar contraseña -->
-          <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-4">
-            <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
-                  <lucide-icon [name]="KeyRound" class="w-4 h-4 text-white"></lucide-icon>
-                </div>
-                <div class="min-w-0">
-                  <h3 class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">Cambiar contraseña</h3>
-                  <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Mínimo 8 caracteres, mayúscula, minúscula, número y símbolo.</p>
-                </div>
-              </div>
-            </div>
-
-            <form id="formCambiarPassword" (ngSubmit)="cambiarContrasena()" class="space-y-3">
-              <div class="space-y-2">
-                <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Contraseña actual <span class="text-red-500">*</span></label>
-                <div class="relative">
-                  <input [(ngModel)]="passForm.currentPassword" name="currentPassword" [type]="showCurrentPassword() ? 'text' : 'password'" autocomplete="current-password" placeholder="••••••••"
-                    class="w-full pl-5 pr-12 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
-                  <button type="button" (click)="showCurrentPassword.update(v => !v)" aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
-                    <lucide-icon [name]="showCurrentPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
-                  </button>
-                </div>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Nueva contraseña <span class="text-red-500">*</span></label>
-                <div class="relative">
-                  <input [(ngModel)]="passForm.newPassword" name="newPassword" [type]="showNewPassword() ? 'text' : 'password'" autocomplete="new-password" placeholder="••••••••"
-                    class="w-full pl-5 pr-12 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
-                  <button type="button" (click)="showNewPassword.update(v => !v)" aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
-                    <lucide-icon [name]="showNewPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
-                  </button>
-                </div>
-              </div>
-              <div class="space-y-2">
-                <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Confirmar nueva contraseña <span class="text-red-500">*</span></label>
-                <div class="relative">
-                  <input [(ngModel)]="passForm.confirmPassword" name="confirmPassword" [type]="showConfirmPassword() ? 'text' : 'password'" autocomplete="new-password" placeholder="••••••••"
-                    class="w-full pl-5 pr-12 py-2.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
-                  <button type="button" (click)="showConfirmPassword.update(v => !v)" aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer">
-                    <lucide-icon [name]="showConfirmPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
-                  </button>
-                </div>
-              </div>
-              <div class="flex items-center justify-end gap-3 mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/60">
-                <button type="button" (click)="resetContrasena()" class="px-5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
-                <button type="submit" [disabled]="passSaving()" class="inline-flex items-center gap-2 px-6 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/10 hover:shadow-blue-600/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
-                  @if (!passSaving()) {
-                    <lucide-icon [name]="Save" class="w-4 h-4"></lucide-icon>
-                    <span>Actualizar contraseña</span>
-                  } @else {
-                    <div class="flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-[800ms]">
-                      <div class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                      <span class="animate-pulse">Guardando...</span>
-                    </div>
-                  }
-                </button>
-              </div>
-            </form>
+          <div class="min-w-0">
+            <h3 class="text-xs sm:text-sm font-black text-[#0F172A] dark:text-white uppercase tracking-wider">
+              Datos de la cuenta
+            </h3>
+            <p class="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5">
+              Información básica registrada de tu usuario
+            </p>
           </div>
         </div>
 
-        <!-- Preguntas de seguridad (ancho completo) -->
-        <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-4 flex flex-col card-grow">
-          <div class="flex items-center justify-between gap-3 mb-3 flex-wrap shrink-0">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shrink-0">
-                <lucide-icon [name]="ShieldQuestion" class="w-4 h-4 text-white"></lucide-icon>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+              Nombres
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <lucide-icon [name]="User" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
               </div>
-              <div class="min-w-0">
-                <h3 class="text-sm font-black text-slate-800 dark:text-white uppercase tracking-wider">Preguntas de seguridad</h3>
-                <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Úsalas para recuperar tu contraseña. Puedes modificarlas o eliminarlas cuando quieras.</p>
-              </div>
+              <input
+                [value]="cuentaForm.nombres || '—'"
+                type="text"
+                readonly
+                class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+              />
             </div>
-            @if (!qLoading() && preguntas.length < 3) {
-              <button type="button" (click)="addPregunta()" class="hidden md:inline-flex items-center gap-2 px-4 py-2 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl text-slate-500 dark:text-slate-400 hover:border-blue-500 hover:text-blue-600 dark:hover:border-blue-500 dark:hover:text-blue-400 transition-all cursor-pointer text-xs font-bold shrink-0">
-                <lucide-icon [name]="Plus" class="w-4 h-4"></lucide-icon>
-                Agregar pregunta
-              </button>
-            }
           </div>
 
-          @if (qLoading()) {
-            <div class="flex flex-1 flex-col items-center justify-center py-12">
-              <div class="w-8 h-8 border-[3px] border-blue-600/30 border-t-blue-600 rounded-full animate-spin"></div>
-              <span class="text-sm text-slate-500 dark:text-slate-400 mt-4 font-semibold animate-pulse">Cargando preguntas...</span>
-            </div>
-          } @else {
-            @if (qError()) {
-              <div class="mb-4 flex items-center gap-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 rounded-2xl p-4 text-sm font-normal">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77-1.333.192 3 1.732 3z" />
-                </svg>
-                <span>{{ qError() }}</span>
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+              Apellidos
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <lucide-icon [name]="User" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
               </div>
-            }
-
-            <div class="fill-area">
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 my-auto">
-              @for (row of preguntas; track $index; let i = $index) {
-                <div class="border border-slate-100 dark:border-slate-800 rounded-2xl p-4 space-y-3 relative">
-                  <button type="button" (click)="removePregunta(i)" title="Eliminar pregunta" class="absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 transition-all cursor-pointer">
-                    <lucide-icon [name]="X" class="w-4 h-4"></lucide-icon>
-                  </button>
-                  <div class="space-y-2">
-                    <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Pregunta {{ i + 1 }}</label>
-                    <app-autocomplete-select [(ngModel)]="row.preguntaId" [name]="'pq' + i" [options]="preguntaOptions(i)" placeholder="— Seleccionar —"></app-autocomplete-select>
-                  </div>
-                  <div class="space-y-2 mb-3">
-                    <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Respuesta</label>
-                    <input [(ngModel)]="row.respuesta" [name]="'pqr' + i" type="text" autocomplete="off" [placeholder]="row.id ? 'Nueva respuesta (opcional)' : 'Tu respuesta...'"
-                      class="w-full px-5 py-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm"/>
-                  </div>
-                </div>
-              } @empty {
-                <div class="flex flex-col items-center justify-center gap-3 py-6 text-center">
-                  <lucide-icon [name]="ShieldQuestion" class="text-4xl text-slate-300 dark:text-slate-600"></lucide-icon>
-                  <span class="text-sm text-slate-400 dark:text-slate-500 font-normal">No tienes preguntas de seguridad registradas.<br>Agrega al menos una para poder recuperar tu contraseña.</span>
-                </div>
-              }
+              <input
+                [value]="cuentaForm.apellidos || '—'"
+                type="text"
+                readonly
+                class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+              />
             </div>
+          </div>
 
-            @if (!qLoading() && preguntas.length < 3) {
-              <div class="flex md:hidden justify-center mt-5">
-                <button type="button" (click)="addPregunta()" class="inline-flex items-center gap-2 px-6 py-3 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-2xl text-slate-500 dark:text-slate-400 hover:border-blue-500 hover:text-blue-600 dark:hover:border-blue-500 dark:hover:text-blue-400 transition-all cursor-pointer text-sm font-bold">
-                  <lucide-icon [name]="Plus" class="w-4 h-4"></lucide-icon>
-                  Agregar pregunta
-                </button>
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+              Cédula / Documento
+            </label>
+            <div class="h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324] overflow-hidden">
+              <div class="px-3 h-full bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm border-r border-[#CBD5E1] dark:border-[#3B5278] flex items-center">
+                {{ user()?.tipoDocumento || '—' }}
               </div>
-            }
+              <div class="relative flex-1">
+                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                  <lucide-icon [name]="CreditCard" class="w-4 h-4 text-[#64748B] dark:text-slate-400"></lucide-icon>
+                </div>
+                <input
+                  [value]="cuentaForm.cedula || 'Sin registrar'"
+                  type="text"
+                  readonly
+                  class="w-full h-full pl-8 pr-3 bg-transparent border-0 text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                />
+              </div>
             </div>
+          </div>
 
-            <div class="flex items-center justify-end gap-3 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/60 shrink-0">
-              <button type="button" (click)="loadMisPreguntas()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
-              <button type="button" (click)="guardarPreguntas()" [disabled]="qSaving()" class="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/10 hover:shadow-blue-600/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
-                @if (!qSaving()) {
-                  <lucide-icon [name]="Save" class="w-4 h-4"></lucide-icon>
-                  <span>Guardar preguntas</span>
-                } @else {
-                  <div class="flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-[800ms]">
-                    <div class="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                    <span class="animate-pulse">Guardando...</span>
-                  </div>
-                }
-              </button>
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+              Correo electrónico
+            </label>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <lucide-icon [name]="Mail" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
+              </div>
+              <input
+                [value]="cuentaForm.email || '—'"
+                type="email"
+                readonly
+                class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end mt-5 pt-4 border-t border-[#E2E8F0] dark:border-[#253657]">
+        <button
+          type="button"
+          (click)="openEditModal()"
+          aria-label="Editar perfil"
+          title="Editar Perfil"
+          class="w-10 h-10 inline-flex items-center justify-center bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white rounded-xl shadow-sm transition-all cursor-pointer"
+        >
+          <lucide-icon [name]="Edit2" class="w-4 h-4"></lucide-icon>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Preguntas de seguridad (solo lectura + botón lápiz para editar en modal) -->
+  <section class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-2xl shadow-xs p-5 sm:p-6 flex flex-col card-grow">
+    <div class="flex items-center justify-between gap-3 mb-4 flex-wrap shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 bg-[#1B365D] dark:bg-[#0D9488] rounded-xl flex items-center justify-center shrink-0 shadow-xs">
+          <lucide-icon [name]="ShieldQuestion" class="w-4 h-4 text-white"></lucide-icon>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-xs sm:text-sm font-black text-[#0F172A] dark:text-white uppercase tracking-wider">
+            Preguntas de seguridad
+          </h3>
+          <p class="text-[11px] text-[#64748B] dark:text-slate-400 mt-0.5">
+            Úsalas para recuperar tu contraseña en caso de emergencia.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    @if (qLoading()) {
+      <div class="flex flex-1 flex-col items-center justify-center py-10">
+        <div class="w-7 h-7 border-[3px] border-[#1B365D]/30 dark:border-[#0D9488]/30 border-t-[#1B365D] dark:border-t-[#0D9488] rounded-full animate-spin"></div>
+        <span class="text-xs sm:text-sm text-[#475569] dark:text-slate-400 mt-3 font-semibold">Cargando preguntas...</span>
+      </div>
+    } @else {
+      @if (preguntas.length === 0) {
+        <div class="flex flex-1 flex-col items-center justify-center text-center py-6 gap-2.5">
+          <div class="w-11 h-11 rounded-2xl bg-[#F1F5F9] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] flex items-center justify-center">
+            <lucide-icon [name]="ShieldQuestion" class="w-6 h-6"></lucide-icon>
+          </div>
+          <h4 class="text-sm font-black text-[#0F172A] dark:text-white">
+            No tienes preguntas de seguridad registradas
+          </h4>
+          <p class="text-xs text-[#64748B] dark:text-slate-400 max-w-md">
+            Agrega al menos una pregunta para poder recuperar tu contraseña de forma segura.
+          </p>
+          <button
+            type="button"
+            (click)="openPreguntasModal()"
+            class="mt-2 inline-flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#0F172A] dark:text-slate-200 font-bold rounded-xl transition-all text-xs cursor-pointer"
+          >
+            <lucide-icon [name]="Plus" class="w-4 h-4"></lucide-icon>
+            Agregar pregunta de seguridad
+          </button>
+        </div>
+      } @else {
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          @for (row of preguntas; track $index; let i = $index) {
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                Pregunta {{ i + 1 }}
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <lucide-icon [name]="ShieldQuestion" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
+                </div>
+                <input
+                  [value]="preguntaLabel(row)"
+                  [title]="preguntaLabel(row)"
+                  type="text"
+                  readonly
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                />
+              </div>
             </div>
           }
         </div>
+
+        <div class="flex items-center justify-end mt-auto pt-4 border-t border-[#E2E8F0] dark:border-[#253657] shrink-0">
+          <button
+            type="button"
+            (click)="openPreguntasModal()"
+            aria-label="Editar preguntas de seguridad"
+            title="Editar Preguntas de Seguridad"
+            class="w-10 h-10 inline-flex items-center justify-center bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white rounded-xl shadow-sm transition-all cursor-pointer"
+          >
+            <lucide-icon [name]="Edit2" class="w-4 h-4"></lucide-icon>
+          </button>
+        </div>
+      }
+    }
+  </section>
+</div>
+
+<!-- Modal Editar Perfil (mismo diseño que Editar Usuario) -->
+@if (showEditModal()) {
+  <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" (click)="closeEditModal()">
+    <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full sm:max-w-5xl max-h-[95vh] sm:h-auto flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
+
+      <div class="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate">Editar Perfil</h3>
+          <p class="text-[10px] sm:text-xs text-blue-100 font-normal mt-0.5 truncate">Actualiza la información básica de tu cuenta.</p>
+        </div>
+        <button (click)="closeEditModal()" class="w-8 h-8 flex items-center justify-center rounded-xl text-blue-200 hover:text-white hover:bg-white/10 transition-all cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-5 py-4 sm:px-6 sm:py-5 overflow-y-auto lg:overflow-visible flex-1">
+        @if (modalError()) {
+          <div class="flex items-center gap-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 rounded-xl p-3.5 mb-4 text-xs sm:text-sm font-normal">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>{{ modalError() }}</span>
+          </div>
+        }
+
+        <form (ngSubmit)="guardarCuenta()" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <!-- Fila 1: Nombres, Apellidos, Cédula -->
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Nombres <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <lucide-icon [name]="User" class="w-4 h-4 text-slate-400"></lucide-icon>
+                </div>
+                <input [(ngModel)]="cuentaForm.nombres" name="modalNombres" required placeholder="Ej: Edward José"
+                  class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Apellidos <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <lucide-icon [name]="User" class="w-4 h-4 text-slate-400"></lucide-icon>
+                </div>
+                <input [(ngModel)]="cuentaForm.apellidos" name="modalApellidos" required placeholder="Ej: Pérez Gómez"
+                  class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Cédula / Documento <span class="text-red-500">*</span></label>
+              <div class="relative h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324] focus-within:ring-2 focus-within:ring-[#1B365D]/15 dark:focus-within:ring-[#0D9488]/25 focus-within:border-[#1B365D] dark:focus-within:border-[#0D9488] transition-all">
+                <div class="relative h-full">
+                  <button
+                    type="button"
+                    (click)="showTipoDocDropdown.update(v => !v); $event.stopPropagation()"
+                    aria-label="Tipo de documento"
+                    class="h-full px-3 rounded-l-[11px] bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm border-r border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#DBEAFE] dark:hover:bg-[#1E2D4A] transition-colors flex items-center gap-1 cursor-pointer"
+                  >
+                    <span>{{ cuentaForm.tipoDocumento || 'V' }}</span>
+                    <lucide-icon [name]="ChevronDown" class="w-3.5 h-3.5 transition-transform duration-200" [class.rotate-180]="showTipoDocDropdown()"></lucide-icon>
+                  </button>
+
+                  @if (showTipoDocDropdown()) {
+                    <div class="fixed inset-0 z-[115]" (click)="showTipoDocDropdown.set(false)"></div>
+                    <div
+                      class="absolute left-0 top-full z-[120] mt-2 w-44 rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl p-1.5"
+                      (click)="$event.stopPropagation()"
+                    >
+                      @for (opt of tipoDocOptions; track opt.value) {
+                        <button
+                          type="button"
+                          (click)="selectTipoDocumento(opt.value)"
+                          class="w-full text-left px-3 py-2 text-xs font-bold rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
+                          [class]="(cuentaForm.tipoDocumento || 'V') === opt.value
+                            ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
+                            : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+                        >
+                          <span>{{ opt.label }}</span>
+                          @if ((cuentaForm.tipoDocumento || 'V') === opt.value) {
+                            <lucide-icon [name]="CheckCircle2" class="w-3.5 h-3.5 shrink-0 text-[#1B365D] dark:text-[#34D399]"></lucide-icon>
+                          }
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+                <div class="relative flex-1">
+                  <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                    <lucide-icon [name]="CreditCard" class="w-4 h-4 text-slate-400"></lucide-icon>
+                  </div>
+                  <input
+                    [(ngModel)]="cuentaForm.cedula"
+                    name="modalCedula"
+                    maxlength="20"
+                    placeholder="Ej: 28456789"
+                    class="w-full h-full pl-8 pr-3 rounded-r-xl bg-transparent border-0 text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Fila 2: Correo electrónico (más largo) + Contraseña (opcional) -->
+            <div class="lg:col-span-2 space-y-1.5">
+              <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Correo electrónico <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <lucide-icon [name]="Mail" class="w-4 h-4 text-slate-400"></lucide-icon>
+                </div>
+                <input [(ngModel)]="cuentaForm.email" name="modalEmail" type="email" autocomplete="off" required placeholder="correo@elvalle.com"
+                  class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Contraseña</label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <lucide-icon [name]="KeyRound" class="w-4 h-4 text-slate-400"></lucide-icon>
+                </div>
+                <input [(ngModel)]="cuentaForm.password" name="modalPassword" [type]="showEditPassword() ? 'text' : 'password'" autocomplete="new-password" placeholder="••••••••"
+                  class="w-full h-[46px] pl-9 pr-10 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                <button type="button" (click)="showEditPassword.update(v => !v)" aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-[#1B365D] dark:hover:text-[#34D399] cursor-pointer">
+                  <lucide-icon [name]="showEditPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
+                </button>
+              </div>
+              <p class="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 leading-none ml-0.5 mt-1">
+                <lucide-icon [name]="Check" [size]="12" class="inline-flex items-center text-[#0D9488] dark:text-[#34D399] shrink-0"></lucide-icon>
+                <span>Debe incluir mayúsculas, minúsculas, números y un carácter especial.</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/60">
+            <button type="button" (click)="closeEditModal()" class="px-5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#0F172A] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" [disabled]="cuentaSaving()" class="px-6 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl shadow-sm transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
+              {{ cuentaSaving() ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
+  </div>
+}
+
+<!-- Modal Editar Preguntas de Seguridad -->
+@if (showPreguntasModal()) {
+  <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" (click)="closePreguntasModal()">
+    <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full sm:max-w-6xl max-h-[95vh] sm:h-auto flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
+
+      <div class="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate">Editar Preguntas de Seguridad</h3>
+          <p class="text-[10px] sm:text-xs text-blue-100 font-normal mt-0.5 truncate">Actualiza tus preguntas o define nuevas respuestas para la recuperación de contraseña.</p>
+        </div>
+        <button (click)="closePreguntasModal()" class="w-8 h-8 flex items-center justify-center rounded-xl text-blue-200 hover:text-white hover:bg-white/10 transition-all cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-5 py-4 sm:px-6 sm:py-5 overflow-y-auto lg:overflow-visible flex-1">
+        @if (qError()) {
+          <div class="flex items-center gap-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 rounded-xl p-3.5 mb-4 text-xs sm:text-sm font-normal">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>{{ qError() }}</span>
+          </div>
+        }
+
+        <form (ngSubmit)="guardarPreguntas()" class="space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            @for (row of preguntasEditForm; track $index; let i = $index) {
+              <div class="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#16223C]/50 border border-[#E2E8F0] dark:border-[#253657] space-y-3">
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                    Pregunta {{ i + 1 }} <span class="text-red-500">*</span>
+                  </label>
+                  <app-autocomplete-select
+                    [(ngModel)]="row.preguntaId"
+                    [name]="'mpq' + i"
+                    [options]="preguntaOptions(i)"
+                    placeholder="Seleccione..."
+                    maxHeightClass="max-h-40"
+                  ></app-autocomplete-select>
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                    Respuesta {{ i + 1 }} <span class="text-red-500">*</span>
+                  </label>
+                  <input
+                    [(ngModel)]="row.respuesta"
+                    [name]="'mpqr' + i"
+                    type="text"
+                    autocomplete="off"
+                    [placeholder]="row.id ? 'Nueva respuesta (opcional)...' : 'Tu respuesta...'"
+                    class="w-full h-[46px] px-4 bg-white dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"
+                  />
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/60">
+            <button type="button" (click)="closePreguntasModal()" class="px-5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#0F172A] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">
+              Cancelar
+            </button>
+            <button type="submit" [disabled]="qSaving()" class="px-6 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl shadow-sm transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
+              {{ qSaving() ? 'Guardando...' : 'Guardar' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}

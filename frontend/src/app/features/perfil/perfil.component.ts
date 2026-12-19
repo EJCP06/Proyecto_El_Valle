@@ -18,12 +18,19 @@ import {
   UserCog,
   Eye,
   EyeOff,
+  Lock,
+  Check,
+  Edit2,
+  CreditCard,
+  ChevronDown,
+  CheckCircle2,
 } from 'lucide-angular';
 
 interface PreguntaRow {
   id: number | null;
   preguntaId: number | null;
   preguntaIdOriginal: number | null;
+  preguntaTexto?: string;
   respuesta: string;
 }
 
@@ -46,6 +53,12 @@ export class PerfilComponent implements OnInit {
   readonly UserCog = UserCog;
   readonly Eye = Eye;
   readonly EyeOff = EyeOff;
+  readonly Lock = Lock;
+  readonly Check = Check;
+  readonly Edit2 = Edit2;
+  readonly CreditCard = CreditCard;
+  readonly ChevronDown = ChevronDown;
+  readonly CheckCircle2 = CheckCircle2;
 
   private authSvc = inject(AuthService);
   readonly auth = this.authSvc;
@@ -54,8 +67,45 @@ export class PerfilComponent implements OnInit {
 
   user = this.authSvc.currentUser;
 
-  cuentaForm = { nombre: '', email: '' };
+  get userInitials(): string {
+    const nombre = (this.user()?.nombre || '').trim();
+    if (!nombre) return 'US';
+    const parts = nombre.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+
+  get rolLabel(): string {
+    const rol = (this.user()?.rol || '').toLowerCase();
+    if (rol === 'administrador' || rol === 'admin') return 'Administrador';
+    if (rol === 'coordinador') return 'Coordinador';
+    return 'Vocero';
+  }
+
+  get consejoAsignadoLabel(): string {
+    if (this.auth.isAdmin()) return 'Todos (Global)';
+    const councils = this.auth.councils();
+    if (councils.length === 0) return 'Sin asignar';
+    return councils.map((c) => c.nombre).join(', ');
+  }
+
+  cuentaForm = { nombres: '', apellidos: '', tipoDocumento: 'V' as 'V' | 'E' | 'P', cedula: '', email: '', password: '' };
   cuentaSaving = signal(false);
+  showEditModal = signal(false);
+  modalError = signal('');
+  showTipoDocDropdown = signal(false);
+  showEditPassword = signal(false);
+
+  readonly tipoDocOptions: { value: 'V' | 'E' | 'P'; label: string }[] = [
+    { value: 'V', label: 'V · Venezolana' },
+    { value: 'E', label: 'E · Extranjero' },
+    { value: 'P', label: 'P · Pasaporte' },
+  ];
+
+  selectTipoDocumento(tipo: 'V' | 'E' | 'P') {
+    this.cuentaForm.tipoDocumento = tipo;
+    this.showTipoDocDropdown.set(false);
+  }
 
   passForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
   passSaving = signal(false);
@@ -65,15 +115,18 @@ export class PerfilComponent implements OnInit {
 
   preguntasCatalogo = signal<CatalogoItem[]>([]);
   preguntas: PreguntaRow[] = [];
+  preguntasEditForm: PreguntaRow[] = [];
+  showPreguntasModal = signal(false);
   qLoading = signal(true);
   qSaving = signal(false);
   qError = signal('');
 
   ngOnInit() {
-    const u = this.user();
-    if (u) {
-      this.cuentaForm = { nombre: u.nombre, email: u.email };
-    }
+    this.resetCuenta();
+    this.authSvc.refreshProfile().subscribe({
+      next: () => this.resetCuenta(),
+      error: () => {},
+    });
     this.catSvc.getActive('preguntas-seguridad').subscribe({
       next: (r) => this.preguntasCatalogo.set(r.data),
     });
@@ -83,35 +136,79 @@ export class PerfilComponent implements OnInit {
   resetCuenta() {
     const u = this.user();
     if (u) {
-      this.cuentaForm = { nombre: u.nombre, email: u.email };
+      const parts = (u.nombre || '').trim().split(/\s+/);
+      this.cuentaForm = {
+        nombres: u.nombres ?? parts[0] ?? '',
+        apellidos: u.apellidos ?? parts.slice(1).join(' '),
+        tipoDocumento: (u.tipoDocumento || 'V') as 'V' | 'E' | 'P',
+        cedula: u.cedula || '',
+        email: u.email,
+        password: '',
+      };
     }
   }
 
-  guardarCuenta() {
-    const nombre = this.cuentaForm.nombre.trim();
-    const email = this.cuentaForm.email.trim();
+  openEditModal() {
+    this.resetCuenta();
+    this.modalError.set('');
+    this.showTipoDocDropdown.set(false);
+    this.showEditPassword.set(false);
+    this.showEditModal.set(true);
+  }
 
-    if (!nombre) {
-      this.notify.errorToast('Nombre requerido', 'El nombre completo no puede estar vacío.');
+  closeEditModal() {
+    this.showEditModal.set(false);
+    this.showTipoDocDropdown.set(false);
+    this.showEditPassword.set(false);
+    this.modalError.set('');
+    this.cuentaSaving.set(false);
+  }
+
+  guardarCuenta() {
+    this.modalError.set('');
+    const nombres = this.cuentaForm.nombres.trim();
+    const apellidos = this.cuentaForm.apellidos.trim();
+    const email = this.cuentaForm.email.trim();
+    const cedula = this.cuentaForm.cedula.trim();
+    const tipoDocumento = this.cuentaForm.tipoDocumento || 'V';
+    const password = this.cuentaForm.password;
+
+    if (!nombres || !apellidos) {
+      this.modalError.set('Nombres y apellidos son obligatorios.');
+      return;
+    }
+    if (!cedula) {
+      this.modalError.set('La cédula o documento de identidad es obligatorio.');
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      this.notify.errorToast('Correo inválido', 'Ingresa un correo electrónico válido.');
+      this.modalError.set('Ingresa un correo electrónico válido.');
       return;
     }
+    if (password && password.trim().length > 0) {
+      const erroresPass = this.validarPassword(password);
+      if (erroresPass.length > 0) {
+        this.modalError.set(`La contraseña no cumple los requisitos: ${erroresPass.join(', ')}.`);
+        return;
+      }
+    }
 
+    const nombreCompleto = `${nombres} ${apellidos}`.trim();
     this.cuentaSaving.set(true);
-    this.authSvc.updateProfile(nombre, email).subscribe({
-      next: () => {
-        this.cuentaSaving.set(false);
-        this.cuentaForm = { nombre, email };
-        this.notify.success('Perfil actualizado', 'Tus datos de cuenta se guardaron correctamente.');
-      },
-      error: (e) => {
-        this.cuentaSaving.set(false);
-        this.notify.errorToast('Error', apiErrorMessage(e, 'No se pudo actualizar el perfil.'));
-      },
-    });
+    this.authSvc
+      .updateProfile(nombreCompleto, email, nombres, apellidos, tipoDocumento, cedula, password)
+      .subscribe({
+        next: () => {
+          this.cuentaSaving.set(false);
+          this.cuentaForm = { nombres, apellidos, tipoDocumento, cedula, email, password: '' };
+          this.closeEditModal();
+          this.notify.success('Perfil actualizado', 'Tus datos de cuenta se guardaron correctamente.');
+        },
+        error: (e) => {
+          this.cuentaSaving.set(false);
+          this.modalError.set(apiErrorMessage(e, 'No se pudo actualizar el perfil.'));
+        },
+      });
   }
 
   loadMisPreguntas() {
@@ -125,6 +222,7 @@ export class PerfilComponent implements OnInit {
           id: p.id ?? null,
           preguntaId: p.pregunta_id,
           preguntaIdOriginal: p.pregunta_id,
+          preguntaTexto: p.pregunta,
           respuesta: '',
         }));
         this.qLoading.set(false);
@@ -136,15 +234,42 @@ export class PerfilComponent implements OnInit {
     });
   }
 
+  openPreguntasModal() {
+    this.qError.set('');
+    this.preguntasEditForm = [0, 1, 2].map((i) => {
+      const existing = this.preguntas[i];
+      if (existing) {
+        return { ...existing, respuesta: '' };
+      }
+      return { id: null, preguntaId: null, preguntaIdOriginal: null, respuesta: '' };
+    });
+    this.showPreguntasModal.set(true);
+  }
+
+  closePreguntasModal() {
+    this.showPreguntasModal.set(false);
+    this.qSaving.set(false);
+    this.qError.set('');
+  }
+
+  preguntaLabel(row: PreguntaRow): string {
+    if (row.preguntaTexto) return row.preguntaTexto;
+    const found = this.preguntasCatalogo().find((q) => Number(q.id) === Number(row.preguntaId));
+    return found?.nombre ?? '—';
+  }
+
   preguntaOptions(index: number): { value: number | null; label: string }[] {
     return this.preguntasDisponibles(index).map((q) => ({ value: q.id, label: q.nombre }));
   }
 
   preguntasDisponibles(index: number): CatalogoItem[] {
     const seleccionadas = new Set(
-      this.preguntas.map((p, i) => (i === index ? null : p.preguntaId)).filter((id): id is number => id != null),
+      this.preguntasEditForm
+        .map((p, i) => (i === index ? null : p.preguntaId))
+        .filter((id) => id !== null && id !== undefined && String(id) !== '')
+        .map((id) => Number(id)),
     );
-    return this.preguntasCatalogo().filter((q) => !seleccionadas.has(q.id));
+    return this.preguntasCatalogo().filter((q) => !seleccionadas.has(Number(q.id)));
   }
 
   addPregunta() {
@@ -210,23 +335,20 @@ export class PerfilComponent implements OnInit {
   guardarPreguntas() {
     this.qError.set('');
 
-    const filas = this.preguntas.filter((p) => p.preguntaId != null || p.respuesta.trim() !== '');
-    // Una fila necesita respuesta cuando: es nueva (sin id), el usuario escribió una,
-    // o se cambió la pregunta seleccionada. Las filas existentes sin cambios y con
-    // respuesta vacía se conservan tal cual (siguen encriptadas).
+    const filas = this.preguntasEditForm.filter((p) => p.preguntaId != null || p.respuesta.trim() !== '');
     const incompletas = filas.some((p) => {
       if (p.preguntaId == null) return true;
       if (p.id == null && p.respuesta.trim() === '') return true;
-      if (p.preguntaIdOriginal != null && p.preguntaId !== p.preguntaIdOriginal && p.respuesta.trim() === '') return true;
+      if (p.preguntaIdOriginal != null && Number(p.preguntaId) !== Number(p.preguntaIdOriginal) && p.respuesta.trim() === '') return true;
       return false;
     });
     if (incompletas) {
-      this.qError.set('Cada pregunta nueva o con nueva respuesta debe tener una pregunta seleccionada y su respuesta escrita.');
+      this.qError.set('Cada pregunta nueva o modificada debe tener una pregunta seleccionada y su respuesta escrita.');
       return;
     }
     const payload = filas.map((p) => ({
       id: p.id,
-      preguntaId: p.preguntaId!,
+      preguntaId: Number(p.preguntaId!),
       respuesta: p.respuesta.trim(),
     }));
 
@@ -234,6 +356,7 @@ export class PerfilComponent implements OnInit {
     this.authSvc.updateMisPreguntas(payload).subscribe({
       next: () => {
         this.qSaving.set(false);
+        this.closePreguntasModal();
         this.notify.success(
           payload.length > 0 ? 'Preguntas guardadas' : 'Preguntas eliminadas',
           payload.length > 0 ? 'Tus preguntas de seguridad se actualizaron correctamente.' : 'Se eliminaron todas tus preguntas de seguridad.',

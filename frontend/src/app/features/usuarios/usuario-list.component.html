@@ -59,8 +59,8 @@
                 <lucide-icon [name]="u.activo !== false ? Power : RotateCcw" class="w-4 h-4"></lucide-icon>
               </button>
             }
-            @if (canDeleteUser() && u.activo) {
-              <button (click)="deactivate(u)" aria-label="Eliminar usuario" title="Eliminar" class="p-2 text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 rounded-xl transition-all cursor-pointer">
+            @if (canDeleteUser()) {
+              <button (click)="deleteUsuario(u)" aria-label="Eliminar usuario" title="Eliminar" class="p-2 text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 rounded-xl transition-all cursor-pointer">
                 <lucide-icon [name]="Trash2" class="w-4 h-4"></lucide-icon>
               </button>
             }
@@ -73,9 +73,9 @@
     @if (showModal()) {
       <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" (click)="closeModal()">
         <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]"></div>
-        <div class="relative z-10 w-full sm:max-w-3xl h-[95vh] sm:h-auto sm:max-h-[calc(100vh-2rem)] flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
+        <div class="relative z-10 w-full sm:max-w-6xl max-h-[95vh] sm:h-auto flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
 
-          <div class="flex items-center justify-between p-4 sm:p-6 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
+          <div class="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
             <div class="min-w-0">
               <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate">{{ editingId() ? 'Editar Usuario' : 'Nuevo Usuario' }}</h3>
               <p class="text-[10px] sm:text-xs text-blue-100 font-normal mt-0.5 truncate">Completa la información para configurar la cuenta del usuario.</p>
@@ -87,51 +87,150 @@
             </button>
           </div>
 
-          <div class="p-4 sm:p-6 overflow-y-auto flex-1">
+          <div class="px-5 py-4 sm:px-6 sm:py-5 overflow-y-auto lg:overflow-visible flex-1">
             @if (modalError()) {
-              <div class="flex items-center gap-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 rounded-2xl p-4 mb-6 text-sm font-normal">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <div class="flex items-center gap-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 rounded-xl p-3 mb-4 text-xs sm:text-sm font-normal">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                 </svg>
                 <span>{{ modalError() }}</span>
               </div>
             }
 
-            <form (ngSubmit)="save()" class="space-y-6">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                <div class="space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Nombre completo <span class="text-red-500">*</span></label>
-                  <input [(ngModel)]="form.nombre" name="nombre" required placeholder="Ej: Edward Pérez"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+            <form (ngSubmit)="save()" class="space-y-4">
+              <!-- Fila 1: Nombres, Apellidos, Cédula | Fila 2: Correo (más largo) y Rol | Fila 3: Consejo, Contraseña y Estado -->
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                <!-- Fila 1 -->
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Nombres <span class="text-red-500">*</span></label>
+                  <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <lucide-icon [name]="User" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                    </div>
+                    <input [(ngModel)]="form.nombres" name="nombres" required placeholder="Ej: Edward José"
+                      class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  </div>
                 </div>
-                <div class="space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Email <span class="text-red-500">*</span></label>
-                  <input [(ngModel)]="form.email" name="email" type="email" required placeholder="correo@elvalle.com"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Apellidos <span class="text-red-500">*</span></label>
+                  <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <lucide-icon [name]="User" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                    </div>
+                    <input [(ngModel)]="form.apellidos" name="apellidos" required placeholder="Ej: Pérez Gómez"
+                      class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  </div>
                 </div>
-                <div class="space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Contraseña @if (!editingId()) { <span class="text-red-500">*</span> }</label>
-                  <input [(ngModel)]="password" name="password" type="password" [required]="!editingId()" [placeholder]="editingId() ? 'Dejar en blanco para no cambiar' : '••••••••'"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Cédula / Documento <span class="text-red-500">*</span></label>
+                  <div class="relative h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324] focus-within:ring-2 focus-within:ring-[#1B365D]/15 dark:focus-within:ring-[#0D9488]/25 focus-within:border-[#1B365D] dark:focus-within:border-[#0D9488] transition-all">
+                    <div class="relative h-full">
+                      <button
+                        type="button"
+                        (click)="showTipoDocDropdown.update(v => !v); $event.stopPropagation()"
+                        aria-label="Tipo de documento"
+                        class="h-full px-3 rounded-l-[11px] bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm border-r border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#DBEAFE] dark:hover:bg-[#1E2D4A] transition-colors flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>{{ form.tipoDocumento || 'V' }}</span>
+                        <lucide-icon [name]="ChevronDown" class="w-3.5 h-3.5 transition-transform duration-200" [class.rotate-180]="showTipoDocDropdown()"></lucide-icon>
+                      </button>
+
+                      @if (showTipoDocDropdown()) {
+                        <div
+                          class="fixed inset-0 z-[115]"
+                          (click)="showTipoDocDropdown.set(false)"
+                        ></div>
+                        <div
+                          class="absolute left-0 top-full z-[120] mt-2 w-44 rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl p-1.5"
+                          (click)="$event.stopPropagation()"
+                        >
+                          @for (opt of tipoDocOptions; track opt.value) {
+                            <button
+                              type="button"
+                              (click)="selectTipoDocumento(opt.value)"
+                              class="w-full text-left px-3 py-2 text-xs font-bold rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
+                              [class]="(form.tipoDocumento || 'V') === opt.value
+                                ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
+                                : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+                            >
+                              <span>{{ opt.label }}</span>
+                              @if ((form.tipoDocumento || 'V') === opt.value) {
+                                <lucide-icon [name]="CheckCircle2" class="w-3.5 h-3.5 shrink-0 text-[#1B365D] dark:text-[#34D399]"></lucide-icon>
+                              }
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                    <div class="relative flex-1">
+                      <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                        <lucide-icon [name]="CreditCard" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                      </div>
+                      <input
+                        [(ngModel)]="form.cedula"
+                        name="cedula"
+                        required
+                        maxlength="20"
+                        placeholder="Ej: 28456789"
+                        class="w-full h-full pl-8 pr-3 rounded-r-xl bg-transparent border-0 text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div class="space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Rol del sistema <span class="text-red-500">*</span></label>
+
+                <!-- Fila 2: Correo (más largo) + Rol -->
+                <div class="lg:col-span-2 space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Correo electrónico <span class="text-red-500">*</span></label>
+                  <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <lucide-icon [name]="Mail" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                    </div>
+                    <input [(ngModel)]="form.email" name="email" type="email" autocomplete="off" required placeholder="correo@elvalle.com"
+                      class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Rol del sistema <span class="text-red-500">*</span></label>
                   <app-autocomplete-select [(ngModel)]="form.rol" name="rol" [options]="rolOptions"></app-autocomplete-select>
                 </div>
-                @if (form.rol !== 'admin') {
-                  <div class="space-y-2">
-                    <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Consejo comunal <span class="text-red-500">*</span></label>
+
+                <!-- Fila 3: Consejo comunal + Contraseña + Estado -->
+                @if (form.rol !== 'administrador') {
+                  <div class="space-y-1.5">
+                    <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Consejo comunal <span class="text-red-500">*</span></label>
                     <app-autocomplete-select
                       [(ngModel)]="formConsejoId"
                       name="consejoId"
                       [options]="consejoOptions"
-                      placeholder="— Seleccionar consejo —"
+                      placeholder="Seleccione..."
                     ></app-autocomplete-select>
                   </div>
                 }
-                <div class="space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Estado de la cuenta</label>
-                  <div class="flex items-center gap-2 bg-white dark:bg-transparent border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 w-fit">
+
+                <div class="space-y-1.5" [class.lg:col-span-2]="form.rol === 'administrador'">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Contraseña @if (!editingId()) { <span class="text-red-500">*</span> }</label>
+                  <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <lucide-icon [name]="KeyRound" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                    </div>
+                    <input [(ngModel)]="password" name="password" [type]="showPassword() ? 'text' : 'password'" autocomplete="new-password" [required]="!editingId()" placeholder="••••••••"
+                      class="w-full h-[46px] pl-9 pr-10 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                    <button type="button" (click)="showPassword.update(v => !v)" aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-[#1B365D] dark:hover:text-[#34D399] cursor-pointer">
+                      <lucide-icon [name]="showPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
+                    </button>
+                  </div>
+                  <p class="flex items-center gap-1.5 text-[10px] text-slate-500 dark:text-slate-400 leading-none ml-0.5 mt-1">
+                    <lucide-icon [name]="Check" [size]="12" class="inline-flex items-center text-[#0D9488] dark:text-[#34D399] shrink-0"></lucide-icon>
+                    <span>Debe incluir mayúsculas, minúsculas, números y un carácter especial.</span>
+                  </p>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Estado de la cuenta</label>
+                  <div class="h-[46px] flex items-center gap-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl px-3.5 w-fit">
                     <label class="relative inline-flex items-center cursor-pointer">
                       <input type="checkbox" [(ngModel)]="form.activo" (ngModelChange)="onActivoChange($event)" name="activo" class="sr-only peer" />
                       <div
@@ -146,36 +245,41 @@
                         ></div>
                       </div>
                     </label>
-                    <span class="text-[10px] font-bold uppercase tracking-wider" [class.text-emerald-600]="form.activo" [class.text-slate-400]="!form.activo">{{ form.activo ? 'Activo' : 'Inactivo' }}</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider" [class.text-[#0D9488]]="form.activo" [class.dark:text-[#34D399]]="form.activo" [class.text-slate-400]="!form.activo">{{ form.activo ? 'Activo' : 'Inactivo' }}</span>
                   </div>
                 </div>
               </div>
 
-              <div class="pt-2">
-                <div class="flex items-center justify-between border-t border-slate-100 dark:border-slate-800/60 pt-4">
-                  <div>
-                    <h4 class="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">Preguntas de Seguridad</h4>
-                    <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Selecciona 3 preguntas del catálogo y define sus respuestas para la recuperación de contraseña.</p>
+              <!-- Preguntas de Seguridad (solo al crear nuevo usuario, por seguridad) -->
+              @if (!editingId()) {
+                <div class="pt-3 border-t border-slate-100 dark:border-slate-800/60">
+                  <div class="flex items-center justify-between mb-3">
+                    <div>
+                      <h4 class="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">Preguntas de Seguridad</h4>
+                      <p class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">Selecciona 3 preguntas del catálogo y define sus respuestas para la recuperación de contraseña.</p>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+                    @for (pq of preguntasForm; track $index; let i = $index) {
+                      <div class="p-3 rounded-2xl bg-[#F8FAFC] dark:bg-[#16223C]/50 border border-[#E2E8F0] dark:border-[#253657] space-y-2.5">
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">Pregunta {{ i + 1 }} <span class="text-red-500">*</span></label>
+                          <app-autocomplete-select [(ngModel)]="preguntasForm[i].preguntaId" [name]="'pq' + i" [options]="preguntaOptionsPara(i)" placeholder="Seleccione..." maxHeightClass="max-h-40"></app-autocomplete-select>
+                        </div>
+                        <div class="space-y-1">
+                          <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">Respuesta {{ i + 1 }} <span class="text-red-500">*</span></label>
+                          <input [(ngModel)]="preguntasForm[i].respuesta" [name]="'pqr' + i" type="text" autocomplete="off" placeholder="Tu respuesta..."
+                            class="w-full px-3.5 py-2 bg-white dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                        </div>
+                      </div>
+                    }
                   </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-4">
-                  @for (pq of preguntasForm; track $index; let i = $index) {
-                    <div class="md:col-span-1 space-y-2">
-                      <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Pregunta {{ i + 1 }} <span class="text-red-500">*</span></label>
-                      <app-autocomplete-select [(ngModel)]="preguntasForm[i].preguntaId" [name]="'pq' + i" [options]="preguntaOptions" placeholder="— Seleccionar —"></app-autocomplete-select>
-                    </div>
-                    <div class="md:col-span-1 space-y-2">
-                      <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Respuesta {{ i + 1 }} <span class="text-red-500">*</span></label>
-                      <input [(ngModel)]="preguntasForm[i].respuesta" [name]="'pqr' + i" type="text" autocomplete="off" placeholder="Tu respuesta..."
-                        class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm"/>
-                    </div>
-                  }
-                </div>
-              </div>
+              }
 
-              <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/60">
-                <button type="button" (click)="closeModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
-                <button type="submit" [disabled]="saving()" class="px-6 py-3 bg-[#1B365D] hover:bg-[#244575] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl shadow-md shadow-[#1B365D]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed">
+              <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800/60">
+                <button type="button" (click)="closeModal()" class="px-5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
+                <button type="submit" [disabled]="saving()" class="px-6 py-2.5 bg-[#1B365D] hover:bg-[#244575] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl shadow-md shadow-[#1B365D]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
                   {{ saving() ? 'Guardando...' : 'Guardar Usuario' }}
                 </button>
               </div>
@@ -190,62 +294,129 @@
         @if (showViewModal()) {
           <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" (click)="closeViewModal()">
             <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]"></div>
-            <div class="relative z-10 w-full sm:max-w-2xl h-[95vh] sm:h-auto sm:max-h-[calc(100vh-2rem)] flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
+            <div class="relative z-10 w-full sm:max-w-6xl max-h-[95vh] sm:h-auto flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
 
-              <div class="flex items-center justify-between p-4 sm:p-6 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
+              <div class="flex items-center justify-between px-5 py-3.5 sm:px-6 sm:py-4 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
                 <div class="min-w-0">
                   <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate">Usuario</h3>
-                  <p class="text-[10px] sm:text-xs text-emerald-100 font-normal mt-0.5 truncate">Información registrada del usuario.</p>
+                  <p class="text-[10px] sm:text-xs text-blue-100 font-normal mt-0.5 truncate">Información registrada del usuario.</p>
                 </div>
-                <button (click)="closeViewModal()" class="w-8 h-8 flex items-center justify-center rounded-xl text-emerald-200 hover:text-white hover:bg-white/10 transition-all cursor-pointer">
+                <button (click)="closeViewModal()" class="w-8 h-8 flex items-center justify-center rounded-xl text-blue-200 hover:text-white hover:bg-white/10 transition-all cursor-pointer">
                   <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
                   </svg>
                 </button>
               </div>
 
-              <div class="p-4 sm:p-6 overflow-y-auto flex-1">
-                @if (viewUsuario()) {
-                  <div class="space-y-6">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                      <div class="md:col-span-2 space-y-2">
-                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Nombre completo</label>
-                        <div class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white font-normal">{{ viewUsuario()!.nombre }}</div>
-                      </div>
-                      <div class="md:col-span-2 space-y-2">
-                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Correo electrónico</label>
-                        <div class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white font-normal">{{ viewUsuario()!.email }}</div>
-                      </div>
-                      <div class="space-y-2">
-                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Rol del sistema</label>
-                        <div class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white font-normal capitalize">{{ viewUsuario()!.rol === 'admin' ? 'Administrador' : 'Vocero' }}</div>
-                      </div>
-                      <div class="space-y-2">
-                        <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Estado</label>
-                        <div class="flex items-center justify-center">
-                          <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 w-fit">
-                            <div class="relative w-9 h-5 rounded-full transition-all duration-300 shadow-inner"
-                                [class.bg-[#0D9488]]="viewUsuario()!.activo"
-                                [class.bg-[#CBD5E1]]="!viewUsuario()!.activo"
-                                [class.dark:bg-[#253657]]="!viewUsuario()!.activo">
-                              <div class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
-                                  [style.transform]="viewUsuario()!.activo ? 'translateX(16px)' : 'translateX(0)'"></div>
-                            </div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider"
-                                  [class.text-emerald-600]="viewUsuario()!.activo"
-                                  [class.text-slate-400]="!viewUsuario()!.activo">
-                              {{ viewUsuario()!.activo ? 'Activo' : 'Inactivo' }}
-                            </span>
+              <div class="px-5 py-4 sm:px-6 sm:py-5 overflow-y-auto lg:overflow-visible flex-1">
+                @if (viewUsuario(); as vu) {
+                  <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                      <!-- Fila 1: Nombres, Apellidos, Cédula -->
+                      <div class="space-y-1.5">
+                        <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Nombres</label>
+                        <div class="relative">
+                          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <lucide-icon [name]="User" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
                           </div>
+                          <input type="text" readonly [value]="vu.nombres || '—'"
+                            class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"/>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1.5">
+                        <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Apellidos</label>
+                        <div class="relative">
+                          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <lucide-icon [name]="User" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                          </div>
+                          <input type="text" readonly [value]="vu.apellidos || '—'"
+                            class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"/>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1.5">
+                        <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Cédula / Documento</label>
+                        <div class="h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324] overflow-hidden">
+                          <div class="px-3 h-full bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm border-r border-[#CBD5E1] dark:border-[#3B5278] flex items-center">
+                            {{ vu.tipoDocumento || '—' }}
+                          </div>
+                          <div class="relative flex-1">
+                            <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                              <lucide-icon [name]="CreditCard" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                            </div>
+                            <input type="text" readonly [value]="vu.cedula || 'Sin registrar'"
+                              class="w-full h-full pl-8 pr-3 bg-transparent border-0 text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"/>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- Fila 2: Correo (más largo) + Rol -->
+                      <div class="lg:col-span-2 space-y-1.5">
+                        <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Correo electrónico</label>
+                        <div class="relative">
+                          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <lucide-icon [name]="Mail" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                          </div>
+                          <input type="text" readonly [value]="vu.email"
+                            class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"/>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1.5">
+                        <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Rol del sistema</label>
+                        <div class="relative">
+                          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <lucide-icon [name]="Shield" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                          </div>
+                          <input type="text" readonly [value]="rolLabel(vu.rol)"
+                            class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"/>
+                        </div>
+                      </div>
+
+                      <!-- Fila 3: Consejo comunal + Estado -->
+                      <div class="lg:col-span-2 space-y-1.5">
+                        <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Consejo comunal</label>
+                        <div class="relative">
+                          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <lucide-icon [name]="Building2" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                          </div>
+                          <input type="text" readonly [value]="viewConsejoNombre()"
+                            class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"/>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1.5">
+                        <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Estado de la cuenta</label>
+                        <div class="h-[46px] flex items-center gap-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl px-3.5 w-fit">
+                          <div class="relative w-9 h-5 rounded-full transition-all duration-300 shadow-inner"
+                              [class.bg-[#0D9488]]="vu.activo"
+                              [class.bg-[#CBD5E1]]="!vu.activo"
+                              [class.dark:bg-[#253657]]="!vu.activo">
+                            <div class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
+                                [style.transform]="vu.activo ? 'translateX(16px)' : 'translateX(0)'"></div>
+                          </div>
+                          <span class="text-[11px] font-bold uppercase tracking-wider"
+                                [class.text-[#0D9488]]="vu.activo"
+                                [class.dark:text-[#34D399]]="vu.activo"
+                                [class.text-slate-400]="!vu.activo">
+                            {{ vu.activo ? 'Activo' : 'Inactivo' }}
+                          </span>
                         </div>
                       </div>
                     </div>
                   </div>
-}
+                }
+              </div>
+
+              <div class="flex items-center justify-end px-5 sm:px-6 py-3.5 border-t border-slate-100 dark:border-slate-800/60 shrink-0">
+                <button type="button" (click)="closeViewModal()" class="px-5 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white font-bold rounded-xl transition-all text-sm cursor-pointer">
+                  Cerrar
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-    }
+        }
 
     <!-- Telegram Link Modal -->
     @if (showTelegramLinkModal()) {
@@ -269,25 +440,25 @@
 
           <div class="p-4 sm:p-6">
             <div class="mb-6">
-              <div class="bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-900/50 rounded-xl p-4">
+              <div class="bg-[#EFF6FF] dark:bg-[#16223C] border border-[#BFDBFE] dark:border-[#3B5278] rounded-xl p-4">
                 <div>
-                  <p class="text-sm font-bold text-slate-800 dark:text-white">¿Cómo vincular?</p>
-                  <ol class="text-xs text-slate-600 dark:text-slate-400 mt-2 space-y-4 list-none">
-                    <li class="flex items-start gap-2.5">
-                      <span class="flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[10px] font-black shrink-0 mt-0.5">1</span>
-                      <span>Abre Telegram y busca el bot <b>@ConsejoElValleBot</b></span>
+                  <p class="text-sm font-bold text-[#0F172A] dark:text-white">¿Cómo vincular?</p>
+                  <ol class="text-xs text-[#475569] dark:text-slate-300 mt-3 space-y-3 list-none">
+                    <li class="flex items-center gap-2.5 leading-5">
+                      <span class="flex items-center justify-center w-5 h-5 rounded-full bg-[#1B365D]/15 dark:bg-[#0D9488]/25 text-[#1B365D] dark:text-[#34D399] text-[10px] font-black shrink-0">1</span>
+                      <span>Abre Telegram y busca el bot <b class="text-[#0F172A] dark:text-white">@ConsejoElValleBot</b></span>
                     </li>
-                    <li class="flex items-start gap-2.5">
-                      <span class="flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[10px] font-black shrink-0 mt-0.5">2</span>
-                      <span>Pulsa <b>Iniciar</b> en el bot y escribe tu correo: <code class="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-xs">{{ telegramLinkUsuario()?.email }}</code></span>
+                    <li class="flex items-start gap-2.5 leading-5">
+                      <span class="flex items-center justify-center w-5 h-5 rounded-full bg-[#1B365D]/15 dark:bg-[#0D9488]/25 text-[#1B365D] dark:text-[#34D399] text-[10px] font-black shrink-0">2</span>
+                      <span>Pulsa <b class="text-[#0F172A] dark:text-white">Iniciar</b> en el bot y escribe tu correo: <b class="text-[#0F172A] dark:text-white">{{ telegramLinkUsuario()?.email }}</b></span>
                     </li>
-                    <li class="flex items-start gap-2.5">
-                      <span class="flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[10px] font-black shrink-0 mt-0.5">3</span>
-                      <span>El bot te responderá con un <b>código de 6 dígitos</b></span>
+                    <li class="flex items-center gap-2.5 leading-5">
+                      <span class="flex items-center justify-center w-5 h-5 rounded-full bg-[#1B365D]/15 dark:bg-[#0D9488]/25 text-[#1B365D] dark:text-[#34D399] text-[10px] font-black shrink-0">3</span>
+                      <span>El bot te responderá con un <b class="text-[#0F172A] dark:text-white">código de 6 dígitos</b></span>
                     </li>
-                    <li class="flex items-start gap-2.5">
-                      <span class="flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[10px] font-black shrink-0 mt-0.5">4</span>
-                      <span>Ingresa ese código aquí y pulsa <b>Vincular</b></span>
+                    <li class="flex items-center gap-2.5 leading-5">
+                      <span class="flex items-center justify-center w-5 h-5 rounded-full bg-[#1B365D]/15 dark:bg-[#0D9488]/25 text-[#1B365D] dark:text-[#34D399] text-[10px] font-black shrink-0">4</span>
+                      <span>Ingresa ese código aquí y pulsa <b class="text-[#0F172A] dark:text-white">Vincular</b></span>
                     </li>
                   </ol>
                 </div>

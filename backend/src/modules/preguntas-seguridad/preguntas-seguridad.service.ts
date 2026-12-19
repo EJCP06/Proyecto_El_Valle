@@ -87,7 +87,7 @@ export class PreguntasSeguridadService {
       throw httpError('ID de usuario inválido', 400);
     }
     const rolUser = String(req.user.rol || '').toLowerCase();
-    if (usuarioId !== req.user.id && rolUser !== 'admin' && rolUser !== 'coordinador') {
+    if (usuarioId !== req.user.id && rolUser !== 'administrador' && rolUser !== 'coordinador') {
       throw httpError('No tienes permiso para consultar las preguntas de este usuario', 403, {
         code: 'PERMISSION_DENIED',
       });

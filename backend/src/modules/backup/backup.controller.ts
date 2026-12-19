@@ -32,7 +32,7 @@ function parseBool(valor: any): boolean {
 
 @Controller('backup')
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('admin')
+@Roles('administrador')
 export class BackupController {
   constructor(
     private readonly backup: BackupService,

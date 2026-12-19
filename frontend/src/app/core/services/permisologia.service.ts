@@ -12,7 +12,7 @@ export interface PermisoCatalogo {
 }
 
 export interface RolPermisologia {
-  rol: 'admin' | 'coordinador' | 'vocero';
+  rol: 'administrador' | 'coordinador' | 'vocero';
   nombre: string;
   descripcion: string;
   protegido: boolean;

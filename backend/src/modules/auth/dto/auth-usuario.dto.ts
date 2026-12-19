@@ -18,7 +18,28 @@ export class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
+  nombres?: string;
+
+  @IsOptional()
+  @IsString()
+  apellidos?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['V', 'E', 'P'])
+  tipoDocumento?: 'V' | 'E' | 'P';
+
+  @IsOptional()
+  @IsString()
+  cedula?: string;
+
+  @IsOptional()
+  @IsString()
   email?: string;
+
+  @IsOptional()
+  @IsString()
+  password?: string;
 }
 
 export class ChangePasswordDto {
@@ -32,9 +53,26 @@ export class ChangePasswordDto {
 }
 
 export class CreateUserDto {
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  nombre: string;
+  nombre?: string;
+
+  @IsOptional()
+  @IsString()
+  nombres?: string;
+
+  @IsOptional()
+  @IsString()
+  apellidos?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['V', 'E', 'P'])
+  tipoDocumento?: 'V' | 'E' | 'P';
+
+  @IsOptional()
+  @IsString()
+  cedula?: string;
 
   @IsString()
   @IsNotEmpty()
@@ -46,7 +84,7 @@ export class CreateUserDto {
 
   @IsOptional()
   @IsString()
-  @IsIn(['admin', 'coordinador', 'vocero'])
+  @IsIn(['administrador', 'coordinador', 'vocero'])
   rol?: string;
 
   @IsOptional()
@@ -71,11 +109,28 @@ export class UpdateUserDto {
 
   @IsOptional()
   @IsString()
+  nombres?: string;
+
+  @IsOptional()
+  @IsString()
+  apellidos?: string;
+
+  @IsOptional()
+  @IsString()
+  @IsIn(['V', 'E', 'P'])
+  tipoDocumento?: 'V' | 'E' | 'P';
+
+  @IsOptional()
+  @IsString()
+  cedula?: string;
+
+  @IsOptional()
+  @IsString()
   email?: string;
 
   @IsOptional()
   @IsString()
-  @IsIn(['admin', 'coordinador', 'vocero'])
+  @IsIn(['administrador', 'coordinador', 'vocero'])
   rol?: string;
 
   @IsOptional()

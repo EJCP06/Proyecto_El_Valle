@@ -2,8 +2,12 @@
 export interface Usuario {
   id: number;
   nombre: string;
+  nombres?: string;
+  apellidos?: string;
+  tipoDocumento?: 'V' | 'E' | 'P' | null;
+  cedula?: string | null;
   email: string;
-  rol: 'admin' | 'coordinador' | 'vocero';
+  rol: 'administrador' | 'coordinador' | 'vocero';
   activo: boolean;
   telegram_chat_id?: string | null;
   createdAt?: string;

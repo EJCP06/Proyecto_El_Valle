@@ -27,6 +27,10 @@ export class UsuariosService {
     return this.http.patch<ApiResponse<Usuario>>(`${this.url}/${id}`, data);
   }
 
+  delete(id: number): Observable<ApiResponse<void>> {
+    return this.http.delete<ApiResponse<void>>(`${this.url}/${id}`);
+  }
+
   deactivate(id: number): Observable<ApiResponse<void>> {
     return this.http.delete<ApiResponse<void>>(`${this.url}/${id}`);
   }
