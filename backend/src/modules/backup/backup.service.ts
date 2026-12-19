@@ -6,6 +6,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
 import { QueryCacheService } from '../../common/cache/query-cache.service';
+import { DatabaseService } from '../../common/database/database.service';
 
 const execFileAsync = promisify(execFile);
 
@@ -33,6 +34,7 @@ function timestamp(): string {
 }
 
 export function formatoBytes(bytes: number): string {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`;
   if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(2)} MB`;
   if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(1)} KB`;
   return `${bytes} B`;
@@ -69,8 +71,22 @@ export class BackupService {
   constructor(
     private readonly config: ConfigService,
     private readonly queryCache: QueryCacheService,
+    private readonly db: DatabaseService,
   ) {
     this.backupDir = path.resolve(process.cwd(), 'backups');
+  }
+
+  async listarTablas(): Promise<string[]> {
+    const res = await this.db.query(
+      `SELECT tablename
+         FROM pg_tables
+        WHERE schemaname = 'public'
+          AND tablename != 'schema_migrations'
+        ORDER BY tablename ASC`,
+      [],
+      { cache: false },
+    );
+    return res.rows.map((r) => String(r.tablename));
   }
 
   private get dbUrl(): string {
@@ -129,30 +145,27 @@ export class BackupService {
     }
   }
 
-  async crearBackup({ tipo = 'completo', tablas = [] }: any = {}) {
+  async crearBackup({ tipo = 'completo', formato, tablas = [] }: any = {}) {
     const dir = this.asegurarDirectorio();
     const base = `elvalle_${timestamp()}`;
 
-    const esSql = tipo === 'sql';
+    const formatoNormalizado = String(formato ?? (tipo === 'sql' ? 'sql' : 'dump')).toLowerCase();
+    const esSql = formatoNormalizado === 'sql';
     const ext = esSql ? 'sql' : 'dump';
     const archivo = `${base}.${ext}`;
     const ruta = path.join(dir, archivo);
 
     const args = ['--no-password', '--file', ruta, this.dbName];
+    args.push(esSql ? '--format=plain' : '--format=custom');
 
-    if (esSql) {
-      args.push('--format=plain');
-    } else {
-      args.push('--format=custom');
-      if (tipo === 'estructura') args.push('--schema-only');
-      if (tipo === 'datos') args.push('--data-only');
-      if (tipo === 'tablas') {
-        const lista = normalizarTablas(tablas);
-        if (lista.length === 0) {
-          throw backupError('Debe indicar al menos una tabla para un respaldo por tablas', 400);
-        }
-        for (const t of lista) args.push('--table', t);
+    if (tipo === 'estructura') args.push('--schema-only');
+    if (tipo === 'datos') args.push('--data-only');
+    if (tipo === 'tablas') {
+      const lista = normalizarTablas(tablas);
+      if (lista.length === 0) {
+        throw backupError('Debe indicar al menos una tabla para un respaldo por tablas', 400);
       }
+      for (const t of lista) args.push('--table', t);
     }
 
     try {

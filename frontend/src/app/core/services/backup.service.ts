@@ -60,8 +60,12 @@ export class BackupService {
     return this.http.get<ApiResponse<BackupStats>>(`${this.url}/stats`);
   }
 
-  crear(tipo: string, tablas: string[] = []): Observable<ApiResponse<BackupItem>> {
-    return this.http.post<ApiResponse<BackupItem>>(this.url, { tipo, tablas });
+  listarTablas(): Observable<ApiResponse<string[]>> {
+    return this.http.get<ApiResponse<string[]>>(`${this.url}/tablas`);
+  }
+
+  crear(tipo: string, tablas: string[] = [], formato = 'dump'): Observable<ApiResponse<BackupItem>> {
+    return this.http.post<ApiResponse<BackupItem>>(this.url, { tipo, formato, tablas });
   }
 
   verificar(archivo: string): Observable<ApiResponse<BackupVerificacion>> {

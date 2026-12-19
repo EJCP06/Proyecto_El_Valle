@@ -5,7 +5,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { SidebarService } from '../../core/services/sidebar.service';
 import { NotificacionItem, NotificacionesService } from '../../core/services/notificaciones.service';
-import { LucideAngularModule, Sun, Moon, Menu, X, Bell, ShieldAlert, CheckCheck } from 'lucide-angular';
+import { LucideAngularModule, Sun, Moon, Menu, X, Bell, ShieldAlert, CheckCheck, Database } from 'lucide-angular';
 
 @Component({
   selector: 'app-navbar',
@@ -29,6 +29,7 @@ export class NavbarComponent implements OnInit, OnDestroy {
   readonly Bell = Bell;
   readonly ShieldAlert = ShieldAlert;
   readonly CheckCheck = CheckCheck;
+  readonly Database = Database;
 
   notificacionesAbiertas = signal(false);
   private estadoTimer: ReturnType<typeof setInterval> | null = null;

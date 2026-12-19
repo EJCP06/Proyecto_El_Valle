@@ -1,308 +1,592 @@
-<div class="animate-page-in flex flex-col flex-1 min-h-0 gap-4">
-      <app-cabecera-pagina
-        titulo="Backup y Restauración"
-        subtitulo="Respaldo, restauración y utilidades de la base de datos."
-      >
-        <button acciones-extra (click)="refresh()" title="Refrescar"
-          class="inline-flex items-center justify-center gap-2 px-3 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-all text-sm cursor-pointer shrink-0">
-          <lucide-icon [name]="RefreshCw" class="w-4 h-4"></lucide-icon>
-        </button>
-      </app-cabecera-pagina>
+<div class="animate-page-in flex flex-col flex-1 min-h-0 gap-5">
+  <app-cabecera-pagina
+    titulo="Backup y Restauración"
+    subtitulo="Respaldo, restauración y utilidades de la base de datos."
+  >
+    <button
+      acciones-extra
+      type="button"
+      (click)="refresh()"
+      title="Refrescar"
+      class="inline-flex items-center justify-center h-[44px] w-[44px] bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:border-[#1B365D] dark:hover:border-[#0D9488] text-[#1B365D] dark:text-[#34D399] rounded-xl transition-all cursor-pointer shrink-0"
+    >
+      <lucide-icon [name]="RefreshCw" class="w-4 h-4"></lucide-icon>
+    </button>
+  </app-cabecera-pagina>
 
-      <!-- Tabs -->
-      <div class="flex gap-1 border-b border-slate-200 dark:border-slate-800">
-        @for (tab of tabs; track tab.id) {
+  @if (loading()) {
+    <div class="flex flex-col items-center justify-center py-20">
+      <div class="w-8 h-8 border-[3px] border-[#1B365D]/25 border-t-[#1B365D] dark:border-[#0D9488]/25 dark:border-t-[#0D9488] rounded-full animate-spin"></div>
+    </div>
+  } @else {
+    <!-- Fila 1: 2 tarjetas de estadísticas -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- Total respaldos -->
+      <div class="bg-white dark:bg-[#111C33] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl shadow-sm p-5 flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-[10px] font-black text-[#475569] dark:text-slate-400 uppercase tracking-wider">Total respaldos</p>
+            <p class="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-white mt-1">{{ stats()?.total ?? 0 }}</p>
+            <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">{{ backups().length }} guardados</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-[#1B365D]/10 dark:bg-[#0D9488]/15 text-[#1B365D] dark:text-[#34D399] flex items-center justify-center shrink-0">
+            <lucide-icon [name]="Database" class="w-5 h-5"></lucide-icon>
+          </div>
+        </div>
+        <div class="pt-2.5 border-t border-[#E2E8F0] dark:border-[#253657] flex items-center gap-1.5 text-[11px] text-[#475569] dark:text-slate-400">
+          <lucide-icon [name]="Clock" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+          <span>Historial completo</span>
+        </div>
+      </div>
+
+      <!-- Tamaño total -->
+      <div class="bg-white dark:bg-[#111C33] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl shadow-sm p-5 flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-[10px] font-black text-[#475569] dark:text-slate-400 uppercase tracking-wider">Tamaño total</p>
+            <p class="text-2xl sm:text-3xl font-black text-[#0F172A] dark:text-white mt-1">{{ stats()?.['tamaño_total_formateado'] ?? '0 B' }}</p>
+            <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">Espacio ocupado</p>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
+            <lucide-icon [name]="HardDrive" class="w-5 h-5"></lucide-icon>
+          </div>
+        </div>
+        <div class="pt-2.5 border-t border-[#E2E8F0] dark:border-[#253657] flex items-center gap-1.5 text-[11px] text-[#475569] dark:text-slate-400">
+          <lucide-icon [name]="Archive" class="w-3.5 h-3.5 shrink-0"></lucide-icon>
+          <span>Almacenamiento en servidor</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fila 2: Crear respaldo (1/3) + Respaldos guardados (2/3) -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Crear respaldo -->
+      <div class="lg:col-span-1 bg-white dark:bg-[#111C33] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl shadow-sm p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-4">
+          <div class="flex items-center gap-3 pb-3.5 border-b border-[#E2E8F0] dark:border-[#253657]">
+            <div class="w-10 h-10 rounded-xl bg-[#1B365D]/10 dark:bg-[#0D9488]/15 text-[#1B365D] dark:text-[#34D399] flex items-center justify-center shrink-0">
+              <lucide-icon [name]="Database" class="w-5 h-5"></lucide-icon>
+            </div>
+            <div>
+              <h3 class="text-sm font-black text-[#0F172A] dark:text-white leading-tight">Crear respaldo</h3>
+              <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">Generar nuevo punto de restauración</p>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
+              Tipo de respaldo
+            </label>
+            <app-autocomplete-select
+              [(ngModel)]="tipoRespaldo"
+              [options]="tipoRespaldoOptions"
+              placeholder="Seleccione..."
+            ></app-autocomplete-select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
+              Formato de archivo
+            </label>
+            <app-autocomplete-select
+              [(ngModel)]="formatoRespaldo"
+              [options]="formatoRespaldoOptions"
+              placeholder="Seleccione..."
+            ></app-autocomplete-select>
+          </div>
+
+          @if (tipoRespaldo === 'tablas') {
+            <div class="relative tablas-multiselect-container">
+              <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
+                Tablas a respaldar
+              </label>
+              <button
+                type="button"
+                (click)="tablasDropdownAbierto.set(!tablasDropdownAbierto())"
+                class="w-full h-[46px] px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm flex items-center justify-between gap-2 hover:border-[#1B365D]/60 dark:hover:border-[#0D9488]/70 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all cursor-pointer"
+              >
+                <span
+                  class="truncate text-xs font-semibold"
+                  [class]="tablasSeleccionadas().length > 0 ? 'text-[#0F172A] dark:text-white' : 'text-[#64748B] dark:text-slate-400'"
+                >
+                  {{ tablasSeleccionadas().length > 0 ? tablasSeleccionadas().length + (tablasSeleccionadas().length === 1 ? ' tabla seleccionada' : ' tablas seleccionadas') : 'Seleccione...' }}
+                </span>
+                <span class="flex items-center gap-1.5 shrink-0">
+                  @if (tablasSeleccionadas().length > 0) {
+                    <span
+                      role="button"
+                      tabindex="0"
+                      title="Limpiar selección"
+                      (click)="limpiarTablas($event)"
+                      (keydown.enter)="limpiarTablas($event)"
+                      class="text-rose-500 hover:text-rose-600 transition-colors inline-flex items-center"
+                    >
+                      <lucide-icon [name]="XCircle" class="w-4 h-4"></lucide-icon>
+                    </span>
+                  }
+                  <lucide-icon
+                    [name]="ChevronDown"
+                    class="w-4 h-4 text-[#64748B] dark:text-slate-400 transition-transform"
+                    [class.rotate-180]="tablasDropdownAbierto()"
+                  ></lucide-icon>
+                </span>
+              </button>
+
+              @if (tablasDropdownAbierto()) {
+                <div
+                  (click)="$event.stopPropagation()"
+                  class="absolute left-0 right-0 z-[130] mt-2 rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl overflow-hidden"
+                >
+                  <div class="p-2.5 border-b border-[#E2E8F0] dark:border-[#253657]">
+                    <div class="flex items-center gap-2 px-3 h-9 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278]">
+                      <lucide-icon [name]="Search" class="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0"></lucide-icon>
+                      <input
+                        type="text"
+                        [ngModel]="busquedaTabla()"
+                        (ngModelChange)="busquedaTabla.set($event)"
+                        placeholder="Buscar tabla..."
+                        class="w-full bg-transparent text-xs text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div class="max-h-48 overflow-y-auto p-1.5 space-y-0.5">
+                    @for (tabla of tablasFiltradas(); track tabla) {
+                      <button
+                        type="button"
+                        (click)="toggleTabla(tabla)"
+                        class="w-full px-3 py-2 rounded-xl text-left text-xs font-mono font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                        [class]="estaTablaSeleccionada(tabla)
+                          ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
+                          : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+                      >
+                        <span class="truncate">{{ tabla }}</span>
+                        <span
+                          class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors"
+                          [class]="estaTablaSeleccionada(tabla)
+                            ? 'bg-[#1B365D] dark:bg-[#0D9488] border-[#1B365D] dark:border-[#0D9488] text-white'
+                            : 'border-[#CBD5E1] dark:border-[#3B5278] text-transparent'"
+                        >
+                          <lucide-icon [name]="Check" class="w-3 h-3"></lucide-icon>
+                        </span>
+                      </button>
+                    } @empty {
+                      <p class="px-3 py-4 text-center text-xs text-[#64748B] dark:text-slate-400">No se encontraron tablas</p>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (tablasSeleccionadas().length > 0) {
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  @for (t of tablasSeleccionadas(); track t) {
+                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399] border border-[#1B365D]/15 dark:border-[#0D9488]/30">
+                      {{ t }}
+                      <button
+                        type="button"
+                        (click)="quitarTabla(t, $event)"
+                        title="Quitar tabla"
+                        class="hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                      >
+                        <lucide-icon [name]="X" class="w-3 h-3"></lucide-icon>
+                      </button>
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          <div class="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] flex items-start gap-2.5">
+            <lucide-icon [name]="Info" class="w-4 h-4 text-[#1B365D] dark:text-[#34D399] shrink-0 mt-0.5"></lucide-icon>
+            <p class="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
+              Se genera con fecha y hora automática. La limpieza automática conserva el respaldo más reciente y aplica retención de <strong class="text-[#0F172A] dark:text-white">30 días</strong>.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="crearRespaldo()"
+          [disabled]="!puedeCrearRespaldo"
+          class="w-full h-[46px] inline-flex items-center justify-center gap-2 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-5 rounded-xl shadow-sm transition-all text-sm cursor-pointer"
+        >
+          @if (creando()) {
+            <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+            Creando respaldo...
+          } @else {
+            <lucide-icon [name]="Database" class="w-4 h-4"></lucide-icon>
+            Crear respaldo
+          }
+        </button>
+      </div>
+
+      <!-- Respaldos guardados -->
+      <div class="lg:col-span-2 bg-white dark:bg-[#111C33] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl shadow-sm p-5 flex flex-col gap-4 min-w-0">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E2E8F0] dark:border-[#253657]">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[#F1F5F9] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] flex items-center justify-center shrink-0">
+              <lucide-icon [name]="Archive" class="w-5 h-5"></lucide-icon>
+            </div>
+            <div>
+              <h3 class="text-sm font-black text-[#0F172A] dark:text-white leading-tight">Respaldos guardados</h3>
+              <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">Historial de copias de seguridad disponibles en el servidor</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de filtros interna -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="flex-1 flex items-center gap-2.5 px-3.5 h-[44px] bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl focus-within:ring-2 focus-within:ring-[#1B365D]/15 dark:focus-within:ring-[#0D9488]/25 focus-within:border-[#1B365D] dark:focus-within:border-[#0D9488] transition-all">
+            <lucide-icon [name]="Search" class="w-4 h-4 text-[#475569] dark:text-slate-400 shrink-0"></lucide-icon>
+            <input
+              type="text"
+              [ngModel]="busquedaArchivo()"
+              (ngModelChange)="busquedaArchivo.set($event); page = 1"
+              placeholder="Buscar por nombre de archivo..."
+              class="w-full bg-transparent text-xs font-medium text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none"
+            />
+          </div>
+
+          <div class="w-full sm:w-48 shrink-0">
+            <app-autocomplete-select
+              [ngModel]="filtroFormato()"
+              (ngModelChange)="filtroFormato.set($event || ''); page = 1"
+              [options]="formatoOptions"
+              placeholder="Todos los formatos"
+            ></app-autocomplete-select>
+          </div>
+
           <button
-            (click)="tabActiva.set(tab.id)"
-            class="inline-flex items-center gap-2 px-4 py-3 text-sm font-bold rounded-t-xl transition-all cursor-pointer border-b-2 -mb-px"
-            [class.text-blue-600]="tabActiva() === tab.id"
-            [class.border-blue-600]="tabActiva() === tab.id"
-            [class.text-slate-500]="tabActiva() !== tab.id"
-            [class.border-transparent]="tabActiva() !== tab.id"
-            [class.hover:text-slate-700]="tabActiva() !== tab.id"
+            type="button"
+            (click)="toggleOrden()"
+            class="h-[44px] px-3.5 inline-flex items-center justify-center gap-2 rounded-xl bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:border-[#1B365D] dark:hover:border-[#0D9488] text-xs font-bold text-[#1B365D] dark:text-slate-200 transition-all cursor-pointer shrink-0"
           >
-            <lucide-icon [name]="tab.icon" class="w-4 h-4"></lucide-icon>
-            {{ tab.label }}
+            <lucide-icon [name]="ArrowUpDown" class="w-3.5 h-3.5"></lucide-icon>
+            {{ ordenDesc() ? 'Más recientes' : 'Más antiguos' }}
+          </button>
+        </div>
+
+        <app-tabla-dinamica
+          [columnas]="columnasBackup"
+          [datos]="backupsFiltrados()"
+          [mostrarAcciones]="false"
+          [paginado]="true"
+          [tamanoPagina]="pageSize"
+          [paginaActual]="page"
+          (cambiarPagina)="page = $event"
+          trackByKey="archivo"
+          textoVacio='No hay respaldos guardados. Crea uno con el botón "Crear respaldo".'
+        >
+          <ng-template appTablaCelda="archivo" let-fila>
+            <span class="text-xs font-bold font-mono text-[#0F172A] dark:text-white break-all">{{ fila.archivo }}</span>
+          </ng-template>
+
+          <ng-template appTablaCelda="formato" let-fila>
+            <span
+              class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase"
+              [ngClass]="fila.formato === 'custom'
+                ? 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                : 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'"
+            >
+              {{ fila.formato }}
+            </span>
+          </ng-template>
+
+          <ng-template appTablaCelda="tamano" let-fila>
+            <span class="text-xs font-semibold text-[#475569] dark:text-slate-300">{{ fila['tamaño_formateado'] }}</span>
+          </ng-template>
+
+          <ng-template appTablaCelda="creado_en" let-fila>
+            <span class="text-xs text-[#475569] dark:text-slate-300 whitespace-nowrap">{{ fila.creado_en | date: 'dd/MM/yyyy hh:mm a' }}</span>
+          </ng-template>
+
+          <ng-template appTablaCelda="acciones" let-fila>
+            <div class="flex items-center justify-end gap-1">
+              <button
+                type="button"
+                (click)="descargar(fila)"
+                title="Descargar"
+                class="p-2 rounded-lg text-[#475569] dark:text-slate-300 hover:text-[#1B365D] dark:hover:text-[#34D399] hover:bg-[#1B365D]/10 dark:hover:bg-[#0D9488]/20 transition-colors cursor-pointer"
+              >
+                <lucide-icon [name]="Download" class="w-4 h-4"></lucide-icon>
+              </button>
+              <button
+                type="button"
+                (click)="verificar(fila)"
+                title="Verificar integridad"
+                class="p-2 rounded-lg text-[#475569] dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition-colors cursor-pointer"
+              >
+                <lucide-icon [name]="CheckCircle2" class="w-4 h-4"></lucide-icon>
+              </button>
+              <button
+                type="button"
+                (click)="eliminar(fila)"
+                title="Eliminar"
+                class="p-2 rounded-lg text-[#475569] dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 transition-colors cursor-pointer"
+              >
+                <lucide-icon [name]="Trash2" class="w-4 h-4"></lucide-icon>
+              </button>
+            </div>
+          </ng-template>
+        </app-tabla-dinamica>
+      </div>
+    </div>
+
+    <!-- Fila 3: Restauración (izquierda) + Utilidades (derecha) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <!-- Restauración de Base de Datos -->
+      <div class="bg-white dark:bg-[#111C33] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl shadow-sm p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E2E8F0] dark:border-[#253657]">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                <lucide-icon [name]="Upload" class="w-5 h-5"></lucide-icon>
+              </div>
+              <div>
+                <h3 class="text-sm font-black text-[#0F172A] dark:text-white leading-tight">Restauración</h3>
+                <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">Restaurar desde un archivo guardado o subido</p>
+              </div>
+            </div>
+
+            <!-- Selector de origen -->
+            <div class="inline-flex p-1 rounded-xl bg-[#F1F5F9] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#253657] self-start sm:self-auto">
+              <button
+                type="button"
+                (click)="modoRestauracion.set('existente')"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                [class]="modoRestauracion() === 'existente'
+                  ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white shadow-xs'
+                  : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'"
+              >
+                Guardado
+              </button>
+              <button
+                type="button"
+                (click)="modoRestauracion.set('subir')"
+                class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                [class]="modoRestauracion() === 'subir'
+                  ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white shadow-xs'
+                  : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-white'"
+              >
+                Subir archivo
+              </button>
+            </div>
+          </div>
+
+          <!-- Aviso operación destructiva -->
+          <div class="flex items-start gap-2.5 bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/25 rounded-xl p-3.5">
+            <lucide-icon [name]="AlertTriangle" class="w-4 h-4 text-rose-500 shrink-0 mt-0.5"></lucide-icon>
+            <p class="text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
+              <strong>Operación destructiva:</strong> restaurar sobrescribirá la base de datos actual. Las opciones <em>--clean</em> y <em>--create</em> solo aplican a archivos <code>.dump</code>.
+            </p>
+          </div>
+
+          <!-- Origen -->
+          @if (modoRestauracion() === 'existente') {
+            <div>
+              <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
+                Respaldo disponible en el servidor
+              </label>
+              <app-autocomplete-select
+                [(ngModel)]="archivoRestaurar"
+                [options]="archivosOptions"
+                placeholder="Seleccione..."
+              ></app-autocomplete-select>
+            </div>
+          } @else {
+            <div>
+              <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
+                Archivo de respaldo (.dump)
+              </label>
+              <input
+                type="file"
+                accept=".dump"
+                (change)="onFileChange($event)"
+                class="w-full text-xs text-[#475569] dark:text-slate-300 p-2 rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324]/60 file:mr-3 file:px-3.5 file:py-2 file:rounded-lg file:border-0 file:bg-[#1B365D]/10 dark:file:bg-[#0D9488]/20 file:text-[#1B365D] dark:file:text-[#34D399] file:font-bold file:text-xs file:cursor-pointer cursor-pointer"
+              />
+              @if (archivoSubido()) {
+                <p class="mt-1.5 text-xs font-semibold text-[#1B365D] dark:text-[#34D399] break-all">
+                  Archivo seleccionado: {{ archivoSubido()!.name }}
+                </p>
+              }
+            </div>
+          }
+
+          <!-- Opciones avanzadas -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] cursor-pointer">
+              <span class="text-xs font-semibold text-[#0F172A] dark:text-slate-200">Limpiar BD (--clean)</span>
+              <input type="checkbox" [(ngModel)]="limpiarBd" class="sr-only peer" />
+              <div
+                class="relative w-9 h-5 rounded-full transition-all duration-300 shrink-0"
+                [class]="limpiarBd ? 'bg-[#1B365D] dark:bg-[#0D9488]' : 'bg-[#CBD5E1] dark:bg-[#253657]'"
+              >
+                <div
+                  class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
+                  [style.transform]="limpiarBd ? 'translateX(16px)' : 'translateX(0)'"
+                ></div>
+              </div>
+            </label>
+
+            <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] cursor-pointer">
+              <span class="text-xs font-semibold text-[#0F172A] dark:text-slate-200">Recrear BD (--create)</span>
+              <input type="checkbox" [(ngModel)]="recrearBd" class="sr-only peer" />
+              <div
+                class="relative w-9 h-5 rounded-full transition-all duration-300 shrink-0"
+                [class]="recrearBd ? 'bg-[#1B365D] dark:bg-[#0D9488]' : 'bg-[#CBD5E1] dark:bg-[#253657]'"
+              >
+                <div
+                  class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
+                  [style.transform]="recrearBd ? 'translateX(16px)' : 'translateX(0)'"
+                ></div>
+              </div>
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
+              Tablas específicas (.dump — opcional)
+            </label>
+            <input
+              [(ngModel)]="tablasRestore"
+              placeholder="usuarios, familias (vacío = toda la base de datos)"
+              class="w-full h-[46px] px-3.5 text-sm bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all font-mono"
+            />
+          </div>
+
+          @if (restoreResult()) {
+            <div
+              class="rounded-xl border p-3.5 text-xs"
+              [ngClass]="restoreResult()!.exito
+                ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25 text-rose-700 dark:text-rose-300'"
+            >
+              <p class="font-black">{{ restoreResult()!.exito ? 'Restauración completada' : 'Error en la restauración' }}</p>
+              <p class="mt-1 opacity-85 break-all">{{ restoreResult()!.mensaje }}</p>
+            </div>
+          }
+        </div>
+
+        @if (modoRestauracion() === 'existente') {
+          <button
+            type="button"
+            (click)="restaurarExistente()"
+            [disabled]="restaurando() || !archivoRestaurar"
+            class="w-full h-[46px] inline-flex items-center justify-center gap-2 bg-[#D82777] hover:bg-[#BE185D] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-5 rounded-xl shadow-sm transition-all text-sm cursor-pointer"
+          >
+            @if (restaurando()) {
+              <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              Restaurando...
+            } @else {
+              <lucide-icon [name]="RotateCcw" class="w-4 h-4"></lucide-icon>
+              Restaurar base de datos
+            }
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="restaurarSubido()"
+            [disabled]="restaurando() || !archivoSubido()"
+            class="w-full h-[46px] inline-flex items-center justify-center gap-2 bg-[#D82777] hover:bg-[#BE185D] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-5 rounded-xl shadow-sm transition-all text-sm cursor-pointer"
+          >
+            @if (restaurando()) {
+              <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
+              Restaurando...
+            } @else {
+              <lucide-icon [name]="Upload" class="w-4 h-4"></lucide-icon>
+              Subir y restaurar
+            }
           </button>
         }
       </div>
 
-      @if (loading()) {
-        <div class="flex flex-col items-center justify-center py-20">
-          <div class="w-8 h-8 border-[3px] border-blue-600/30 border-t-blue-600 rounded-full animate-spin"></div>
-        </div>
-      } @else {
-        <!-- TAB: RESPALDO -->
-        @if (tabActiva() === 'respaldo') {
-          <div class="space-y-5">
-            <!-- Stats -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <p class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Total respaldos</p>
-                <p class="text-3xl font-black text-slate-800 dark:text-white mt-1">{{ stats()?.total ?? 0 }}</p>
-              </div>
-              <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <p class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Tamaño total</p>
-                <p class="text-3xl font-black text-slate-800 dark:text-white mt-1">{{ stats()?.['tamaño_total_formateado'] ?? '0 B' }}</p>
-              </div>
-              <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <p class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Respaldos hoy</p>
-                <p class="text-3xl font-black text-slate-800 dark:text-white mt-1">{{ stats()?.total_hoy ?? 0 }}</p>
-              </div>
-              <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <p class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Último respaldo</p>
-                <p class="text-sm font-black text-slate-800 dark:text-white mt-2 leading-snug break-all">
-                  {{ stats()?.ultimo_backup?.archivo ?? '—' }}
-                </p>
-              </div>
+      <!-- Utilidades y Verificación -->
+      <div class="bg-white dark:bg-[#111C33] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl shadow-sm p-5 flex flex-col justify-between gap-5">
+        <!-- Verificar integridad -->
+        <div class="space-y-4">
+          <div class="flex items-center gap-3 pb-3.5 border-b border-[#E2E8F0] dark:border-[#253657]">
+            <div class="w-10 h-10 rounded-xl bg-[#1B365D]/10 dark:bg-[#0D9488]/15 text-[#1B365D] dark:text-[#34D399] flex items-center justify-center shrink-0">
+              <lucide-icon [name]="Wrench" class="w-5 h-5"></lucide-icon>
             </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <!-- Crear respaldo -->
-              <div class="lg:col-span-1 bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <div class="flex items-center gap-2 mb-4">
-                  <lucide-icon [name]="Database" class="w-5 h-5 text-blue-600 dark:text-blue-400"></lucide-icon>
-                  <h3 class="font-black text-slate-800 dark:text-white">Crear respaldo</h3>
-                </div>
-                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Tipo de respaldo</label>
-                <app-autocomplete-select [(ngModel)]="tipoRespaldo" [options]="tipoRespaldoOptions" placeholder="SELECCIONAR TIPO"></app-autocomplete-select>
-
-                @if (tipoRespaldo === 'tablas') {
-                  <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5 mt-4">Tablas (separadas por coma)</label>
-                  <input [(ngModel)]="tablasRespaldo"
-                    placeholder="usuarios, familias, miembros"
-                    class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-mono" />
-                }
-
-                <button (click)="crearRespaldo()" [disabled]="creando()"
-                  class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/10 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 text-sm cursor-pointer">
-                  @if (creando()) {
-                    <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
-                    Creando...
-                  } @else {
-                    <lucide-icon [name]="Save" class="w-4 h-4"></lucide-icon>
-                    Crear respaldo
-                  }
-                </button>
-              </div>
-
-              <!-- Lista de respaldos -->
-              <div class="lg:col-span-2 flex flex-col gap-3 min-w-0">
-                <div class="flex items-center gap-2 px-1">
-                  <lucide-icon [name]="Archive" class="w-5 h-5 text-slate-500 dark:text-slate-400"></lucide-icon>
-                  <h3 class="font-black text-slate-800 dark:text-white">Respaldos guardados</h3>
-                </div>
-                <app-tabla-dinamica
-                  [columnas]="columnasBackup"
-                  [datos]="backups()"
-                  [mostrarAcciones]="false"
-                  [paginado]="false"
-                  trackByKey="archivo"
-                  textoVacio='No hay respaldos guardados. Crea uno con el botón "Crear respaldo".'
-                >
-                  <ng-template appTablaCelda="archivo" let-fila>
-                    <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 break-all">{{ fila.archivo }}</span>
-                  </ng-template>
-
-                  <ng-template appTablaCelda="formato" let-fila>
-                    <span
-                      class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
-                      [ngClass]="fila.formato === 'custom' ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400' : (fila.formato === 'sql' ? 'bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400' : '')"
-                    >
-                      {{ fila.formato }}
-                    </span>
-                  </ng-template>
-
-                  <ng-template appTablaCelda="tamano" let-fila>
-                    <span class="text-sm text-slate-500 dark:text-slate-400">{{ fila['tamaño_formateado'] }}</span>
-                  </ng-template>
-
-                  <ng-template appTablaCelda="creado_en" let-fila>
-                    <span class="text-sm text-slate-500 dark:text-slate-400">{{ fila.creado_en | date: 'dd/MM/yyyy HH:mm' }}</span>
-                  </ng-template>
-
-                  <ng-template appTablaCelda="acciones" let-fila>
-                    <div class="flex items-center justify-end gap-1">
-                      <button (click)="descargar(fila)" title="Descargar"
-                        class="p-2 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors cursor-pointer">
-                        <lucide-icon [name]="Download" class="w-4 h-4"></lucide-icon>
-                      </button>
-                      <button (click)="verificar(fila)" title="Verificar integridad"
-                        class="p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors cursor-pointer">
-                        <lucide-icon [name]="CheckCircle2" class="w-4 h-4"></lucide-icon>
-                      </button>
-                      <button (click)="eliminar(fila)" title="Eliminar"
-                        class="p-2 rounded-lg text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 transition-colors cursor-pointer">
-                        <lucide-icon [name]="Trash2" class="w-4 h-4"></lucide-icon>
-                      </button>
-                    </div>
-                  </ng-template>
-                </app-tabla-dinamica>
-              </div>
+            <div>
+              <h3 class="text-sm font-black text-[#0F172A] dark:text-white leading-tight">Utilidades y Verificación</h3>
+              <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">Integridad de respaldos, limpieza automática e historial</p>
             </div>
           </div>
-        }
 
-        <!-- TAB: RESTAURAR -->
-        @if (tabActiva() === 'restaurar') {
-          <div class="space-y-5 max-w-4xl">
-            <div class="flex items-start gap-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-2xl p-4">
-              <lucide-icon [name]="AlertTriangle" class="w-5 h-5 text-rose-500 shrink-0 mt-0.5"></lucide-icon>
+          <div>
+            <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
+              Verificar integridad de un respaldo
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="flex-1 min-w-0">
+                <app-autocomplete-select
+                  [(ngModel)]="archivoVerificar"
+                  [options]="archivosOptions"
+                  placeholder="Seleccione..."
+                ></app-autocomplete-select>
+              </div>
+              <button
+                type="button"
+                (click)="verificarSeleccionado()"
+                [disabled]="verificando() || !archivoVerificar"
+                class="h-[46px] px-5 inline-flex items-center justify-center gap-2 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-sm transition-all text-xs cursor-pointer shrink-0"
+              >
+                <lucide-icon [name]="CheckCircle2" class="w-4 h-4"></lucide-icon>
+                {{ verificando() ? 'Verificando...' : 'Verificar' }}
+              </button>
+            </div>
+          </div>
+
+          @if (verifResult()) {
+            <div
+              class="rounded-xl border p-3.5 text-xs flex items-start gap-2.5"
+              [ngClass]="verifResult()!.valido
+                ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/25 text-emerald-700 dark:text-emerald-300'
+                : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/25 text-rose-700 dark:text-rose-300'"
+            >
+              <lucide-icon [name]="verifResult()!.valido ? CheckCircle2 : XCircle" class="w-4 h-4 shrink-0 mt-0.5"></lucide-icon>
               <div>
-                <p class="text-sm font-black text-rose-700 dark:text-rose-400">Operación destructiva</p>
-                <p class="text-xs text-rose-600/80 dark:text-rose-400/70 mt-0.5">
-                  Restaurar sobrescribirá la base de datos actual. Se pedirá confirmación antes de ejecutar.
-                  Las opciones "limpiar" y "recrear" solo aplican a archivos .dump.
-                </p>
+                <p class="font-black">{{ verifResult()!.valido ? 'Respaldo válido' : 'Respaldo inválido' }}</p>
+                <p class="mt-0.5 opacity-85 break-all">{{ verifResult()!.mensaje }}</p>
               </div>
             </div>
+          }
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <!-- Desde respaldo existente -->
-              <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <div class="flex items-center gap-2 mb-4">
-                  <lucide-icon [name]="HardDrive" class="w-5 h-5 text-blue-600 dark:text-blue-400"></lucide-icon>
-                  <h3 class="font-black text-slate-800 dark:text-white">Desde un respaldo guardado</h3>
-                </div>
-                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Respaldos disponibles</label>
-                <app-autocomplete-select [(ngModel)]="archivoRestaurar" [options]="archivosOptions" placeholder="SELECCIONAR RESPALDO"></app-autocomplete-select>
-                <div class="mt-4 space-y-2.5">
-                  <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" [(ngModel)]="limpiarBd" class="w-4 h-4 accent-blue-600">
-                    Limpiar BD antes de restaurar (--clean)
-                  </label>
-                  <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" [(ngModel)]="recrearBd" class="w-4 h-4 accent-blue-600">
-                    Eliminar y recrear la BD (--create)
-                  </label>
-                  <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Tablas específicas (.dump)</label>
-                  <input [(ngModel)]="tablasRestore"
-                    placeholder="usuarios, familias (vacío = todo)"
-                    class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-mono" />
-                </div>
-                <button (click)="restaurarExistente()" [disabled]="restaurando()"
-                  class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-[#D82777] hover:bg-[#BE185D] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-5 py-2.5 rounded-xl shadow-md shadow-[#D82777]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 text-sm cursor-pointer">
-                  @if (restaurando()) {
-                    <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
-                    Restaurando...
-                  } @else {
-                    <lucide-icon [name]="Upload" class="w-4 h-4"></lucide-icon>
-                    Restaurar
-                  }
-                </button>
-              </div>
+          <!-- Limpieza automática -->
+          <div class="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657]">
+            <div class="flex items-center gap-2 mb-1.5">
+              <lucide-icon [name]="RefreshCw" class="w-4 h-4 text-[#1B365D] dark:text-[#34D399]"></lucide-icon>
+              <h4 class="text-xs font-black text-[#0F172A] dark:text-white">Limpieza automática</h4>
+            </div>
+            <p class="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
+              Los respaldos antiguos se eliminan automáticamente cada 6 horas según <strong class="text-[#0F172A] dark:text-white font-mono">RETENCION_BACKUPS_DIAS</strong> (30 días por defecto). El respaldo más reciente siempre se conserva.
+            </p>
+          </div>
 
-              <!-- Subir archivo -->
-              <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <div class="flex items-center gap-2 mb-4">
-                  <lucide-icon [name]="Upload" class="w-5 h-5 text-blue-600 dark:text-blue-400"></lucide-icon>
-                  <h3 class="font-black text-slate-800 dark:text-white">Subir archivo y restaurar</h3>
-                </div>
-                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Archivo (.dump o .sql)</label>
-                <input type="file" accept=".dump,.sql" (change)="onFileChange($event)"
-                  class="w-full text-sm text-slate-500 dark:text-slate-400 file:mr-3 file:px-4 file:py-2.5 file:rounded-xl file:border-0 file:bg-blue-50 dark:file:bg-blue-500/10 file:text-blue-600 dark:file:text-blue-400 file:font-bold file:text-sm file:cursor-pointer cursor-pointer" />
-                @if (archivoSubido()) {
-                  <p class="mt-2 text-xs font-semibold text-slate-500 dark:text-slate-400 break-all">Seleccionado: {{ archivoSubido()!.name }}</p>
+          <!-- Historial por día -->
+          <div class="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657]">
+            <div class="flex items-center gap-2 mb-2.5">
+              <lucide-icon [name]="Archive" class="w-4 h-4 text-[#1B365D] dark:text-[#34D399]"></lucide-icon>
+              <h4 class="text-xs font-black text-[#0F172A] dark:text-white">Historial por día</h4>
+            </div>
+            @if ((stats()?.por_dia?.length ?? 0) === 0) {
+              <p class="text-xs text-[#64748B] dark:text-slate-400">Sin respaldos registrados.</p>
+            } @else {
+              <div class="max-h-36 overflow-y-auto divide-y divide-[#E2E8F0] dark:divide-[#253657]">
+                @for (d of stats()?.por_dia ?? []; track d.dia) {
+                  <div class="py-2 flex items-center justify-between text-xs">
+                    <span class="text-[#0F172A] dark:text-slate-200 font-semibold font-mono">{{ d.dia }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]">
+                      {{ d.cantidad }} {{ d.cantidad === 1 ? 'respaldo' : 'respaldos' }}
+                    </span>
+                  </div>
                 }
-                <div class="mt-4 space-y-2.5">
-                  <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" [(ngModel)]="limpiarBd" class="w-4 h-4 accent-blue-600">
-                    Limpiar BD antes de restaurar (--clean)
-                  </label>
-                  <label class="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300 cursor-pointer">
-                    <input type="checkbox" [(ngModel)]="recrearBd" class="w-4 h-4 accent-blue-600">
-                    Eliminar y recrear la BD (--create)
-                  </label>
-                  <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Tablas específicas (.dump)</label>
-                  <input [(ngModel)]="tablasRestore"
-                    placeholder="usuarios, familias (vacío = todo)"
-                    class="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all font-mono" />
-                </div>
-                <button (click)="restaurarSubido()" [disabled]="restaurando() || !archivoSubido()"
-                  class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-[#D82777] hover:bg-[#BE185D] disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-5 py-2.5 rounded-xl shadow-md shadow-[#D82777]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 text-sm cursor-pointer">
-                  @if (restaurando()) {
-                    <span class="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin"></span>
-                    Restaurando...
-                  } @else {
-                    <lucide-icon [name]="Upload" class="w-4 h-4"></lucide-icon>
-                    Subir y restaurar
-                  }
-                </button>
-              </div>
-            </div>
-
-            @if (restoreResult()) {
-              <div class="rounded-2xl border p-4 text-sm"
-                [ngClass]="restoreResult()!.exito ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-400'">
-                <p class="font-black">{{ restoreResult()!.exito ? 'Restauración completada' : 'Error en la restauración' }}</p>
-                <p class="mt-1 opacity-80 break-all">{{ restoreResult()!.mensaje }}</p>
               </div>
             }
           </div>
-        }
-
-        <!-- TAB: UTILIDADES -->
-        @if (tabActiva() === 'utilidades') {
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <!-- Verificar integridad -->
-            <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-              <div class="flex items-center gap-2 mb-4">
-                <lucide-icon [name]="Wrench" class="w-5 h-5 text-blue-600 dark:text-blue-400"></lucide-icon>
-                <h3 class="font-black text-slate-800 dark:text-white">Verificar integridad</h3>
-              </div>
-              <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">Respaldos disponibles</label>
-              <app-autocomplete-select [(ngModel)]="archivoVerificar" [options]="archivosOptions" placeholder="SELECCIONAR RESPALDO"></app-autocomplete-select>
-              <button (click)="verificarSeleccionado()"
-                class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/10 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-150 text-sm cursor-pointer">
-                <lucide-icon [name]="CheckCircle2" class="w-4 h-4"></lucide-icon>
-                Verificar
-              </button>
-              @if (verifResult()) {
-                <div class="mt-4 rounded-2xl border p-4 text-sm flex items-start gap-3"
-                  [ngClass]="verifResult()!.valido ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400' : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/20 text-rose-700 dark:text-rose-400'">
-                  <lucide-icon [name]="verifResult()!.valido ? CheckCircle2 : XCircle" class="w-5 h-5 shrink-0 mt-0.5"></lucide-icon>
-                  <div>
-                    <p class="font-black">{{ verifResult()!.valido ? 'Respaldo válido' : 'Respaldo inválido' }}</p>
-                    <p class="mt-0.5 opacity-80 break-all">{{ verifResult()!.mensaje }}</p>
-                  </div>
-                </div>
-              }
-            </div>
-
-            <!-- Limpieza automática + estadísticas -->
-            <div class="space-y-5">
-              <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <div class="flex items-center gap-2 mb-3">
-                  <lucide-icon [name]="RefreshCw" class="w-5 h-5 text-blue-600 dark:text-blue-400"></lucide-icon>
-                  <h3 class="font-black text-slate-800 dark:text-white">Limpieza automática</h3>
-                </div>
-                <p class="text-sm text-slate-500 dark:text-slate-400">
-                  Los respaldos se eliminan automáticamente según la retención configurada en
-                  <span class="font-bold text-slate-700 dark:text-slate-200">RETENCION_BACKUPS_DIAS</span>
-                  (30 días por defecto). El respaldo más reciente siempre se conserva.
-                </p>
-              </div>
-
-              <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm p-5">
-                <div class="flex items-center gap-2 mb-3">
-                  <lucide-icon [name]="Archive" class="w-5 h-5 text-blue-600 dark:text-blue-400"></lucide-icon>
-                  <h3 class="font-black text-slate-800 dark:text-white">Historial por día</h3>
-                </div>
-                @if ((stats()?.por_dia?.length ?? 0) === 0) {
-                  <p class="text-sm text-slate-400">Sin respaldos registrados.</p>
-                } @else {
-                  <div class="space-y-2">
-                    @for (d of stats()?.por_dia ?? []; track d.dia) {
-                      <div class="flex items-center justify-between text-sm">
-                        <span class="text-slate-600 dark:text-slate-300 font-semibold">{{ d.dia }}</span>
-                        <span class="text-slate-400 font-bold">{{ d.cantidad }} respaldo(s)</span>
-                      </div>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
-          </div>
-        }
-      }
+        </div>
+      </div>
     </div>
+  }
+</div>

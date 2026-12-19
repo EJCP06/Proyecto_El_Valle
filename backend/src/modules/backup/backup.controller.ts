@@ -49,15 +49,21 @@ export class BackupController {
     return { success: true, data: this.backup.estadisticas() };
   }
 
+  @Get('tablas')
+  async listarTablas() {
+    const data = await this.backup.listarTablas();
+    return { success: true, data };
+  }
+
   @Post()
   async crear(@Body() body: any, @Req() req: any) {
-    const { tipo = 'completo', tablas = [] } = body ?? {};
-    const data = await this.backup.crearBackup({ tipo, tablas });
+    const { tipo = 'completo', formato = 'dump', tablas = [] } = body ?? {};
+    const data = await this.backup.crearBackup({ tipo, formato, tablas });
 
     await this.audit.registrar({
       accion: 'CREAR BACKUP',
       entidad: 'BACKUP',
-      detalle: { archivo: data.archivo, tipo: data.tipo },
+      detalle: { archivo: data.archivo, tipo: data.tipo, formato: data.formato },
       req,
     });
 

@@ -1,6 +1,7 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../common/database/database.service';
 import { AuditService } from '../../common/audit/audit.service';
+import { BackupService } from '../backup/backup.service';
 
 const CLAVES_SEGURIDAD_UPSERT: Record<string, string> = {
   NOTIFICAR_BLOQUEO_RECURRENTE: 'Notificar al administrador en caso de bloqueo recurrente de IP',
@@ -12,6 +13,7 @@ export class ConfiguracionService {
   constructor(
     private readonly db: DatabaseService,
     private readonly audit: AuditService,
+    private readonly backup: BackupService,
   ) {}
 
   async getAll() {
@@ -75,39 +77,80 @@ export class ConfiguracionService {
   }
 
   async getNotificacionesSeguridad() {
+    const notificaciones: any[] = [];
+    const ahora = Date.now();
+
+    // 1. Recordatorio mensual de respaldo de base de datos (cada 30 días o si no existe ninguno)
+    try {
+      const statsBackup = this.backup.estadisticas();
+      const ultimo = statsBackup.ultimo_backup;
+      const mesActual = new Date().toISOString().slice(0, 7); // YYYY-MM
+
+      if (!ultimo) {
+        notificaciones.push({
+          id: `backup-mensual-inicial-${mesActual}`,
+          titulo: 'Respaldo mensual pendiente',
+          mensaje: 'Aún no existe ningún respaldo de la base de datos. Haz clic aquí para crear el respaldo del mes.',
+          fecha: new Date().toISOString(),
+          tipo: 'backup',
+          ruta: '/app/backup',
+          activa: true,
+        });
+      } else {
+        const diasTranscurridos = Math.floor(
+          (ahora - new Date(ultimo.creado_en).getTime()) / (1000 * 60 * 60 * 24),
+        );
+        if (diasTranscurridos >= 30) {
+          notificaciones.push({
+            id: `backup-mensual-${mesActual}`,
+            titulo: 'Recordatorio de respaldo mensual',
+            mensaje: `Han pasado ${diasTranscurridos} días desde el último respaldo (${ultimo.archivo}). Te recomendamos generar el respaldo de este mes.`,
+            fecha: new Date().toISOString(),
+            tipo: 'backup',
+            ruta: '/app/backup',
+            activa: true,
+          });
+        }
+      }
+    } catch {
+      /* si falla lectura de carpeta backups no bloquea las demás notificaciones */
+    }
+
+    // 2. Alertas de bloqueo recurrente de IPs
     const cfgRes = await this.db.query(
       `SELECT clave, valor FROM configuracion WHERE clave IN ('NOTIFICAR_BLOQUEO_RECURRENTE', 'MAX_INTENTOS_LOGIN')`,
     );
     const notificar = (cfgRes.rows.find((r) => r.clave === 'NOTIFICAR_BLOQUEO_RECURRENTE')?.valor ?? 'true') === 'true';
-    if (!notificar) {
-      return { success: true, data: [] };
+    if (notificar) {
+      const maxIntentos = Math.max(
+        1,
+        parseInt(cfgRes.rows.find((r) => r.clave === 'MAX_INTENTOS_LOGIN')?.valor ?? '3', 10) || 3,
+      );
+
+      const res = await this.db.query(
+        `SELECT ip, intentos_fallidos, bloqueada_hasta, actualizado_en
+           FROM ip_intentos
+          WHERE bloqueada_hasta IS NOT NULL OR intentos_fallidos >= $1
+          ORDER BY actualizado_en DESC
+          LIMIT 20`,
+        [maxIntentos],
+        { cache: false },
+      );
+
+      for (const r of res.rows) {
+        const activa = !!r.bloqueada_hasta && new Date(r.bloqueada_hasta).getTime() > ahora;
+        notificaciones.push({
+          id: `ip-lock-${r.ip}-${new Date(r.actualizado_en).getTime()}`,
+          titulo: activa ? 'Bloqueo activo de IP' : 'Bloqueo recurrente de IP',
+          mensaje: `La IP ${r.ip} registró ${r.intentos_fallidos} intentos fallidos de inicio de sesión y fue bloqueada temporalmente.`,
+          fecha: r.actualizado_en,
+          tipo: 'seguridad',
+          ruta: '/app/seguridad-red',
+          activa,
+        });
+      }
     }
-    const maxIntentos = Math.max(1, parseInt(cfgRes.rows.find((r) => r.clave === 'MAX_INTENTOS_LOGIN')?.valor ?? '3', 10) || 3);
 
-    const res = await this.db.query(
-      `SELECT ip, intentos_fallidos, bloqueada_hasta, actualizado_en
-         FROM ip_intentos
-        WHERE bloqueada_hasta IS NOT NULL OR intentos_fallidos >= $1
-        ORDER BY actualizado_en DESC
-        LIMIT 20`,
-      [maxIntentos],
-      { cache: false },
-    );
-
-    const ahora = Date.now();
-    const data = res.rows.map((r) => {
-      const activa = !!r.bloqueada_hasta && new Date(r.bloqueada_hasta).getTime() > ahora;
-      return {
-        id: `ip-lock-${r.ip}-${new Date(r.actualizado_en).getTime()}`,
-        titulo: activa ? 'Bloqueo activo de IP' : 'Bloqueo recurrente de IP',
-        mensaje: `La IP ${r.ip} registró ${r.intentos_fallidos} intentos fallidos de inicio de sesión y fue bloqueada temporalmente.`,
-        fecha: r.actualizado_en,
-        tipo: 'seguridad',
-        ruta: '/app/seguridad-red',
-        activa,
-      };
-    });
-
-    return { success: true, data };
+    return { success: true, data: notificaciones };
   }
 }
