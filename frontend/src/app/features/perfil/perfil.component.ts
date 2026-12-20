@@ -12,6 +12,7 @@ import {
   Shield,
   User,
   Mail,
+  Phone,
   Save,
   Plus,
   X,
@@ -47,6 +48,7 @@ export class PerfilComponent implements OnInit {
   readonly Shield = Shield;
   readonly User = User;
   readonly Mail = Mail;
+  readonly Phone = Phone;
   readonly Save = Save;
   readonly Plus = Plus;
   readonly X = X;
@@ -89,7 +91,7 @@ export class PerfilComponent implements OnInit {
     return councils.map((c) => c.nombre).join(', ');
   }
 
-  cuentaForm = { nombres: '', apellidos: '', tipoDocumento: 'V' as 'V' | 'E' | 'P', cedula: '', email: '', password: '' };
+  cuentaForm = { nombres: '', apellidos: '', tipoDocumento: 'V' as 'V' | 'E' | 'P', cedula: '', email: '', telefono: '', password: '' };
   cuentaSaving = signal(false);
   showEditModal = signal(false);
   modalError = signal('');
@@ -143,6 +145,7 @@ export class PerfilComponent implements OnInit {
         tipoDocumento: (u.tipoDocumento || 'V') as 'V' | 'E' | 'P',
         cedula: u.cedula || '',
         email: u.email,
+        telefono: u.telefono || '',
         password: '',
       };
     }
@@ -169,6 +172,7 @@ export class PerfilComponent implements OnInit {
     const nombres = this.cuentaForm.nombres.trim();
     const apellidos = this.cuentaForm.apellidos.trim();
     const email = this.cuentaForm.email.trim();
+    const telefono = this.cuentaForm.telefono.trim();
     const cedula = this.cuentaForm.cedula.trim();
     const tipoDocumento = this.cuentaForm.tipoDocumento || 'V';
     const password = this.cuentaForm.password;
@@ -185,6 +189,10 @@ export class PerfilComponent implements OnInit {
       this.modalError.set('Ingresa un correo electrónico válido.');
       return;
     }
+    if (!telefono) {
+      this.modalError.set('El número de teléfono es obligatorio.');
+      return;
+    }
     if (password && password.trim().length > 0) {
       const erroresPass = this.validarPassword(password);
       if (erroresPass.length > 0) {
@@ -196,11 +204,11 @@ export class PerfilComponent implements OnInit {
     const nombreCompleto = `${nombres} ${apellidos}`.trim();
     this.cuentaSaving.set(true);
     this.authSvc
-      .updateProfile(nombreCompleto, email, nombres, apellidos, tipoDocumento, cedula, password)
+      .updateProfile(nombreCompleto, email, nombres, apellidos, tipoDocumento, cedula, password, telefono)
       .subscribe({
         next: () => {
           this.cuentaSaving.set(false);
-          this.cuentaForm = { nombres, apellidos, tipoDocumento, cedula, email, password: '' };
+          this.cuentaForm = { nombres, apellidos, tipoDocumento, cedula, email, telefono, password: '' };
           this.closeEditModal();
           this.notify.success('Perfil actualizado', 'Tus datos de cuenta se guardaron correctamente.');
         },

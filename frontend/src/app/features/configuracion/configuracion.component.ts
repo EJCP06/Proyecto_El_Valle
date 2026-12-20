@@ -55,15 +55,35 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     { clave: 'activo', titulo: 'Estado', tipo: 'estado' },
   ];
 
-  readonly camposFormulario: CampoFormulario<{ nombre: string }>[] = [
-    {
-      clave: 'nombre',
-      etiqueta: 'Nombre',
-      requerido: true,
-      placeholder: 'Nombre del nuevo elemento',
-      maxlength: 150,
-    },
-  ];
+  get esPreguntasSeguridad(): boolean {
+    return this.seccion() === 'preguntas-seguridad';
+  }
+
+  get camposFormulario(): CampoFormulario<{ nombre: string }>[] {
+    return [
+      {
+        clave: 'nombre',
+        etiqueta: this.esPreguntasSeguridad ? 'Pregunta' : 'Nombre',
+        requerido: true,
+        placeholder: this.esPreguntasSeguridad
+          ? 'Escribe la nueva pregunta de seguridad...'
+          : 'Nombre del nuevo elemento',
+        maxlength: 150,
+      },
+    ];
+  }
+
+  get textoBotonCrear(): string {
+    if (!this.canCreateCatalogo()) return '';
+    return this.esPreguntasSeguridad ? 'Nueva pregunta' : 'Agregar';
+  }
+
+  get tituloModal(): string {
+    if (this.esPreguntasSeguridad) {
+      return this.editingId() ? 'Editar pregunta' : 'Nueva pregunta';
+    }
+    return this.editingId() ? 'Editar elemento' : 'Agregar elemento';
+  }
 
   catalogoItems = signal<CatalogoItem[]>([]);
   loadingCatalogo = signal(false);

@@ -180,14 +180,25 @@
                   </div>
                 </div>
 
-                <!-- Fila 2: Correo (más largo) + Rol -->
-                <div class="lg:col-span-2 space-y-1.5">
+                <!-- Fila 2: Correo + Teléfono + Rol -->
+                <div class="space-y-1.5">
                   <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Correo electrónico <span class="text-red-500">*</span></label>
                   <div class="relative">
                     <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                       <lucide-icon [name]="Mail" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
                     </div>
                     <input [(ngModel)]="form.email" name="email" type="email" autocomplete="off" required placeholder="correo@elvalle.com"
+                      class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Teléfono <span class="text-red-500">*</span></label>
+                  <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <lucide-icon [name]="Phone" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                    </div>
+                    <input [(ngModel)]="form.telefono" name="telefono" type="tel" required maxlength="30" placeholder="Ej: 0414-1234567"
                       class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
                   </div>
                 </div>
@@ -351,14 +362,25 @@
                         </div>
                       </div>
 
-                      <!-- Fila 2: Correo (más largo) + Rol -->
-                      <div class="lg:col-span-2 space-y-1.5">
+                      <!-- Fila 2: Correo + Teléfono + Rol -->
+                      <div class="space-y-1.5">
                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Correo electrónico</label>
                         <div class="relative">
                           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <lucide-icon [name]="Mail" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
                           </div>
                           <input type="text" readonly [value]="vu.email"
+                            class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"/>
+                        </div>
+                      </div>
+
+                      <div class="space-y-1.5">
+                        <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Teléfono</label>
+                        <div class="relative">
+                          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <lucide-icon [name]="Phone" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                          </div>
+                          <input type="text" readonly [value]="vu.telefono || 'Sin registrar'"
                             class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"/>
                         </div>
                       </div>

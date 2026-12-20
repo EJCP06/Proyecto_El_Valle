@@ -224,6 +224,7 @@ export class AuthService {
           tipoDocumento: usuario.tipo_documento,
           cedula: usuario.cedula,
           email: usuario.email,
+          telefono: usuario.telefono,
           rol: usuario.rol,
           activo: usuario.activo,
         },
@@ -250,7 +251,7 @@ export class AuthService {
     const res = await this.db.query(
       `SELECT id, nombre, nombres, apellidos,
               tipo_documento as "tipoDocumento", cedula,
-              email, rol, activo, created_at
+              email, telefono, rol, activo, created_at
          FROM usuarios WHERE id = $1`,
       [userId],
     );
@@ -284,8 +285,17 @@ export class AuthService {
   }
 
   async updateProfile(userId: number, dto: UpdateProfileDto, req: any) {
-    const { nombre, nombres, apellidos, tipoDocumento, cedula, email, password } = dto;
-    if (!nombre && !nombres && !apellidos && !email && cedula === undefined && tipoDocumento === undefined && !password) {
+    const { nombre, nombres, apellidos, tipoDocumento, cedula, email, telefono, password } = dto;
+    if (
+      !nombre &&
+      !nombres &&
+      !apellidos &&
+      !email &&
+      telefono === undefined &&
+      cedula === undefined &&
+      tipoDocumento === undefined &&
+      !password
+    ) {
       throw new HttpException(
         { success: false, message: 'Nombre o correo requeridos' },
         HttpStatus.BAD_REQUEST,
@@ -295,7 +305,7 @@ export class AuthService {
     const actualRes = await this.db.query(
       `SELECT id, nombre, nombres, apellidos,
               tipo_documento as "tipoDocumento", cedula,
-              email, rol, activo, created_at
+              email, telefono, rol, activo, created_at
          FROM usuarios WHERE id = $1`,
       [userId],
     );
@@ -311,6 +321,7 @@ export class AuthService {
         ? [nuevosNombres, nuevosApellidos].filter(Boolean).join(' ').trim()
         : String(nombre ?? usuario.nombre).trim();
     const nuevoEmail = String(email ?? usuario.email).trim().toLowerCase();
+    const nuevoTelefono = telefono !== undefined ? (String(telefono).trim() || null) : usuario.telefono;
     const nuevaCedula = cedula !== undefined ? (String(cedula).trim() || null) : usuario.cedula;
     const nuevoTipoDoc =
       tipoDocumento !== undefined
@@ -363,9 +374,10 @@ export class AuthService {
                 tipo_documento = $4,
                 cedula = $5,
                 email = $6,
+                telefono = $7,
                 updated_at = CURRENT_TIMESTAMP
-          WHERE id = $7
-          RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, rol, activo, created_at`,
+          WHERE id = $8
+          RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, telefono, rol, activo, created_at`,
         [
           nuevoNombre,
           nuevosNombres || nuevoNombre,
@@ -373,6 +385,7 @@ export class AuthService {
           nuevaCedula ? (nuevoTipoDoc || 'V') : nuevoTipoDoc,
           nuevaCedula,
           nuevoEmail,
+          nuevoTelefono,
           usuario.id,
         ],
       );

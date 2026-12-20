@@ -289,6 +289,7 @@ export class AuthService {
     tipoDocumento?: 'V' | 'E' | 'P',
     cedula?: string,
     password?: string,
+    telefono?: string,
   ): Observable<ApiResponse<AuthUser>> {
     const body: Record<string, any> = {
       nombre,
@@ -297,6 +298,7 @@ export class AuthService {
       tipoDocumento,
       cedula,
       email,
+      telefono,
     };
     if (password && password.trim().length > 0) {
       body['password'] = password;

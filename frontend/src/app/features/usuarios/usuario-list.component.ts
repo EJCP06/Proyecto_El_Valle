@@ -20,6 +20,7 @@ import {
   User,
   CreditCard,
   Mail,
+  Phone,
   Shield,
   Building2,
   KeyRound,
@@ -76,6 +77,7 @@ export class UsuarioListComponent implements OnInit {
   readonly User = User;
   readonly CreditCard = CreditCard;
   readonly Mail = Mail;
+  readonly Phone = Phone;
   readonly Shield = Shield;
   readonly Building2 = Building2;
   readonly KeyRound = KeyRound;
@@ -120,6 +122,11 @@ export class UsuarioListComponent implements OnInit {
       },
     },
     { clave: 'email', titulo: 'Correo' },
+    {
+      clave: 'telefono',
+      titulo: 'Teléfono',
+      valor: (u) => (u.telefono || '').trim() || '—',
+    },
     { clave: 'rol', titulo: 'Rol' },
     { clave: 'activo', titulo: 'Estado', tipo: 'estado' },
   ];
@@ -269,6 +276,7 @@ export class UsuarioListComponent implements OnInit {
         { valor: 'apellidos', etiqueta: 'Apellidos' },
         { valor: 'cedula', etiqueta: 'Cédula/Documento' },
         { valor: 'email', etiqueta: 'Correo' },
+        { valor: 'telefono', etiqueta: 'Teléfono' },
         { valor: 'rol', etiqueta: 'Rol' },
       ],
       alCambiar: (valor) => {
@@ -292,13 +300,15 @@ export class UsuarioListComponent implements OnInit {
       const matchApellidos = apellidos.includes(q);
       const matchCedula = doc.includes(q) || (u.cedula || '').toLowerCase().includes(q);
       const matchEmail = (u.email || '').toLowerCase().includes(q);
+      const matchTelefono = (u.telefono || '').toLowerCase().includes(q);
       const matchRol = (u.rol || '').toLowerCase().includes(q);
       if (this.searchFilter === 'nombres') return matchNombres;
       if (this.searchFilter === 'apellidos') return matchApellidos;
       if (this.searchFilter === 'cedula') return matchCedula;
       if (this.searchFilter === 'email') return matchEmail;
+      if (this.searchFilter === 'telefono') return matchTelefono;
       if (this.searchFilter === 'rol') return matchRol;
-      return matchNombres || matchApellidos || matchCedula || matchEmail || matchRol;
+      return matchNombres || matchApellidos || matchCedula || matchEmail || matchTelefono || matchRol;
     });
   }
 
@@ -343,6 +353,7 @@ export class UsuarioListComponent implements OnInit {
     tipoDocumento: 'V',
     cedula: '',
     email: '',
+    telefono: '',
     rol: 'vocero',
     activo: true,
   };
@@ -494,6 +505,7 @@ export class UsuarioListComponent implements OnInit {
       tipoDocumento: 'V',
       cedula: '',
       email: '',
+      telefono: '',
       rol: undefined,
       activo: true,
     };
@@ -515,6 +527,7 @@ export class UsuarioListComponent implements OnInit {
       apellidos: u.apellidos ?? parts.slice(1).join(' '),
       tipoDocumento: u.tipoDocumento || 'V',
       cedula: u.cedula || '',
+      telefono: u.telefono || '',
     };
     this.password = '';
     this.showPassword.set(false);
@@ -593,6 +606,7 @@ export class UsuarioListComponent implements OnInit {
       apellidos: u.apellidos ?? parts.slice(1).join(' '),
       tipoDocumento: u.tipoDocumento || null,
       cedula: u.cedula || '',
+      telefono: u.telefono || '',
     });
     this.viewConsejoNombre.set(u.rol === 'administrador' ? 'Todos (Global)' : 'Cargando...');
     this.viewPreguntas.set([]);
@@ -680,6 +694,7 @@ export class UsuarioListComponent implements OnInit {
     const nombres = (this.form.nombres || '').trim();
     const apellidos = (this.form.apellidos || '').trim();
     const cedula = (this.form.cedula || '').trim();
+    const telefono = (this.form.telefono || '').trim();
     const tipoDocumento = (this.form.tipoDocumento || 'V') as 'V' | 'E' | 'P';
 
     if (!nombres || !apellidos) {
@@ -688,6 +703,10 @@ export class UsuarioListComponent implements OnInit {
     }
     if (!cedula) {
       this.modalError.set('La cédula o documento de identidad es obligatorio.');
+      return;
+    }
+    if (!telefono) {
+      this.modalError.set('El número de teléfono es obligatorio.');
       return;
     }
     if (!this.form.rol) {
@@ -734,6 +753,7 @@ export class UsuarioListComponent implements OnInit {
       nombre: `${nombres} ${apellidos}`.trim(),
       tipoDocumento,
       cedula,
+      telefono: (this.form.telefono || '').trim(),
     };
     if (this.password) basePayload.password = this.password;
     if (this.form.rol !== 'administrador') {

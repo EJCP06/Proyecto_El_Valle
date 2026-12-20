@@ -62,77 +62,100 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="space-y-1.5">
-            <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
-              Nombres
-            </label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <lucide-icon [name]="User" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
-              </div>
-              <input
-                [value]="cuentaForm.nombres || '—'"
-                type="text"
-                readonly
-                class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
-              />
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
-              Apellidos
-            </label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <lucide-icon [name]="User" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
-              </div>
-              <input
-                [value]="cuentaForm.apellidos || '—'"
-                type="text"
-                readonly
-                class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
-              />
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
-              Cédula / Documento
-            </label>
-            <div class="h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324] overflow-hidden">
-              <div class="px-3 h-full bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm border-r border-[#CBD5E1] dark:border-[#3B5278] flex items-center">
-                {{ user()?.tipoDocumento || '—' }}
-              </div>
-              <div class="relative flex-1">
-                <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
-                  <lucide-icon [name]="CreditCard" class="w-4 h-4 text-[#64748B] dark:text-slate-400"></lucide-icon>
+        <div class="space-y-4">
+          <!-- Fila 1: Nombres, Apellidos, Cédula -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                Nombres
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <lucide-icon [name]="User" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
                 </div>
                 <input
-                  [value]="cuentaForm.cedula || 'Sin registrar'"
+                  [value]="cuentaForm.nombres || '—'"
                   type="text"
                   readonly
-                  class="w-full h-full pl-8 pr-3 bg-transparent border-0 text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
                 />
               </div>
             </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                Apellidos
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <lucide-icon [name]="User" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
+                </div>
+                <input
+                  [value]="cuentaForm.apellidos || '—'"
+                  type="text"
+                  readonly
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                />
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                Cédula / Documento
+              </label>
+              <div class="h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324] overflow-hidden">
+                <div class="px-3 h-full bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm border-r border-[#CBD5E1] dark:border-[#3B5278] flex items-center">
+                  {{ user()?.tipoDocumento || '—' }}
+                </div>
+                <div class="relative flex-1">
+                  <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                    <lucide-icon [name]="CreditCard" class="w-4 h-4 text-[#64748B] dark:text-slate-400"></lucide-icon>
+                  </div>
+                  <input
+                    [value]="cuentaForm.cedula || 'Sin registrar'"
+                    type="text"
+                    readonly
+                    class="w-full h-full pl-8 pr-3 bg-transparent border-0 text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
-          <div class="space-y-1.5">
-            <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
-              Correo electrónico
-            </label>
-            <div class="relative">
-              <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <lucide-icon [name]="Mail" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
+          <!-- Fila 2: Correo electrónico y Teléfono -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                Correo electrónico
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <lucide-icon [name]="Mail" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
+                </div>
+                <input
+                  [value]="cuentaForm.email || '—'"
+                  type="email"
+                  readonly
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                />
               </div>
-              <input
-                [value]="cuentaForm.email || '—'"
-                type="email"
-                readonly
-                class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
-              />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                Teléfono
+              </label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <lucide-icon [name]="Phone" [size]="16" class="text-[#64748B] dark:text-slate-400"></lucide-icon>
+                </div>
+                <input
+                  [value]="cuentaForm.telefono || 'Sin registrar'"
+                  type="text"
+                  readonly
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -341,14 +364,25 @@
               </div>
             </div>
 
-            <!-- Fila 2: Correo electrónico (más largo) + Contraseña (opcional) -->
-            <div class="lg:col-span-2 space-y-1.5">
+            <!-- Fila 2: Correo electrónico + Teléfono + Contraseña (opcional) -->
+            <div class="space-y-1.5">
               <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Correo electrónico <span class="text-red-500">*</span></label>
               <div class="relative">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                   <lucide-icon [name]="Mail" class="w-4 h-4 text-slate-400"></lucide-icon>
                 </div>
                 <input [(ngModel)]="cuentaForm.email" name="modalEmail" type="email" autocomplete="off" required placeholder="correo@elvalle.com"
+                  class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Teléfono <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <lucide-icon [name]="Phone" class="w-4 h-4 text-slate-400"></lucide-icon>
+                </div>
+                <input [(ngModel)]="cuentaForm.telefono" name="modalTelefono" type="tel" required maxlength="30" placeholder="Ej: 0414-1234567"
                   class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
               </div>
             </div>

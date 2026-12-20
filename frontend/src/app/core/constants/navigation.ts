@@ -41,7 +41,6 @@ export const NAV_ITEMS: NavItem[] = [
       { label: 'Ocupaciones', icon: List, route: '/app/catalogos/ocupaciones' },
       { label: 'Tipos de Vivienda', icon: List, route: '/app/catalogos/tipos-vivienda' },
       { label: 'Tipos de Discapacidad', icon: List, route: '/app/catalogos/tipos-discapacidad' },
-      { label: 'Preguntas de Seguridad', icon: HelpCircle, route: '/app/catalogos/preguntas-seguridad' },
     ]
   },
   {
@@ -50,6 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
     children: [
       { label: 'Perfil', icon: User, route: '/app/perfil' },
       { label: 'Usuarios', icon: Users, route: '/app/usuarios', roles: ['administrador', 'coordinador'] },
+      { label: 'Preguntas de Seguridad', icon: HelpCircle, route: '/app/catalogos/preguntas-seguridad' },
       { label: 'Permisología', icon: KeyRound, route: '/app/permisologia', roles: ['administrador'] },
       { label: 'Auditoría', icon: ShieldCheck, route: '/app/auditoria', roles: ['administrador'] },
       { label: 'Seguridad de Red', icon: Network, route: '/app/seguridad-red', roles: ['administrador'] },

@@ -8,8 +8,8 @@
         (toggleInactivos)="toggleMostrarDesactivados()"
         [mostrarBusqueda]="true"
         [busqueda]="searchQuery"
-        placeholderBusqueda="Buscar elemento..."
-        [textoBoton]="canCreateCatalogo() ? 'Agregar' : ''"
+        [placeholderBusqueda]="esPreguntasSeguridad ? 'Buscar pregunta...' : 'Buscar elemento...'"
+        [textoBoton]="textoBotonCrear"
         (busquedaChange)="onSearchChange($event)"
         (crear)="openCreate()"
       ></app-cabecera-pagina>
@@ -66,12 +66,12 @@
 
     <app-modal-formulario
       [abierto]="showForm()"
-      [titulo]="editingId() ? 'Editar elemento' : 'Agregar elemento'"
+      [titulo]="tituloModal"
       [subtitulo]="tituloCatalogo()"
       [campos]="camposFormulario"
       [modelo]="form"
       [columnas]="1"
-      ancho="sm"
+      [ancho]="esPreguntasSeguridad ? 'md' : 'sm'"
       [guardando]="saving()"
       (cerrar)="cancelNew()"
       (guardar)="save()"

@@ -39,6 +39,10 @@ export class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
+  telefono?: string;
+
+  @IsOptional()
+  @IsString()
   password?: string;
 }
 
@@ -77,6 +81,10 @@ export class CreateUserDto {
   @IsString()
   @IsNotEmpty()
   email: string;
+
+  @IsOptional()
+  @IsString()
+  telefono?: string;
 
   @IsString()
   @IsNotEmpty()
@@ -127,6 +135,10 @@ export class UpdateUserDto {
   @IsOptional()
   @IsString()
   email?: string;
+
+  @IsOptional()
+  @IsString()
+  telefono?: string;
 
   @IsOptional()
   @IsString()

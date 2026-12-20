@@ -48,7 +48,7 @@ export class UsuariosService {
     const res = await this.db.query(
       `SELECT id, nombre, nombres, apellidos,
               tipo_documento as "tipoDocumento", cedula,
-              email, rol, activo, created_at
+              email, telefono, rol, activo, created_at
          FROM usuarios WHERE id = $1`,
       [id],
     );
@@ -67,7 +67,7 @@ export class UsuariosService {
         this.db.query(
           `SELECT id, nombre, nombres, apellidos,
                   tipo_documento as "tipoDocumento", cedula,
-                  email, rol, activo, created_at, telegram_chat_id
+                  email, telefono, rol, activo, created_at, telegram_chat_id
              FROM usuarios
             WHERE ($1::int IS NULL OR id != $1)
             ORDER BY id DESC LIMIT $2 OFFSET $3`,
@@ -90,7 +90,7 @@ export class UsuariosService {
       this.db.query(
         `SELECT DISTINCT u.id, u.nombre, u.nombres, u.apellidos,
                 u.tipo_documento as "tipoDocumento", u.cedula,
-                u.email, u.rol, u.activo, u.created_at, u.telegram_chat_id
+                u.email, u.telefono, u.rol, u.activo, u.created_at, u.telegram_chat_id
            FROM usuarios u
            INNER JOIN usuarios_consejos uc ON uc.usuario_id = u.id AND uc.activo = TRUE
            INNER JOIN usuarios_consejos mine ON mine.consejo_id = uc.consejo_id AND mine.usuario_id = $1 AND mine.activo = TRUE
@@ -320,6 +320,7 @@ export class UsuariosService {
       tipoDocumento,
       cedula,
       email,
+      telefono,
       password,
       rol,
       activo,
@@ -363,13 +364,15 @@ export class UsuariosService {
       );
     }
 
+    const telefonoLimpio = (telefono ?? '').trim() || null;
+
     const hash = await bcrypt.hash(password, 10);
     let res;
     try {
       res = await this.db.query(
-        `INSERT INTO usuarios (nombre, nombres, apellidos, tipo_documento, cedula, email, password, rol, activo)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, rol, activo, created_at`,
+        `INSERT INTO usuarios (nombre, nombres, apellidos, tipo_documento, cedula, email, telefono, password, rol, activo)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, telefono, rol, activo, created_at`,
         [
           nombreCompleto,
           nombresLimpio || nombreCompleto,
@@ -377,6 +380,7 @@ export class UsuariosService {
           tipoDocLimpio,
           cedulaLimpia,
           email,
+          telefonoLimpio,
           hash,
           rolFinal,
           activo !== undefined ? activo : true,
@@ -428,6 +432,7 @@ export class UsuariosService {
       tipoDocumento,
       cedula,
       email,
+      telefono,
       rol,
       activo,
       password,
@@ -455,6 +460,7 @@ export class UsuariosService {
         : nombre ?? actual.nombre;
 
     const cedulaFinal = cedula !== undefined ? (cedula.trim() || null) : actual.cedula;
+    const telefonoFinal = telefono !== undefined ? (telefono.trim() || null) : actual.telefono;
     const tipoDocFinal =
       tipoDocumento !== undefined
         ? (tipoDocumento ? tipoDocumento.toUpperCase() : null)
@@ -487,11 +493,12 @@ export class UsuariosService {
                 tipo_documento = $4,
                 cedula         = $5,
                 email          = COALESCE($6, email),
-                rol            = COALESCE($7, rol),
-                activo         = COALESCE($8, activo),
+                telefono       = $7,
+                rol            = COALESCE($8, rol),
+                activo         = COALESCE($9, activo),
                 updated_at     = CURRENT_TIMESTAMP
-          WHERE id = $9
-          RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, rol, activo, created_at`,
+          WHERE id = $10
+          RETURNING id, nombre, nombres, apellidos, tipo_documento as "tipoDocumento", cedula, email, telefono, rol, activo, created_at`,
         [
           nombreFinal,
           nombresFinal,
@@ -499,6 +506,7 @@ export class UsuariosService {
           cedulaFinal ? (tipoDocFinal || 'V') : tipoDocFinal,
           cedulaFinal,
           email ?? null,
+          telefonoFinal,
           rol ?? null,
           activo !== undefined ? activo : null,
           id,
@@ -538,6 +546,7 @@ export class UsuariosService {
       !nombres &&
       !apellidos &&
       !email &&
+      telefono === undefined &&
       !rol &&
       !password &&
       !Array.isArray(consejoIds) &&

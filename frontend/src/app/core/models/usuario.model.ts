@@ -7,6 +7,7 @@ export interface Usuario {
   tipoDocumento?: 'V' | 'E' | 'P' | null;
   cedula?: string | null;
   email: string;
+  telefono?: string | null;
   rol: 'administrador' | 'coordinador' | 'vocero';
   activo: boolean;
   telegram_chat_id?: string | null;
