@@ -265,13 +265,16 @@ export class FormulariosService {
     const params: any[] = [limit, offset];
     let sql = `
       SELECT a.id, a.formulario_id as "formularioId", a.familia_id as "familiaId",
+             a.miembro_id as "miembroId",
              a.estado, a.created_at as "createdAt",
              f.nombre as familia_nombre,
+             m.nombre as miembro_nombre, m.apellido as miembro_apellido,
              form.titulo as formulario_titulo,
              form.alcance as formulario_alcance
         FROM asignaciones a
         INNER JOIN familias f ON a.familia_id = f.id
-        INNER JOIN formularios form ON a.formulario_id = form.id`;
+        INNER JOIN formularios form ON a.formulario_id = form.id
+        LEFT JOIN miembros m ON a.miembro_id = m.id`;
     if (!esAdmin(user.rol)) {
       sql += `
         WHERE f.consejo_id IN (
@@ -288,9 +291,13 @@ export class FormulariosService {
         id: row.id,
         formularioId: row.formularioId,
         familiaId: row.familiaId,
+        miembroId: row.miembroId ?? null,
         estado: row.estado,
         createdAt: row.createdAt,
         familia: { id: row.familiaId, nombre: row.familia_nombre },
+        miembro: row.miembroId
+          ? { id: row.miembroId, nombre: row.miembro_nombre, apellido: row.miembro_apellido }
+          : null,
         formulario: {
           id: row.formularioId,
           titulo: row.formulario_titulo,
@@ -305,14 +312,17 @@ export class FormulariosService {
     const params: any[] = [id];
     let sql = `
       SELECT a.id, a.formulario_id as "formularioId", a.familia_id as "familiaId",
+             a.miembro_id as "miembroId",
              a.estado, a.created_at as "createdAt",
              f.nombre as familia_nombre,
+             m.nombre as miembro_nombre, m.apellido as miembro_apellido,
              form.titulo as formulario_titulo,
              form.descripcion as formulario_descripcion,
              form.alcance as formulario_alcance
         FROM asignaciones a
         INNER JOIN familias f ON a.familia_id = f.id
         INNER JOIN formularios form ON a.formulario_id = form.id
+        LEFT JOIN miembros m ON a.miembro_id = m.id
        WHERE a.id = $1`;
     if (!esAdmin(user.rol)) {
       sql += `
@@ -329,9 +339,13 @@ export class FormulariosService {
       id: row.id,
       formularioId: row.formularioId,
       familiaId: row.familiaId,
+      miembroId: row.miembroId ?? null,
       estado: row.estado,
       createdAt: row.createdAt,
       familia: { id: row.familiaId, nombre: row.familia_nombre },
+      miembro: row.miembroId
+        ? { id: row.miembroId, nombre: row.miembro_nombre, apellido: row.miembro_apellido }
+        : null,
       formulario: {
         id: row.formularioId,
         titulo: row.formulario_titulo,
@@ -379,17 +393,23 @@ export class FormulariosService {
 
     const res = await this.db.query(
       `SELECT a.id, a.formulario_id as "formularioId", a.familia_id as "familiaId",
-              a.estado, a.created_at as "createdAt",
+              a.miembro_id as "asignacionMiembroId",
+              a.estado as "asignacionEstado", a.created_at as "createdAt",
               form.titulo as formulario_titulo,
               form.alcance as formulario_alcance,
               form.descripcion as formulario_descripcion,
               f.nombre as familia_nombre,
-              m.id as miembro_id, m.nombre as miembro_nombre, m.apellido as miembro_apellido
+              m.id as miembro_id, m.nombre as miembro_nombre, m.apellido as miembro_apellido,
+              (r.id IS NOT NULL) as respondido
          FROM asignaciones a
          INNER JOIN formularios form ON a.formulario_id = form.id
          INNER JOIN familias f ON a.familia_id = f.id
-         LEFT JOIN miembros m ON m.familia_id = a.familia_id
-        WHERE a.familia_id = $1
+         LEFT JOIN miembros m ON (
+           (a.miembro_id IS NOT NULL AND m.id = a.miembro_id)
+           OR (a.miembro_id IS NULL AND m.familia_id = a.familia_id)
+         )
+         LEFT JOIN respuestas r ON r.asignacion_id = a.id AND r.miembro_id = m.id
+        WHERE a.familia_id = $1 AND form.activo = TRUE
         ORDER BY form.titulo, m.jefe_familia DESC, m.id ASC`,
       [familiaId],
     );
@@ -410,25 +430,33 @@ export class FormulariosService {
           respondidos: 0,
         };
       }
+      const estadoItem = row.miembro_id
+        ? (row.respondido ? 'completado' : 'pendiente')
+        : row.asignacionEstado;
       grouped[fId].asignaciones.push({
         id: row.id,
         formularioId: fId,
         familiaId: row.familiaId,
-        estado: row.estado,
+        miembroId: row.miembro_id ?? row.asignacionMiembroId ?? null,
+        estado: estadoItem,
         createdAt: row.createdAt,
         familia: { id: row.familiaId, nombre: row.familia_nombre },
         miembro: row.miembro_id
           ? { id: row.miembro_id, nombre: row.miembro_nombre, apellido: row.miembro_apellido }
           : null,
       });
-      if (row.miembro_id) grouped[fId].totalMiembros++;
-      if (row.estado === 'completado') grouped[fId].respondidos++;
+      if (row.miembro_id) {
+        grouped[fId].totalMiembros++;
+        if (row.respondido) grouped[fId].respondidos++;
+      } else if (row.asignacionEstado === 'completado') {
+        grouped[fId].respondidos++;
+      }
     }
     return { success: true, data: Object.values(grouped) };
   }
 
   async asignar(body: any, user: any) {
-    const { formularioId, familiaId } = body || {};
+    const { formularioId, familiaId, miembroId } = body || {};
     if (!formularioId || !familiaId) {
       throw badRequest('Formulario y familia son requeridos');
     }
@@ -446,14 +474,30 @@ export class FormulariosService {
       );
     }
 
+    let miembroAsignado: number | null = null;
+    if (formulario.alcance === 'individual') {
+      const parsedMiembro = Number(miembroId);
+      if (!Number.isInteger(parsedMiembro) || parsedMiembro <= 0) {
+        throw badRequest('Debes seleccionar un miembro específico para asignar un formulario individual', 'MEMBER_REQUIRED');
+      }
+      const mRes = await this.db.query(
+        'SELECT id FROM miembros WHERE id = $1 AND familia_id = $2 LIMIT 1',
+        [parsedMiembro, famId],
+      );
+      if (mRes.rows.length === 0) {
+        throw badRequest('El miembro seleccionado no pertenece a la familia', 'MEMBER_FAMILY_MISMATCH');
+      }
+      miembroAsignado = parsedMiembro;
+    }
+
     const res = await this.db.query(
-      `INSERT INTO asignaciones (formulario_id, familia_id)
-       VALUES ($1, $2)
-       ON CONFLICT (formulario_id, familia_id)
+      `INSERT INTO asignaciones (formulario_id, familia_id, miembro_id)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (formulario_id, familia_id, (COALESCE(miembro_id, 0)))
        DO UPDATE SET estado = 'pendiente'
        RETURNING id, formulario_id as "formularioId", familia_id as "familiaId",
-                 estado, created_at as "createdAt"`,
-      [formId, famId],
+                 miembro_id as "miembroId", estado, created_at as "createdAt"`,
+      [formId, famId, miembroAsignado],
     );
     return { success: true, data: res.rows[0] };
   }
@@ -494,7 +538,8 @@ export class FormulariosService {
       await cliente.query('BEGIN');
 
       const asigQuery = `
-        SELECT a.id, a.familia_id as "familiaId", f.consejo_id as "consejoId",
+        SELECT a.id, a.familia_id as "familiaId", a.miembro_id as "asignacionMiembroId",
+               f.consejo_id as "consejoId",
                f.activo as "familiaActiva",
                form.alcance as "alcance",
                form.activo as "formularioActivo"
@@ -531,11 +576,20 @@ export class FormulariosService {
         throw badRequest('Esta familia está desactivada', 'FAMILY_INACTIVE');
       }
 
-      if (asig.alcance === 'individual' && miembro === null) {
-        throw badRequest('Debes seleccionar un miembro para responder un formulario individual', 'MEMBER_REQUIRED');
-      }
-      if (asig.alcance === 'familiar' && miembro !== null) {
-        throw badRequest('Un formulario familiar no requiere seleccionar un miembro', 'MEMBER_NOT_ALLOWED');
+      if (asig.alcance === 'individual') {
+        if (asig.asignacionMiembroId) {
+          if (miembro !== null && miembro !== asig.asignacionMiembroId) {
+            throw badRequest(
+              'Esta asignación individual pertenece a otro miembro de la familia',
+              'MEMBER_MISMATCH',
+            );
+          }
+          miembro = asig.asignacionMiembroId;
+        } else if (miembro === null) {
+          throw badRequest('Debes seleccionar un miembro para responder un formulario individual', 'MEMBER_REQUIRED');
+        }
+      } else if (asig.alcance === 'familiar' && miembro === null) {
+        throw badRequest('Debes seleccionar el miembro de la familia que responde este formulario', 'MEMBER_REQUIRED');
       }
 
       if (miembro !== null) {
@@ -591,8 +645,8 @@ export class FormulariosService {
         [asignacionId, miembro, JSON.stringify(respuestas)],
       );
 
-      let marcarCompletado = true;
-      if (asig.alcance === 'individual') {
+      let nuevoEstado: 'completado' | 'en_progreso' = 'completado';
+      if (asig.alcance === 'familiar') {
         const [{ rows: totalMiembros }, { rows: respondidos }] = await Promise.all([
           cliente.query('SELECT COUNT(*)::int AS total FROM miembros WHERE familia_id = $1', [asig.familiaId]),
           cliente.query(
@@ -602,12 +656,10 @@ export class FormulariosService {
         ]);
         const tot = totalMiembros[0]?.total ?? 0;
         const resp = respondidos[0]?.total ?? 0;
-        marcarCompletado = tot > 0 && resp >= tot;
+        nuevoEstado = tot > 0 && resp >= tot ? 'completado' : 'en_progreso';
       }
 
-      if (marcarCompletado) {
-        await cliente.query(`UPDATE asignaciones SET estado = 'completado' WHERE id = $1`, [asignacionId]);
-      }
+      await cliente.query(`UPDATE asignaciones SET estado = $2 WHERE id = $1`, [asignacionId, nuevoEstado]);
       await cliente.query('COMMIT');
       return { success: true, data: res.rows[0] };
     } catch (error) {

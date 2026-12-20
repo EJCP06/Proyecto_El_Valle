@@ -36,7 +36,7 @@
                 <lucide-icon [name]="Eye" class="w-4 h-4"></lucide-icon>
               </button>
             }
-            @if (canViewFormularios()) {
+            @if (canViewFormularios() && (f.formulariosAsignadosCount ?? 0) > 0) {
               <button (click)="openFormularios(f)" aria-label="Formularios asignados" title="Formularios asignados" class="p-2 text-slate-400 hover:text-violet-600 hover:bg-violet-100 hover:shadow-[0_2px_10px_-3px_rgba(139,92,246,0.4)] dark:hover:bg-violet-900/30 rounded-xl transition-all cursor-pointer">
                 <lucide-icon [name]="ClipboardList" class="w-4 h-4"></lucide-icon>
               </button>
@@ -429,9 +429,9 @@
                 </div>
               }
 
-              @if (responderFormulario()!.alcance === 'individual' && !responderMiembroId()) {
+              @if (!responderMiembroId()) {
                 <div class="form-card">
-                  <p class="form-desc">Este formulario es individual. Selecciona el miembro al que corresponde:</p>
+                  <p class="form-desc">Selecciona el miembro de la familia que responde este formulario:</p>
                   @if (responderMiembros().length === 0) {
                     <p class="form-desc">No hay miembros registrados en esta familia.</p>
                   } @else {
@@ -455,29 +455,65 @@
                           class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm"></textarea>
                       } @else if (campo.tipo === 'select') {
                         <app-autocomplete-select [name]="campo.id" [(ngModel)]="responderRespuestas[campo.id]" [options]="campoSelectOptions(campo)" placeholder="Seleccione..."></app-autocomplete-select>
-                      } @else if (campo.tipo === 'radio' || campo.tipo === 'yes_no') {
+                      } @else if (campo.tipo === 'radio') {
                         <div class="yesno-group">
                           @for (op of campo.opciones ?? []; track op) {
                             <label class="yesno-option">
                               <input type="radio" [name]="campo.id" [value]="op" [(ngModel)]="responderRespuestas[campo.id]" [required]="campo.requerido"
-                                class="w-4 h-4 accent-blue-600 cursor-pointer">
+                                class="w-4 h-4 accent-[#1B365D] dark:accent-[#0D9488] cursor-pointer">
                               <span>{{ op }}</span>
                             </label>
                           }
+                        </div>
+                      } @else if (campo.tipo === 'yes_no') {
+                        <div class="yesno-group">
+                          <label class="yesno-option">
+                            <input type="radio" [name]="campo.id" [value]="true" [(ngModel)]="responderRespuestas[campo.id]" [required]="campo.requerido"
+                              class="w-4 h-4 accent-[#1B365D] dark:accent-[#0D9488] cursor-pointer">
+                            <span>Sí</span>
+                          </label>
+                          <label class="yesno-option">
+                            <input type="radio" [name]="campo.id" [value]="false" [(ngModel)]="responderRespuestas[campo.id]" [required]="campo.requerido"
+                              class="w-4 h-4 accent-[#1B365D] dark:accent-[#0D9488] cursor-pointer">
+                            <span>No</span>
+                          </label>
                         </div>
                       } @else if (campo.tipo === 'checkbox') {
                         <div class="space-y-2">
                           @for (op of campo.opciones ?? []; track op) {
                             <label class="flex items-center gap-2 cursor-pointer">
                               <input type="checkbox" [name]="campo.id + '_' + op" [value]="true" (change)="onCheckboxChange(campo.id, op, $event)"
-                                class="w-4 h-4 accent-blue-600 cursor-pointer">
+                                class="w-4 h-4 accent-[#1B365D] dark:accent-[#0D9488] cursor-pointer">
                               <span>{{ op }}</span>
                             </label>
                           }
                         </div>
                       } @else if (campo.tipo === 'time') {
-                        <input type="time" [name]="campo.id" [(ngModel)]="responderRespuestas[campo.id]" [required]="campo.requerido"
-                          class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm" />
+                        <div class="grid grid-cols-3 gap-2">
+                          <app-autocomplete-select
+                            [name]="campo.id + '_h'"
+                            [ngModel]="getHora12Parte(campo.id, 'hora')"
+                            (ngModelChange)="setHora12Parte(campo.id, 'hora', $event)"
+                            [options]="horas12Options"
+                            placeholder="Hora"
+                            maxHeightClass="max-h-40"
+                          ></app-autocomplete-select>
+                          <app-autocomplete-select
+                            [name]="campo.id + '_m'"
+                            [ngModel]="getHora12Parte(campo.id, 'minuto')"
+                            (ngModelChange)="setHora12Parte(campo.id, 'minuto', $event)"
+                            [options]="minutosOptions"
+                            placeholder="Min"
+                            maxHeightClass="max-h-40"
+                          ></app-autocomplete-select>
+                          <app-autocomplete-select
+                            [name]="campo.id + '_p'"
+                            [ngModel]="getHora12Parte(campo.id, 'periodo')"
+                            (ngModelChange)="setHora12Parte(campo.id, 'periodo', $event)"
+                            [options]="periodoOptions"
+                            placeholder="AM/PM"
+                          ></app-autocomplete-select>
+                        </div>
                       } @else {
                         <input [type]="campo.tipo" [name]="campo.id" [(ngModel)]="responderRespuestas[campo.id]" [required]="campo.requerido"
                           class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm" />
@@ -551,7 +587,7 @@
                 </div>
                 <div class="md:col-span-1 space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Sexo</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.sexo" name="mSexo" [options]="sexoOptions" placeholder="— Sin especificar —"></app-autocomplete-select>
+                  <app-autocomplete-select [(ngModel)]="miembroForm.sexo" name="mSexo" [options]="sexoOptions" placeholder="Seleccione..."></app-autocomplete-select>
                 </div>
                 <div class="md:col-span-1 space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Parentesco</label>

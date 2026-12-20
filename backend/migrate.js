@@ -38,7 +38,8 @@ const MIGRACIONES = [
   { nombre: 'permisos_vocero_v2', archivo: 'migration_permisos_vocero_v2.sql' },
   { nombre: 'usuarios_identidad_v1', archivo: 'migration_usuarios_identidad_v1.sql' },
   { nombre: 'rol_administrador_v1', archivo: 'migration_rol_administrador_v1.sql' },
-  { nombre: 'usuarios_telefono_v1', archivo: 'migration_usuarios_telefono_v1.sql' }
+  { nombre: 'usuarios_telefono_v1', archivo: 'migration_usuarios_telefono_v1.sql' },
+  { nombre: 'asignaciones_miembro_v1', archivo: 'migration_asignaciones_miembro_v1.sql' }
 ];
 
 async function asegurarRegistro() {

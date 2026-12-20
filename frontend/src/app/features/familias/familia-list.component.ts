@@ -335,7 +335,7 @@ export class FamiliaListComponent implements OnInit {
     this.responderLoading.set(true);
     this.responderError.set('');
     this.responderRespuestas = {};
-    this.responderMiembroId.set(null);
+    this.responderMiembroId.set(a.miembro?.id ?? a.miembroId ?? null);
     this.responderFormulario.set(null);
     this.responderMiembros.set([]);
 
@@ -343,11 +343,14 @@ export class FamiliaListComponent implements OnInit {
       next: (r) => {
         this.responderFormulario.set(r.data.formulario);
         this.responderLoading.set(false);
-        
-        if (r.data.formulario.alcance === 'individual') {
+
+        if (!this.responderMiembroId() && r.data.miembroId) {
+          this.responderMiembroId.set(r.data.miembroId);
+        }
+        if (!this.responderMiembroId()) {
           this.loadResponderMiembros(r.data.familiaId);
         }
-        
+
         this.showResponderModal.set(true);
       },
       error: () => {
@@ -383,7 +386,7 @@ export class FamiliaListComponent implements OnInit {
     this.responderError.set('');
     
     const asignacionId = this.responderAsignacion()?.id;
-    const miembroId = this.responderFormulario()?.alcance === 'individual' ? (this.responderMiembroId() ?? undefined) : undefined;
+    const miembroId = this.responderMiembroId() ?? undefined;
     
     this.formulariosSvc.responder(asignacionId, this.responderRespuestas, miembroId).subscribe({
       next: () => {
@@ -398,6 +401,39 @@ export class FamiliaListComponent implements OnInit {
         this.notify.error('Error', apiErrorMessage(e, 'Error al enviar respuestas.'));
       }
     });
+  }
+
+  readonly horas12Options = Array.from({ length: 12 }, (_, i) => {
+    const h = String(i + 1).padStart(2, '0');
+    return { value: h, label: h };
+  });
+  readonly minutosOptions = Array.from({ length: 60 }, (_, i) => {
+    const m = String(i).padStart(2, '0');
+    return { value: m, label: m };
+  });
+  readonly periodoOptions: { value: 'AM' | 'PM'; label: string }[] = [
+    { value: 'AM', label: 'AM' },
+    { value: 'PM', label: 'PM' },
+  ];
+
+  getHora12Parte(campoId: string, parte: 'hora' | 'minuto' | 'periodo'): string {
+    const raw = String(this.responderRespuestas[campoId] ?? '').trim();
+    const match = raw.match(/^(\d{2}):(\d{2})\s*(AM|PM)$/i);
+    if (!match) return parte === 'periodo' ? 'AM' : '';
+    if (parte === 'hora') return match[1];
+    if (parte === 'minuto') return match[2];
+    return match[3].toUpperCase();
+  }
+
+  setHora12Parte(campoId: string, parte: 'hora' | 'minuto' | 'periodo', valor: string): void {
+    const hora = parte === 'hora' ? valor : (this.getHora12Parte(campoId, 'hora') || '12');
+    const minuto = parte === 'minuto' ? valor : (this.getHora12Parte(campoId, 'minuto') || '00');
+    const periodo = parte === 'periodo' ? valor : (this.getHora12Parte(campoId, 'periodo') || 'AM');
+    if (!hora && !minuto) {
+      this.responderRespuestas[campoId] = '';
+      return;
+    }
+    this.responderRespuestas[campoId] = `${hora || '12'}:${minuto || '00'} ${periodo || 'AM'}`;
   }
 
   onCheckboxChange(campoId: string, opcion: string, event: Event) {

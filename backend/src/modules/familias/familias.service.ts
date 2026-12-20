@@ -29,7 +29,11 @@ export class FamiliasService {
 
     let sql = `
       SELECT f.*, c.nombre as consejo_nombre,
-             (SELECT COUNT(*)::int FROM miembros m WHERE m.familia_id = f.id) as miembros_count
+             (SELECT COUNT(*)::int FROM miembros m WHERE m.familia_id = f.id) as miembros_count,
+             (SELECT COUNT(*)::int
+                FROM asignaciones a
+                INNER JOIN formularios form ON form.id = a.formulario_id AND form.activo = TRUE
+               WHERE a.familia_id = f.id) as formularios_asignados_count
         FROM familias f
         INNER JOIN consejos_comunales c ON f.consejo_id = c.id AND c.activo = TRUE`;
     let sinAcceso = false;
@@ -70,6 +74,7 @@ export class FamiliasService {
         consejoId: row.consejo_id,
         consejo: row.consejo_id ? { id: row.consejo_id, nombre: row.consejo_nombre } : null,
         miembrosCount: row.miembros_count,
+        formulariosAsignadosCount: row.formularios_asignados_count ?? 0,
         created_at: row.created_at,
         updated_at: row.updated_at,
       }));

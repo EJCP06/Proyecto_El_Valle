@@ -24,9 +24,9 @@
       } @else {
         <div class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#1E2D4A] rounded-2xl shadow-sm flex flex-col flex-1 min-h-0 overflow-hidden">
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 p-5 flex-1 content-start overflow-y-auto min-h-0">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 lg:grid-rows-2 gap-5 p-5 flex-1 overflow-y-auto min-h-0">
               @for (f of formulariosFiltrados | paginate:currentPage:pageSize; track f.id) {
-                <div class="flex flex-col gap-4 bg-slate-50 dark:bg-slate-800/30 border border-slate-200/80 dark:border-slate-800/80 p-6 rounded-3xl hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group">
+                <div class="h-full flex flex-col justify-between gap-4 bg-slate-50 dark:bg-slate-800/30 border border-slate-200/80 dark:border-slate-800/80 p-6 rounded-3xl hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group">
                   
                   <!-- Header -->
                   <div class="flex items-center justify-between">
@@ -47,9 +47,9 @@
                   </div>
 
                   <!-- Content -->
-                  <div class="flex-1 space-y-1">
-                    <h3 class="text-sm text-slate-500 dark:text-slate-400 leading-snug">{{ f.titulo }}</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{{ f.descripcion || 'Sin descripción.' }}</p>
+                  <div class="flex-1 space-y-1.5">
+                    <h3 class="text-base sm:text-lg font-bold text-[#0F172A] dark:text-white leading-snug">{{ f.titulo }}</h3>
+                    <p class="text-sm text-[#475569] dark:text-slate-300 leading-relaxed">{{ f.descripcion || 'Sin descripción.' }}</p>
                   </div>
 
                   <!-- Meta + Actions -->
@@ -95,7 +95,7 @@
                   </div>
                 </div>
 } @empty {
-                <div class="sm:col-span-2 lg:col-span-3 flex flex-col items-center justify-center py-16">
+                <div class="sm:col-span-2 lg:col-span-3 lg:row-span-2 flex flex-col items-center justify-center py-16">
                   <lucide-icon [name]="ClipboardList" class="text-5xl text-slate-300 dark:text-slate-600 mb-4"></lucide-icon>
                   <p class="text-sm text-slate-400 dark:text-slate-500 font-normal">No se encontraron datos.</p>
                 </div>
@@ -120,7 +120,7 @@
     @if (showBuilderModal()) {
       <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
         <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]" (click)="closeBuilderModal()"></div>
-        <div class="relative z-10 w-full sm:max-w-4xl h-[95vh] sm:h-auto sm:max-h-[calc(100vh-2rem)] flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="relative z-10 w-full sm:max-w-4xl h-[95vh] sm:h-auto sm:min-h-[620px] sm:max-h-[calc(100vh-2rem)] flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
 
           <div class="flex items-center justify-between p-4 sm:p-6 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
             <div class="min-w-0">
@@ -134,7 +134,7 @@
             </button>
           </div>
 
-          <div class="p-4 sm:p-6 overflow-y-auto flex-1">
+          <div class="p-4 sm:p-6 pb-32 overflow-y-auto flex-1">
             @if (builderError()) {
               <div class="flex items-center gap-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 rounded-2xl p-4 mb-6 text-sm font-normal">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -196,26 +196,59 @@
                 </div>
                 <div class="space-y-3">
                   @for (campo of builderCampos(); track campo.id; let i = $index) {
-                    <div class="flex items-start gap-3 p-3 bg-white dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800">
-                      <div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 text-xs font-black shrink-0 mt-1">{{ i + 1 }}</div>
+                    <div
+                      [draggable]="dragArmedIndex() === i"
+                      (dragstart)="onCampoDragStart(i, $event)"
+                      (dragover)="onCampoDragOver(i, $event)"
+                      (drop)="onCampoDrop(i, $event)"
+                      (dragend)="onCampoDragEnd()"
+                      class="flex items-start gap-3 p-3 bg-white dark:bg-slate-800/40 rounded-xl border transition-all"
+                      [class]="dragOverCampoIndex() === i && draggingCampoIndex() !== i
+                        ? 'border-[#1B365D] dark:border-[#0D9488] ring-2 ring-[#1B365D]/20 dark:ring-[#0D9488]/30'
+                        : 'border-slate-200 dark:border-slate-800'"
+                      [class.opacity-50]="draggingCampoIndex() === i"
+                    >
+                      <div
+                        class="flex items-center gap-1.5 shrink-0 self-center cursor-grab active:cursor-grabbing select-none py-1 pr-1"
+                        title="Arrastrar para reordenar"
+                        (mousedown)="dragArmedIndex.set(i)"
+                        (mouseup)="dragArmedIndex.set(null)"
+                      >
+                        <lucide-icon [name]="GripVertical" class="w-4 h-4 text-slate-400 dark:text-slate-500"></lucide-icon>
+                        <div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399] text-xs font-black">{{ i + 1 }}</div>
+                      </div>
                     <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div class="sm:col-span-3">
                         <input [(ngModel)]="campo.label" [name]="'label'+i" placeholder="Etiqueta del campo *"
                           class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
                       </div>
                       <div>
-                        <app-autocomplete-select [(ngModel)]="campo.tipo" [name]="'tipo'+i" [options]="tipoOptions" placeholder="Seleccione..."></app-autocomplete-select>
+                        <app-autocomplete-select [(ngModel)]="campo.tipo" [name]="'tipo'+i" [options]="tipoOptions" placeholder="Seleccione..." maxHeightClass="max-h-[124px]"></app-autocomplete-select>
                       </div>
-                      <div>
-                        <label class="flex items-center gap-2 text-sm font-normal text-slate-600 dark:text-slate-400 cursor-pointer pt-2">
-                          <input [(ngModel)]="campo.requerido" [name]="'req'+i" type="checkbox"
-                            class="w-4 h-4 rounded border-2 border-slate-300 dark:border-slate-700 text-blue-600 cursor-pointer"/>
-                          Requerido
-                        </label>
+                      <div class="flex items-center">
+                        <div class="h-[46px] inline-flex items-center gap-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl px-4 w-fit">
+                          <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" [(ngModel)]="campo.requerido" [name]="'req'+i" class="sr-only peer" />
+                            <div class="relative w-9 h-5 rounded-full transition-all duration-300 shadow-inner cursor-pointer"
+                                 [class.bg-[#1B365D]]="campo.requerido"
+                                 [class.dark:bg-[#0D9488]]="campo.requerido"
+                                 [class.bg-[#CBD5E1]]="!campo.requerido"
+                                 [class.dark:bg-[#253657]]="!campo.requerido">
+                              <div class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
+                                   [style.transform]="campo.requerido ? 'translateX(16px)' : 'translateX(0)'"></div>
+                            </div>
+                          </label>
+                          <span class="text-[11px] font-bold uppercase tracking-wider"
+                                [class.text-[#1B365D]]="campo.requerido"
+                                [class.dark:text-[#34D399]]="campo.requerido"
+                                [class.text-slate-400]="!campo.requerido">
+                            Requerido
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <button type="button" (click)="removeCampo(i)" class="text-red-500 hover:text-red-700 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl p-1.5 transition-all cursor-pointer shrink-0 mt-1">
-                      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                    <button type="button" (click)="removeCampo(i)" aria-label="Eliminar campo" title="Eliminar campo" class="self-center p-2.5 text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 rounded-xl transition-all cursor-pointer shrink-0">
+                      <lucide-icon [name]="Trash2" class="w-5 h-5"></lucide-icon>
                     </button>
                   </div>
                 }
@@ -225,14 +258,14 @@
                 }
               </div>
             </div>
-
-            <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/60">
-                <button type="button" (click)="closeBuilderModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
-                <button type="button" (click)="saveBuilder()" [disabled]="builderSaving()" class="px-8 py-3 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-45 text-white font-bold rounded-2xl shadow-lg shadow-[#1B365D]/15 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm whitespace-nowrap">
-                  {{ builderSaving() ? 'Guardando…' : 'Guardar formulario' }}
-                </button>
-              </div>
             </div>
+          </div>
+
+          <div class="shrink-0 px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-end gap-3">
+            <button type="button" (click)="closeBuilderModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
+            <button type="button" (click)="saveBuilder()" [disabled]="builderSaving()" class="px-8 py-3 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-45 text-white font-bold rounded-2xl shadow-lg shadow-[#1B365D]/15 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm whitespace-nowrap">
+              {{ builderSaving() ? 'Guardando…' : 'Guardar formulario' }}
+            </button>
           </div>
 
         </div>
@@ -243,7 +276,9 @@
     @if (showAsignarModal()) {
       <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
         <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]" (click)="closeAsignarModal()"></div>
-        <div class="relative z-10 w-full sm:max-w-lg h-[95vh] sm:h-auto sm:max-h-[calc(100vh-2rem)] flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div
+          class="relative z-10 w-full sm:max-w-2xl h-[95vh] sm:h-auto sm:min-h-[540px] sm:max-h-[calc(100vh-2rem)] flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+        >
 
           <div class="flex items-center justify-between p-4 sm:p-6 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
             <div class="min-w-0">
@@ -257,7 +292,7 @@
             </button>
           </div>
 
-          <div class="p-4 sm:p-6 overflow-y-auto flex-1">
+          <div class="p-4 sm:p-6 pb-48 overflow-y-auto flex-1">
             @if (asignarError()) {
               <div class="flex items-center gap-3 bg-rose-50 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 rounded-2xl p-4 mb-6 text-sm font-normal">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
@@ -265,34 +300,284 @@
               </div>
             }
 
-            <p class="text-sm font-normal text-slate-600 dark:text-slate-400 mb-4">Selecciona las familias destino:</p>
+            @if (asignarFormulario()?.alcance === 'individual') {
+              <p class="text-sm font-normal text-slate-600 dark:text-slate-400 mb-6">
+                Este formulario es <strong>individual</strong>. Selecciona el consejo comunal, la familia y el miembro específico al que se asignará:
+              </p>
 
-            <div class="space-y-2 max-h-64 overflow-y-auto">
-              @for (f of asignarFamilias(); track f.id) {
-                <label class="flex items-center gap-3 p-3 border border-slate-200 dark:border-slate-800 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-all cursor-pointer">
-                  <input type="checkbox" [value]="f.id" (change)="toggleAsignar(f.id, $event)"
-                    class="w-4 h-4 rounded border-2 border-slate-300 dark:border-slate-700 text-blue-600 cursor-pointer"/>
-                  <div class="flex-1 min-w-0">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-sm font-bold text-slate-800 dark:text-white truncate">{{ f.nombre }}</span>
-                      @if (f.consejo?.nombre) {
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399] shrink-0">
-                          {{ f.consejo?.nombre }}
+              <div class="space-y-6">
+                <div class="space-y-1.5">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">
+                    Consejo Comunal <span class="text-red-500">*</span>
+                  </label>
+                  <app-autocomplete-select
+                    [ngModel]="asignarConsejoId"
+                    (ngModelChange)="onAsignarConsejoChange($event)"
+                    name="asignarConsejoId"
+                    [options]="asignarConsejoOptions"
+                    placeholder="Seleccione..."
+                    maxHeightClass="max-h-[164px]"
+                  ></app-autocomplete-select>
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">
+                    Familia <span class="text-red-500">*</span>
+                  </label>
+                  <app-autocomplete-select
+                    [ngModel]="asignarFamiliaId"
+                    (ngModelChange)="onAsignarFamiliaChange($event)"
+                    name="asignarFamiliaId"
+                    [options]="asignarFamiliaOptions"
+                    [disabled]="!asignarConsejoId"
+                    placeholder="Seleccione..."
+                    maxHeightClass="max-h-[164px]"
+                  ></app-autocomplete-select>
+                  @if (asignarConsejoId && asignarFamiliaOptions.length === 0) {
+                    <p class="text-xs text-amber-600 dark:text-amber-400 ml-1">Este consejo comunal no tiene familias registradas.</p>
+                  }
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">
+                    Miembro de la familia <span class="text-red-500">*</span>
+                  </label>
+                  <app-autocomplete-select
+                    [(ngModel)]="asignarMiembroId"
+                    name="asignarMiembroId"
+                    [options]="asignarMiembroOptions"
+                    [disabled]="!asignarFamiliaId || asignarLoadingMiembros()"
+                    [placeholder]="asignarLoadingMiembros() ? 'Cargando miembros...' : 'Seleccione...'"
+                    maxHeightClass="max-h-[164px]"
+                  ></app-autocomplete-select>
+                  @if (asignarFamiliaId && !asignarLoadingMiembros() && asignarMiembros().length === 0) {
+                    <p class="text-xs text-amber-600 dark:text-amber-400 ml-1">Esta familia no tiene miembros registrados.</p>
+                  }
+                </div>
+              </div>
+            } @else {
+              <p class="text-sm font-normal text-slate-600 dark:text-slate-400 mb-6">
+                Este formulario es <strong>familiar</strong> (lo responderá cada miembro de la familia). Selecciona los consejos comunales y luego las familias destino:
+              </p>
+
+              <div class="space-y-6">
+                <!-- Multi-select Consejos Comunales -->
+                <div class="relative consejos-multiselect-container space-y-1.5">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">
+                    Consejos Comunales <span class="text-red-500">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    (click)="consejosDropdownAbierto.set(!consejosDropdownAbierto()); familiasDropdownAbierto.set(false)"
+                    class="w-full h-[46px] px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm flex items-center justify-between gap-2 hover:border-[#1B365D]/60 dark:hover:border-[#0D9488]/70 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all cursor-pointer"
+                  >
+                    <span
+                      class="truncate text-xs font-semibold"
+                      [class]="asignarConsejosSelected().length > 0 ? 'text-[#0F172A] dark:text-white uppercase tracking-wider' : 'text-[#64748B] dark:text-slate-400'"
+                    >
+                      {{ asignarConsejosSelected().length > 0 ? asignarConsejosSelected().length + (asignarConsejosSelected().length === 1 ? ' consejo seleccionado' : ' consejos seleccionados') : 'Seleccione...' }}
+                    </span>
+                    <span class="flex items-center gap-1.5 shrink-0">
+                      @if (asignarConsejosSelected().length > 0) {
+                        <span
+                          role="button"
+                          tabindex="0"
+                          title="Limpiar selección"
+                          (click)="limpiarConsejosMulti($event)"
+                          (keydown.enter)="limpiarConsejosMulti($event)"
+                          class="text-rose-500 hover:text-rose-600 transition-colors inline-flex items-center"
+                        >
+                          <lucide-icon [name]="XCircle" class="w-4 h-4"></lucide-icon>
+                        </span>
+                      }
+                      <lucide-icon
+                        [name]="ChevronDown"
+                        class="w-4 h-4 text-[#64748B] dark:text-slate-400 transition-transform"
+                        [class.rotate-180]="consejosDropdownAbierto()"
+                      ></lucide-icon>
+                    </span>
+                  </button>
+
+                  @if (consejosDropdownAbierto()) {
+                    <div
+                      (click)="$event.stopPropagation()"
+                      class="absolute left-0 right-0 z-[130] mt-2 rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl overflow-hidden"
+                    >
+                      <div class="p-2.5 border-b border-[#E2E8F0] dark:border-[#253657]">
+                        <div class="flex items-center gap-2 px-3 h-9 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278]">
+                          <lucide-icon [name]="Search" class="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0"></lucide-icon>
+                          <input
+                            type="text"
+                            [ngModel]="busquedaConsejo()"
+                            (ngModelChange)="busquedaConsejo.set($event)"
+                            placeholder="Buscar consejo comunal..."
+                            class="w-full bg-transparent text-xs uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                      <div class="max-h-[164px] overflow-y-auto p-1.5 space-y-0.5">
+                        @for (c of consejosFiltrados; track c.id) {
+                          <button
+                            type="button"
+                            (click)="toggleConsejoMulti(c.id)"
+                            class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold uppercase tracking-wider flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                            [class]="estaConsejoSeleccionado(c.id)
+                              ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
+                              : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+                          >
+                            <span class="truncate">{{ c.nombre }}</span>
+                            <span
+                              class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors"
+                              [class]="estaConsejoSeleccionado(c.id)
+                                ? 'bg-[#1B365D] dark:bg-[#0D9488] border-[#1B365D] dark:border-[#0D9488] text-white'
+                                : 'border-[#CBD5E1] dark:border-[#3B5278] text-transparent'"
+                            >
+                              <lucide-icon [name]="Check" class="w-3 h-3"></lucide-icon>
+                            </span>
+                          </button>
+                        } @empty {
+                          <p class="px-3 py-4 text-center text-xs uppercase tracking-wider text-[#64748B] dark:text-slate-400">No se encontraron consejos</p>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  @if (consejosSeleccionadosList.length > 0) {
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                      @for (c of consejosSeleccionadosList; track c.id) {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399] border border-[#1B365D]/15 dark:border-[#0D9488]/30">
+                          {{ c.nombre }}
+                          <button
+                            type="button"
+                            (click)="quitarConsejoMulti(c.id, $event)"
+                            title="Quitar consejo"
+                            class="hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                          >
+                            <lucide-icon [name]="X" class="w-3 h-3"></lucide-icon>
+                          </button>
                         </span>
                       }
                     </div>
-                    <div class="text-xs text-slate-400 dark:text-slate-500 truncate mt-0.5">{{ f.direccion }}</div>
-                  </div>
-                </label>
-              }
-            </div>
+                  }
+                </div>
 
-            <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100 dark:border-slate-800/60 mt-4">
-              <button type="button" (click)="closeAsignarModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
+                <!-- Multi-select Familias -->
+                <div class="relative familias-multiselect-container space-y-1.5">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">
+                    Familias <span class="text-red-500">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    [disabled]="asignarConsejosSelected().length === 0"
+                    (click)="familiasDropdownAbierto.set(!familiasDropdownAbierto()); consejosDropdownAbierto.set(false)"
+                    class="w-full h-[46px] px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm flex items-center justify-between gap-2 hover:border-[#1B365D]/60 dark:hover:border-[#0D9488]/70 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span
+                      class="truncate text-xs font-semibold"
+                      [class]="asignarSelected().size > 0 ? 'text-[#0F172A] dark:text-white uppercase tracking-wider' : 'text-[#64748B] dark:text-slate-400'"
+                    >
+                      {{ asignarSelected().size > 0 ? asignarSelected().size + (asignarSelected().size === 1 ? ' familia seleccionada' : ' familias seleccionadas') : 'Seleccione...' }}
+                    </span>
+                    <span class="flex items-center gap-1.5 shrink-0">
+                      @if (asignarSelected().size > 0) {
+                        <span
+                          role="button"
+                          tabindex="0"
+                          title="Limpiar selección"
+                          (click)="limpiarFamiliasMulti($event)"
+                          (keydown.enter)="limpiarFamiliasMulti($event)"
+                          class="text-rose-500 hover:text-rose-600 transition-colors inline-flex items-center"
+                        >
+                          <lucide-icon [name]="XCircle" class="w-4 h-4"></lucide-icon>
+                        </span>
+                      }
+                      <lucide-icon
+                        [name]="ChevronDown"
+                        class="w-4 h-4 text-[#64748B] dark:text-slate-400 transition-transform"
+                        [class.rotate-180]="familiasDropdownAbierto()"
+                      ></lucide-icon>
+                    </span>
+                  </button>
+
+                  @if (familiasDropdownAbierto() && asignarConsejosSelected().length > 0) {
+                    <div
+                      (click)="$event.stopPropagation()"
+                      class="absolute left-0 right-0 z-[130] mt-2 rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl overflow-hidden"
+                    >
+                      <div class="p-2.5 border-b border-[#E2E8F0] dark:border-[#253657]">
+                        <div class="flex items-center gap-2 px-3 h-9 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278]">
+                          <lucide-icon [name]="Search" class="w-3.5 h-3.5 text-[#64748B] dark:text-slate-400 shrink-0"></lucide-icon>
+                          <input
+                            type="text"
+                            [ngModel]="busquedaFamilia()"
+                            (ngModelChange)="busquedaFamilia.set($event)"
+                            placeholder="Buscar familia..."
+                            class="w-full bg-transparent text-xs uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                      <div class="max-h-[164px] overflow-y-auto p-1.5 space-y-0.5">
+                        @for (f of familiasFiltradasMulti; track f.id) {
+                          <button
+                            type="button"
+                            (click)="toggleFamiliaMulti(f.id)"
+                            class="w-full px-3 py-2 rounded-xl text-left text-xs font-bold uppercase tracking-wider flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                            [class]="asignarSelected().has(f.id)
+                              ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
+                              : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+                          >
+                            <span class="truncate">
+                              {{ f.nombre }}@if (f.consejo?.nombre) { — {{ f.consejo?.nombre }} }
+                            </span>
+                            <span
+                              class="w-4 h-4 rounded-md border flex items-center justify-center shrink-0 transition-colors"
+                              [class]="asignarSelected().has(f.id)
+                                ? 'bg-[#1B365D] dark:bg-[#0D9488] border-[#1B365D] dark:border-[#0D9488] text-white'
+                                : 'border-[#CBD5E1] dark:border-[#3B5278] text-transparent'"
+                            >
+                              <lucide-icon [name]="Check" class="w-3 h-3"></lucide-icon>
+                            </span>
+                          </button>
+                        } @empty {
+                          <p class="px-3 py-4 text-center text-xs uppercase tracking-wider text-[#64748B] dark:text-slate-400">No hay familias en los consejos seleccionados</p>
+                        }
+                      </div>
+                    </div>
+                  }
+
+                  @if (familiasSeleccionadasList.length > 0) {
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                      @for (f of familiasSeleccionadasList; track f.id) {
+                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399] border border-[#1B365D]/15 dark:border-[#0D9488]/30">
+                          {{ f.nombre }}
+                          <button
+                            type="button"
+                            (click)="quitarFamiliaMulti(f.id, $event)"
+                            title="Quitar familia"
+                            class="hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer"
+                          >
+                            <lucide-icon [name]="X" class="w-3 h-3"></lucide-icon>
+                          </button>
+                        </span>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="shrink-0 px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-end gap-3">
+            <button type="button" (click)="closeAsignarModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
+            @if (asignarFormulario()?.alcance === 'individual') {
+              <button type="button" [disabled]="asignarSaving() || !asignarFamiliaId || !asignarMiembroId" (click)="saveAsignar()" class="px-6 py-3 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-45 text-white font-bold rounded-2xl shadow-lg shadow-[#1B365D]/15 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
+                {{ asignarSaving() ? 'Asignando…' : 'Asignar' }}
+              </button>
+            } @else {
               <button type="button" [disabled]="asignarSaving() || asignarSelected().size === 0" (click)="saveAsignar()" class="px-6 py-3 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-45 text-white font-bold rounded-2xl shadow-lg shadow-[#1B365D]/15 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
                 {{ asignarSaving() ? 'Asignando…' : 'Asignar (' + asignarSelected().size + ')' }}
               </button>
-            </div>
+            }
           </div>
 
         </div>
@@ -303,7 +588,7 @@
     @if (showViewModal()) {
       <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4">
         <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]" (click)="closeViewModal()"></div>
-        <div class="relative z-10 w-full sm:max-w-4xl h-[95vh] sm:h-auto sm:max-h-[calc(100vh-2rem)] flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div class="relative z-10 w-full sm:max-w-4xl h-[95vh] sm:h-auto sm:min-h-[620px] sm:max-h-[calc(100vh-2rem)] flex flex-col bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
 
           <div class="flex items-center justify-between p-4 sm:p-6 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10 shrink-0">
             <div class="min-w-0">

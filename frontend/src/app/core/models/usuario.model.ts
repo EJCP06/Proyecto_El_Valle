@@ -41,6 +41,7 @@ export interface Familia {
   /** Solo viene en el detalle; en el listado se usa `miembrosCount`. */
   miembros?: Miembro[];
   miembrosCount?: number;
+  formulariosAsignadosCount?: number;
   createdAt?: string;
   updatedAt?: string;
 }

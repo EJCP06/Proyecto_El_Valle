@@ -43,7 +43,9 @@ export class FormularioResponderComponent implements OnInit {
         const qMiembro = this.route.snapshot.queryParamMap.get('miembro');
         if (qMiembro) {
           this.selectedMiembroId.set(+qMiembro);
-        } else if (asig.formulario?.alcance === 'individual' && asig.familiaId) {
+        } else if (asig.miembroId) {
+          this.selectedMiembroId.set(asig.miembroId);
+        } else if (asig.familiaId) {
           this.loadingMiembros.set(true);
           this.miembSvc.getByFamilia(asig.familiaId).subscribe({
             next: (mr) => {
@@ -82,6 +84,39 @@ export class FormularioResponderComponent implements OnInit {
       if (idx >= 0) actual.splice(idx, 1);
     }
     this.respuestas[campoId] = actual;
+  }
+
+  readonly horas12Options = Array.from({ length: 12 }, (_, i) => {
+    const h = String(i + 1).padStart(2, '0');
+    return { value: h, label: h };
+  });
+  readonly minutosOptions = Array.from({ length: 60 }, (_, i) => {
+    const m = String(i).padStart(2, '0');
+    return { value: m, label: m };
+  });
+  readonly periodoOptions: { value: 'AM' | 'PM'; label: string }[] = [
+    { value: 'AM', label: 'AM' },
+    { value: 'PM', label: 'PM' },
+  ];
+
+  getHora12Parte(campoId: string, parte: 'hora' | 'minuto' | 'periodo'): string {
+    const raw = String(this.respuestas[campoId] ?? '').trim();
+    const match = raw.match(/^(\d{2}):(\d{2})\s*(AM|PM)$/i);
+    if (!match) return parte === 'periodo' ? 'AM' : '';
+    if (parte === 'hora') return match[1];
+    if (parte === 'minuto') return match[2];
+    return match[3].toUpperCase();
+  }
+
+  setHora12Parte(campoId: string, parte: 'hora' | 'minuto' | 'periodo', valor: string): void {
+    const hora = parte === 'hora' ? valor : (this.getHora12Parte(campoId, 'hora') || '12');
+    const minuto = parte === 'minuto' ? valor : (this.getHora12Parte(campoId, 'minuto') || '00');
+    const periodo = parte === 'periodo' ? valor : (this.getHora12Parte(campoId, 'periodo') || 'AM');
+    if (!hora && !minuto) {
+      this.respuestas[campoId] = '';
+      return;
+    }
+    this.respuestas[campoId] = `${hora || '12'}:${minuto || '00'} ${periodo || 'AM'}`;
   }
 
   submit() {

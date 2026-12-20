@@ -48,10 +48,10 @@ export class FormulariosService {
     );
   }
 
-  asignar(formularioId: number, familiaId: number): Observable<ApiResponse<FormularioAsignacion>> {
+  asignar(formularioId: number, familiaId: number, miembroId?: number): Observable<ApiResponse<FormularioAsignacion>> {
     return this.http.post<ApiResponse<FormularioAsignacion>>(
       `${this.url}/asignar`,
-      { formularioId, familiaId }
+      miembroId ? { formularioId, familiaId, miembroId } : { formularioId, familiaId }
     );
   }
 
