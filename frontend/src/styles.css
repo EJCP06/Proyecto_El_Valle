@@ -119,6 +119,7 @@
     --font-weight-extrabold: 800;
     --font-weight-black: 900;
     --tracking-tight: -0.025em;
+    --tracking-normal: 0em;
     --tracking-wide: 0.025em;
     --tracking-wider: 0.05em;
     --tracking-widest: 0.1em;
@@ -2180,6 +2181,12 @@
       color: #1B365D;
     }
   }
+  .placeholder\:tracking-normal {
+    &::placeholder {
+      --tw-tracking: var(--tracking-normal);
+      letter-spacing: var(--tracking-normal);
+    }
+  }
   .placeholder\:text-\[\#64748B\] {
     &::placeholder {
       color: #64748B;
@@ -2198,6 +2205,11 @@
   .placeholder\:text-slate-400 {
     &::placeholder {
       color: var(--color-slate-400);
+    }
+  }
+  .placeholder\:normal-case {
+    &::placeholder {
+      text-transform: none;
     }
   }
   .after\:absolute {

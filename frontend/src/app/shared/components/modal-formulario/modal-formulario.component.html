@@ -45,7 +45,7 @@
                       <div>
                         <span class="form-label">{{ campo.etiqueta }}</span>
                         <label
-                          class="inline-flex items-center gap-3 px-3.5 py-2 rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-white dark:bg-[#16223C] hover:border-[#0D9488]/60 transition-all cursor-pointer select-none"
+                          class="h-[46px] inline-flex items-center gap-3 px-3.5 rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-white dark:bg-[#16223C] hover:border-[#0D9488]/60 transition-all cursor-pointer select-none"
                           [class.opacity-50]="estaDeshabilitado(campo)"
                           [class.pointer-events-none]="estaDeshabilitado(campo)"
                         >
@@ -126,7 +126,7 @@
                           </div>
                         }
                         @case ('number') {
-                          <div class="flex items-center gap-2.5 px-3.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl focus-within:ring-4 focus-within:ring-blue-600/15 focus-within:border-[#2563EB] transition-all">
+                          <div class="h-[46px] flex items-center gap-2.5 px-3.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl focus-within:ring-4 focus-within:ring-blue-600/15 focus-within:border-[#2563EB] transition-all">
                             <lucide-icon [name]="obtenerIcono(campo)" class="w-4 h-4 shrink-0 text-[#1B365D]/70 dark:text-[#34D399]"></lucide-icon>
                             <input
                               type="number"
@@ -146,7 +146,7 @@
                           </div>
                         }
                         @default {
-                          <div class="flex items-center gap-2.5 px-3.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl focus-within:ring-4 focus-within:ring-blue-600/15 focus-within:border-[#2563EB] transition-all">
+                          <div class="h-[46px] flex items-center gap-2.5 px-3.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl focus-within:ring-4 focus-within:ring-blue-600/15 focus-within:border-[#2563EB] transition-all">
                             <lucide-icon [name]="obtenerIcono(campo)" class="w-4 h-4 shrink-0 text-[#1B365D]/70 dark:text-[#34D399]"></lucide-icon>
                             <input
                               [type]="campo.tipo || 'text'"

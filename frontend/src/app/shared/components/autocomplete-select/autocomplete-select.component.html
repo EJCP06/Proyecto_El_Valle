@@ -2,7 +2,7 @@
       <input
         #input
         type="text"
-        class="form-input h-[46px] pr-16"
+        class="form-input h-[46px] pr-16 uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal"
         autocomplete="off"
         [disabled]="disabled"
         [attr.aria-label]="ariaLabel || placeholder"
@@ -55,7 +55,7 @@
             @for (item of filtered; track trackItem($index, item); let i = $index) {
               <button
                 type="button"
-                class="w-full text-left px-3.5 py-2.5 text-xs font-bold rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
+                class="w-full text-left px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
                 [class]="isSelected(item)
                   ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
                   : (i === highlight

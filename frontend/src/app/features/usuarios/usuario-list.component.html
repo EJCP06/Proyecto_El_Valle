@@ -131,7 +131,7 @@
                         type="button"
                         (click)="showTipoDocDropdown.update(v => !v); $event.stopPropagation()"
                         aria-label="Tipo de documento"
-                        class="h-full px-3 rounded-l-[11px] bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm border-r border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#DBEAFE] dark:hover:bg-[#1E2D4A] transition-colors flex items-center gap-1 cursor-pointer"
+                        class="h-full px-3 rounded-l-[11px] bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm uppercase border-r border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#DBEAFE] dark:hover:bg-[#1E2D4A] transition-colors flex items-center gap-1 cursor-pointer"
                       >
                         <span>{{ form.tipoDocumento || 'V' }}</span>
                         <lucide-icon [name]="ChevronDown" class="w-3.5 h-3.5 transition-transform duration-200" [class.rotate-180]="showTipoDocDropdown()"></lucide-icon>
@@ -150,7 +150,7 @@
                             <button
                               type="button"
                               (click)="selectTipoDocumento(opt.value)"
-                              class="w-full text-left px-3 py-2 text-xs font-bold rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
+                              class="w-full text-left px-3 py-2 text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
                               [class]="(form.tipoDocumento || 'V') === opt.value
                                 ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
                                 : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
