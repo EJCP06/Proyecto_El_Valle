@@ -83,8 +83,10 @@ export class DatePickerComponent implements ControlValueAccessor {
   @Input() ariaLabel = 'Seleccionar fecha';
   @Input() disabled = false;
   @Input() alignRight = false;
+  @Input() fullWidth = false;
 
   value = '';
+  inputText = '';
   open = false;
   viewMode: 'days' | 'months' | 'years' = 'days';
   viewYear = new Date().getFullYear();
@@ -220,8 +222,62 @@ export class DatePickerComponent implements ControlValueAccessor {
     }
   }
 
+  onInputText(event: Event) {
+    if (this.disabled) return;
+    const input = event.target as HTMLInputElement;
+    const digits = (input.value || '').replace(/\D/g, '').slice(0, 8);
+
+    let formatted = digits;
+    if (digits.length > 4) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    } else if (digits.length > 2) {
+      formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    }
+
+    this.inputText = formatted;
+    if (input.value !== formatted) {
+      input.value = formatted;
+    }
+
+    if (digits.length === 0) {
+      if (this.value !== '') {
+        this.value = '';
+        this.onChange('');
+      }
+      return;
+    }
+
+    if (digits.length === 8) {
+      const day = Number(digits.slice(0, 2));
+      const month = Number(digits.slice(2, 4));
+      const year = Number(digits.slice(4, 8));
+      const d = new Date(year, month - 1, day);
+      const valida =
+        year >= 1900 &&
+        year <= 2100 &&
+        month >= 1 &&
+        month <= 12 &&
+        d.getFullYear() === year &&
+        d.getMonth() === month - 1 &&
+        d.getDate() === day;
+      if (valida) {
+        const iso = this.toIso(d);
+        this.value = iso;
+        this.viewYear = year;
+        this.viewMonth = month - 1;
+        this.onChange(iso);
+      }
+    }
+  }
+
+  onInputBlur() {
+    this.onTouched();
+    this.inputText = this.displayText;
+  }
+
   selectDate(iso: string) {
     this.value = iso;
+    this.inputText = this.displayText;
     this.onChange(iso);
     this.onTouched();
     this.viewMode = 'days';
@@ -238,6 +294,7 @@ export class DatePickerComponent implements ControlValueAccessor {
   clear(event?: Event) {
     event?.stopPropagation();
     this.value = '';
+    this.inputText = '';
     this.onChange('');
     this.onTouched();
     this.viewMode = 'days';
@@ -253,7 +310,10 @@ export class DatePickerComponent implements ControlValueAccessor {
   }
 
   writeValue(val: string | null | undefined): void {
-    this.value = val ?? '';
+    const raw = (val ?? '').trim();
+    // Si viene ISO con hora (ej. 1995-08-15T00:00:00.000Z), quedarse con YYYY-MM-DD
+    this.value = raw.length >= 10 && /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : raw;
+    this.inputText = this.displayText;
   }
 
   registerOnChange(fn: (v: string) => void): void {

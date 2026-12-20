@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmService } from '../../shared/services/confirm.service';
 import { CatalogoService, CatalogoItem } from '../../core/services/catalogo.service';
 import { AutocompleteSelectComponent } from '../../shared/components/autocomplete-select/autocomplete-select.component';
 import {
@@ -25,6 +26,8 @@ import {
   CreditCard,
   ChevronDown,
   CheckCircle2,
+  Send,
+  Unlink,
 } from 'lucide-angular';
 
 interface PreguntaRow {
@@ -61,10 +64,13 @@ export class PerfilComponent implements OnInit {
   readonly CreditCard = CreditCard;
   readonly ChevronDown = ChevronDown;
   readonly CheckCircle2 = CheckCircle2;
+  readonly Send = Send;
+  readonly Unlink = Unlink;
 
   private authSvc = inject(AuthService);
   readonly auth = this.authSvc;
   private notify = inject(NotificationService);
+  private confirm = inject(ConfirmService);
   private catSvc = inject(CatalogoService);
 
   user = this.authSvc.currentUser;
@@ -122,6 +128,80 @@ export class PerfilComponent implements OnInit {
   qLoading = signal(true);
   qSaving = signal(false);
   qError = signal('');
+
+  // Modal Vincular Telegram
+  showTelegramModal = signal(false);
+  telegramCodigo = '';
+  telegramCargando = signal(false);
+  telegramError = signal('');
+
+  get telegramVinculado(): boolean {
+    return Boolean(this.user()?.telegramChatId);
+  }
+
+  openTelegramModal() {
+    this.telegramCodigo = '';
+    this.telegramError.set('');
+    this.telegramCargando.set(false);
+    this.showTelegramModal.set(true);
+  }
+
+  closeTelegramModal() {
+    this.showTelegramModal.set(false);
+    this.telegramCodigo = '';
+    this.telegramError.set('');
+    this.telegramCargando.set(false);
+  }
+
+  soloNumeros(event: KeyboardEvent) {
+    if (!/[0-9]/.test(event.key)) {
+      event.preventDefault();
+    }
+  }
+
+  vincularTelegram() {
+    const email = this.user()?.email || this.cuentaForm.email;
+    const codigo = (this.telegramCodigo || '').trim();
+    if (!email) {
+      this.telegramError.set('No se encontró el correo de tu cuenta.');
+      return;
+    }
+    if (codigo.length !== 6) {
+      this.telegramError.set('Ingresa el código de 6 dígitos que te envió el bot.');
+      return;
+    }
+    this.telegramCargando.set(true);
+    this.telegramError.set('');
+    this.authSvc.vincularTelegram(email, codigo).subscribe({
+      next: () => {
+        this.telegramCargando.set(false);
+        this.closeTelegramModal();
+        this.authSvc.refreshProfile().subscribe();
+        this.notify.success('Telegram vinculado', 'Recibirás tus notificaciones y códigos por Telegram.');
+      },
+      error: (e) => {
+        this.telegramCargando.set(false);
+        this.telegramError.set(apiErrorMessage(e, 'No se pudo vincular Telegram.'));
+      },
+    });
+  }
+
+  async desvincularTelegram() {
+    const ok = await this.confirm.ask({
+      titulo: '¿Desvincular Telegram?',
+      mensaje: 'Dejarás de recibir notificaciones y códigos de recuperación en tu cuenta de Telegram.',
+      confirmarTexto: 'Desvincular',
+      tone: 'warning',
+    });
+    if (!ok) return;
+    this.authSvc.desvincularTelegram().subscribe({
+      next: () => {
+        this.authSvc.refreshProfile().subscribe();
+        this.notify.success('Telegram desvinculado', 'Tu cuenta de Telegram fue desvinculada.');
+      },
+      error: (e) => this.notify.error('Error', apiErrorMessage(e, 'No se pudo desvincular Telegram.')),
+    });
+  }
 
   ngOnInit() {
     this.resetCuenta();

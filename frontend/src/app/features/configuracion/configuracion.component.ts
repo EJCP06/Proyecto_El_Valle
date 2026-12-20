@@ -2,10 +2,10 @@ import { apiErrorMessage } from '../../core/utils/http-error';
 import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { LucideAngularModule, Pencil, Trash2, Power, RotateCcw } from 'lucide-angular';
-import { CatalogoService, CatalogoItem, CatalogoNombre } from '../../core/services/catalogo.service';
+import { LucideAngularModule, Pencil, Trash2, Power, RotateCcw, ArrowLeft } from 'lucide-angular';
+import { CatalogoService, CatalogoItem, CatalogoDefinicion, CatalogoNombre } from '../../core/services/catalogo.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AuthService } from '../../core/services/auth.service';
 import { ConfirmService } from '../../shared/services/confirm.service';
@@ -26,6 +26,7 @@ import {
   imports: [
     FormsModule,
     CommonModule,
+    RouterLink,
     LucideAngularModule,
     CabeceraPaginaComponent,
     TablaDinamicaComponent,
@@ -44,11 +45,13 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
   private sub?: Subscription;
 
   seccion = signal('parentescos');
+  definicionActual = signal<CatalogoDefinicion | null>(null);
 
   readonly Pencil = Pencil;
   readonly Trash2 = Trash2;
   readonly Power = Power;
   readonly RotateCcw = RotateCcw;
+  readonly ArrowLeft = ArrowLeft;
 
   readonly columnas: ColumnaTabla<CatalogoItem>[] = [
     { clave: 'nombre', titulo: 'Nombre', claseCelda: 'font-bold text-slate-800 dark:text-white' },
@@ -75,14 +78,30 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
 
   get textoBotonCrear(): string {
     if (!this.canCreateCatalogo()) return '';
-    return this.esPreguntasSeguridad ? '+ Nueva pregunta' : 'Agregar';
+    const map: Record<string, string> = {
+      parentescos: '+ Nuevo parentesco',
+      'estados-civiles': '+ Nuevo estado civil',
+      'niveles-educativos': '+ Nuevo nivel educativo',
+      ocupaciones: '+ Nueva ocupación',
+      'tipos-vivienda': '+ Nuevo tipo de vivienda',
+      'tipos-discapacidad': '+ Nuevo tipo de discapacidad',
+      'preguntas-seguridad': '+ Nueva pregunta',
+    };
+    return map[this.seccion()] || '+ Nuevo elemento';
   }
 
   get tituloModal(): string {
-    if (this.esPreguntasSeguridad) {
-      return this.editingId() ? 'Editar pregunta' : 'Nueva pregunta';
-    }
-    return this.editingId() ? 'Editar elemento' : 'Agregar elemento';
+    const singular: Record<string, { nuevo: string; editar: string }> = {
+      parentescos: { nuevo: 'Nuevo parentesco', editar: 'Editar parentesco' },
+      'estados-civiles': { nuevo: 'Nuevo estado civil', editar: 'Editar estado civil' },
+      'niveles-educativos': { nuevo: 'Nuevo nivel educativo', editar: 'Editar nivel educativo' },
+      ocupaciones: { nuevo: 'Nueva ocupación', editar: 'Editar ocupación' },
+      'tipos-vivienda': { nuevo: 'Nuevo tipo de vivienda', editar: 'Editar tipo de vivienda' },
+      'tipos-discapacidad': { nuevo: 'Nuevo tipo de discapacidad', editar: 'Editar tipo de discapacidad' },
+      'preguntas-seguridad': { nuevo: 'Nueva pregunta', editar: 'Editar pregunta' },
+    };
+    const cfg = singular[this.seccion()] || { nuevo: 'Nuevo elemento', editar: 'Editar elemento' };
+    return this.editingId() ? cfg.editar : cfg.nuevo;
   }
 
   catalogoItems = signal<CatalogoItem[]>([]);
@@ -117,10 +136,12 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     if (this.seccion() === 'preguntas-seguridad') {
       return 'Define las preguntas de seguridad disponibles para recuperar la contraseña de los usuarios.';
     }
-    return 'Administra los catálogos del sistema.';
+    return this.definicionActual()?.descripcion || 'Administra los elementos de este catálogo.';
   }
 
   tituloCatalogo(): string {
+    const defNombre = this.definicionActual()?.nombre;
+    if (defNombre) return defNombre;
     const map: Record<string, string> = {
       parentescos: 'Parentescos',
       'estados-civiles': 'Estados Civiles',
@@ -130,13 +151,19 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
       'tipos-discapacidad': 'Tipos de Discapacidad',
       'preguntas-seguridad': 'Preguntas de Seguridad',
     };
-    return map[this.seccion()] || 'Catálogos';
+    return map[this.seccion()] || 'Catálogo';
   }
 
   ngOnInit() {
     this.sub = this.route.params.subscribe((params) => {
-      this.seccion.set(params['seccion'] || 'parentescos');
+      const slug = params['seccion'] || 'parentescos';
+      this.seccion.set(slug);
+      this.definicionActual.set(null);
       this.searchQuery = '';
+      this.catSvc.obtenerDefinicion(slug).subscribe({
+        next: (r) => this.definicionActual.set(r.data ?? null),
+        error: () => this.definicionActual.set(null),
+      });
       this.loadCatalogo();
     });
   }

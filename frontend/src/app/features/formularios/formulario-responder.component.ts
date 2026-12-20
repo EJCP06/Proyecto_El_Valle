@@ -5,13 +5,15 @@ import { FormsModule } from '@angular/forms';
 import { FormulariosService } from '../../core/services/formularios.service';
 import { MiembrosService } from '../../core/services/miembros.service';
 import { AutocompleteSelectComponent } from '../../shared/components/autocomplete-select/autocomplete-select.component';
+import { DatePickerComponent } from '../../shared/components/date-picker/date-picker.component';
+import { TimePickerComponent } from '../../shared/components/time-picker/time-picker.component';
 import { NotificationService } from '../../core/services/notification.service';
 import { Formulario, Miembro } from '../../core/models/usuario.model';
 
 @Component({
   selector: 'app-formulario-responder',
   standalone: true,
-  imports: [FormsModule, AutocompleteSelectComponent],
+  imports: [FormsModule, AutocompleteSelectComponent, DatePickerComponent, TimePickerComponent],
   templateUrl: './formulario-responder.component.html',
   styleUrl: './formulario-responder.component.css',
 })

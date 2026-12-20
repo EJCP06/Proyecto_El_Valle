@@ -131,7 +131,7 @@ export class FormularioListComponent implements OnInit {
     });
   }
 
-  tipos: TipoCampo[] = ['text', 'textarea', 'number', 'date', 'time', 'select', 'radio', 'checkbox', 'file', 'yes_no'];
+  tipos: TipoCampo[] = ['text', 'textarea', 'number', 'date', 'time', 'select', 'radio', 'checkbox', 'yes_no'];
 
   alcanceOptions: { value: string; label: string }[] = [
     { value: 'familiar', label: 'Familiar' },
@@ -148,7 +148,7 @@ export class FormularioListComponent implements OnInit {
       textarea: 'Texto largo',
       number: 'Número',
       date: 'Fecha',
-      time: 'Hora (12h)',
+      time: 'Hora',
       select: 'Lista desplegable',
       radio: 'Selección única',
       checkbox: 'Selección múltiple',
@@ -409,6 +409,35 @@ export class FormularioListComponent implements OnInit {
     this.dragOverCampoIndex.set(null);
   }
 
+  tipoTieneOpciones(tipo?: string): boolean {
+    return tipo === 'select' || tipo === 'radio' || tipo === 'checkbox';
+  }
+
+  onCampoTipoChange(campo: CampoFormulario, nuevoTipo: TipoCampo): void {
+    campo.tipo = nuevoTipo;
+    if (this.tipoTieneOpciones(nuevoTipo)) {
+      if (!Array.isArray(campo.opciones) || campo.opciones.length === 0) {
+        campo.opciones = [''];
+      }
+    } else {
+      campo.opciones = undefined;
+    }
+  }
+
+  addOpcionCampo(campo: CampoFormulario): void {
+    if (!Array.isArray(campo.opciones)) campo.opciones = [];
+    campo.opciones.push('');
+  }
+
+  removeOpcionCampo(campo: CampoFormulario, idx: number): void {
+    if (!Array.isArray(campo.opciones)) return;
+    campo.opciones.splice(idx, 1);
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+
   saveBuilder() {
     if (!this.builderTitulo.trim()) { this.builderError.set('El título es requerido.'); return; }
     if (!this.builderAlcance) { this.builderError.set('Debes seleccionar el alcance del formulario.'); return; }
@@ -421,6 +450,15 @@ export class FormularioListComponent implements OnInit {
       this.builderError.set('Debes seleccionar el tipo de dato para cada campo.');
       return;
     }
+    for (const c of camposActuales) {
+      if (this.tipoTieneOpciones(c.tipo)) {
+        const limpias = (c.opciones ?? []).map((o) => String(o || '').trim()).filter(Boolean);
+        if (limpias.length === 0) {
+          this.builderError.set(`El campo "${c.label}" requiere al menos una opción.`);
+          return;
+        }
+      }
+    }
     this.builderSaving.set(true);
     this.builderError.set('');
 
@@ -428,7 +466,13 @@ export class FormularioListComponent implements OnInit {
       titulo: this.builderTitulo,
       descripcion: this.builderDescripcion,
       alcance: this.builderAlcance,
-      campos: this.builderCampos().map((c, i) => ({ ...c, orden: i })),
+      campos: camposActuales.map((c, i) => ({
+        ...c,
+        opciones: this.tipoTieneOpciones(c.tipo)
+          ? (c.opciones ?? []).map((o) => String(o || '').trim()).filter(Boolean)
+          : undefined,
+        orden: i,
+      })),
       activo: this.builderActivo(),
     };
 

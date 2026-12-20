@@ -77,7 +77,7 @@
                   [value]="cuentaForm.nombres || '—'"
                   type="text"
                   readonly
-                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
                 />
               </div>
             </div>
@@ -94,7 +94,7 @@
                   [value]="cuentaForm.apellidos || '—'"
                   type="text"
                   readonly
-                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
                 />
               </div>
             </div>
@@ -103,7 +103,7 @@
               <label class="text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
                 Cédula / Documento
               </label>
-              <div class="h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324] overflow-hidden">
+              <div class="h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#FFFFFF] dark:bg-[#16223C] overflow-hidden">
                 <div class="px-3 h-full bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm border-r border-[#CBD5E1] dark:border-[#3B5278] flex items-center">
                   {{ user()?.tipoDocumento || '—' }}
                 </div>
@@ -136,7 +136,7 @@
                   [value]="cuentaForm.email || '—'"
                   type="email"
                   readonly
-                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
                 />
               </div>
             </div>
@@ -153,7 +153,7 @@
                   [value]="cuentaForm.telefono || 'Sin registrar'"
                   type="text"
                   readonly
-                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
                 />
               </div>
             </div>
@@ -161,7 +161,33 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end mt-5 pt-4 border-t border-[#E2E8F0] dark:border-[#253657]">
+      <div class="flex flex-wrap items-center justify-between gap-3 mt-5 pt-4 border-t border-[#E2E8F0] dark:border-[#253657]">
+        <div class="flex flex-wrap items-center gap-2.5">
+          @if (telegramVinculado) {
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+              <lucide-icon [name]="CheckCircle2" class="w-4 h-4"></lucide-icon>
+              Telegram vinculado
+            </span>
+            <button
+              type="button"
+              (click)="desvincularTelegram()"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:border-rose-300 dark:hover:border-rose-500/50 text-[#475569] dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-bold transition-all cursor-pointer"
+            >
+              <lucide-icon [name]="Unlink" class="w-3.5 h-3.5"></lucide-icon>
+              Desvincular
+            </button>
+          } @else {
+            <button
+              type="button"
+              (click)="openTelegramModal()"
+              class="inline-flex items-center gap-2 h-10 px-4 bg-[#1B365D]/10 hover:bg-[#1B365D]/15 dark:bg-[#0D9488]/20 dark:hover:bg-[#0D9488]/30 text-[#1B365D] dark:text-[#34D399] border border-[#1B365D]/20 dark:border-[#0D9488]/40 rounded-xl text-xs font-bold transition-all cursor-pointer"
+            >
+              <lucide-icon [name]="Send" class="w-4 h-4"></lucide-icon>
+              Vincular Telegram
+            </button>
+          }
+        </div>
+
         <button
           type="button"
           (click)="openEditModal()"
@@ -235,7 +261,7 @@
                   [title]="preguntaLabel(row)"
                   type="text"
                   readonly
-                  class="w-full h-[46px] pl-10 pr-4 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
+                  class="w-full h-[46px] pl-10 pr-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white focus:outline-none cursor-default"
                 />
               </div>
             </div>
@@ -296,7 +322,7 @@
                   <lucide-icon [name]="User" class="w-4 h-4 text-slate-400"></lucide-icon>
                 </div>
                 <input [(ngModel)]="cuentaForm.nombres" name="modalNombres" required placeholder="Ej: Edward José"
-                  class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  class="w-full h-[46px] pl-9 pr-3 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
               </div>
             </div>
 
@@ -307,13 +333,13 @@
                   <lucide-icon [name]="User" class="w-4 h-4 text-slate-400"></lucide-icon>
                 </div>
                 <input [(ngModel)]="cuentaForm.apellidos" name="modalApellidos" required placeholder="Ej: Pérez Gómez"
-                  class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  class="w-full h-[46px] pl-9 pr-3 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
               </div>
             </div>
 
             <div class="space-y-1.5">
               <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Cédula / Documento <span class="text-red-500">*</span></label>
-              <div class="relative h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324] focus-within:ring-2 focus-within:ring-[#1B365D]/15 dark:focus-within:ring-[#0D9488]/25 focus-within:border-[#1B365D] dark:focus-within:border-[#0D9488] transition-all">
+              <div class="relative h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#FFFFFF] dark:bg-[#16223C] focus-within:ring-2 focus-within:ring-[#1B365D]/15 dark:focus-within:ring-[#0D9488]/25 focus-within:border-[#1B365D] dark:focus-within:border-[#0D9488] transition-all">
                 <div class="relative h-full">
                   <button
                     type="button"
@@ -372,7 +398,7 @@
                   <lucide-icon [name]="Mail" class="w-4 h-4 text-slate-400"></lucide-icon>
                 </div>
                 <input [(ngModel)]="cuentaForm.email" name="modalEmail" type="email" autocomplete="off" required placeholder="correo@elvalle.com"
-                  class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  class="w-full h-[46px] pl-9 pr-3 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
               </div>
             </div>
 
@@ -383,7 +409,7 @@
                   <lucide-icon [name]="Phone" class="w-4 h-4 text-slate-400"></lucide-icon>
                 </div>
                 <input [(ngModel)]="cuentaForm.telefono" name="modalTelefono" type="tel" required maxlength="30" placeholder="Ej: 0414-1234567"
-                  class="w-full h-[46px] pl-9 pr-3 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  class="w-full h-[46px] pl-9 pr-3 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
               </div>
             </div>
 
@@ -394,7 +420,7 @@
                   <lucide-icon [name]="KeyRound" class="w-4 h-4 text-slate-400"></lucide-icon>
                 </div>
                 <input [(ngModel)]="cuentaForm.password" name="modalPassword" [type]="showEditPassword() ? 'text' : 'password'" autocomplete="new-password" placeholder="••••••••"
-                  class="w-full h-[46px] pl-9 pr-10 bg-[#F8FAFC] dark:bg-[#0B1324] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
+                  class="w-full h-[46px] pl-9 pr-10 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"/>
                 <button type="button" (click)="showEditPassword.update(v => !v)" aria-label="Mostrar u ocultar contraseña" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-[#1B365D] dark:hover:text-[#34D399] cursor-pointer">
                   <lucide-icon [name]="showEditPassword() ? EyeOff : Eye" class="w-4 h-4"></lucide-icon>
                 </button>
@@ -490,6 +516,93 @@
             </button>
           </div>
         </form>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Modal Vincular Telegram -->
+@if (showTelegramModal()) {
+  <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" (click)="closeTelegramModal()">
+    <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between p-4 sm:p-6 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10">
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-black text-white tracking-tight truncate">Vincular Telegram</h3>
+          <p class="text-[10px] sm:text-xs text-blue-100 font-normal mt-0.5 truncate">
+            {{ user()?.nombre }} ({{ user()?.email }})
+          </p>
+        </div>
+        <button type="button" (click)="closeTelegramModal()" class="w-8 h-8 flex items-center justify-center rounded-xl text-blue-200 hover:text-white hover:bg-white/10 transition-all cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-4 sm:p-6">
+        <div class="mb-6">
+          <div class="bg-[#EFF6FF] dark:bg-[#16223C] border border-[#BFDBFE] dark:border-[#3B5278] rounded-xl p-4">
+            <p class="text-sm font-bold text-[#0F172A] dark:text-white">¿Cómo vincular?</p>
+            <ol class="text-xs text-[#475569] dark:text-slate-300 mt-3 space-y-3 list-none">
+              <li class="flex items-center gap-2.5 leading-5">
+                <span class="flex items-center justify-center w-5 h-5 rounded-full bg-[#1B365D]/15 dark:bg-[#0D9488]/25 text-[#1B365D] dark:text-[#34D399] text-[10px] font-black shrink-0">1</span>
+                <span>Abre Telegram y busca el bot <b class="text-[#0F172A] dark:text-white">&#64;ConsejoElValleBot</b></span>
+              </li>
+              <li class="flex items-start gap-2.5 leading-5">
+                <span class="flex items-center justify-center w-5 h-5 rounded-full bg-[#1B365D]/15 dark:bg-[#0D9488]/25 text-[#1B365D] dark:text-[#34D399] text-[10px] font-black shrink-0">2</span>
+                <span>Pulsa <b class="text-[#0F172A] dark:text-white">Iniciar</b> en el bot y escribe tu correo: <b class="text-[#0F172A] dark:text-white">{{ user()?.email }}</b></span>
+              </li>
+              <li class="flex items-center gap-2.5 leading-5">
+                <span class="flex items-center justify-center w-5 h-5 rounded-full bg-[#1B365D]/15 dark:bg-[#0D9488]/25 text-[#1B365D] dark:text-[#34D399] text-[10px] font-black shrink-0">3</span>
+                <span>El bot te responderá con un <b class="text-[#0F172A] dark:text-white">código de 6 dígitos</b></span>
+              </li>
+              <li class="flex items-center gap-2.5 leading-5">
+                <span class="flex items-center justify-center w-5 h-5 rounded-full bg-[#1B365D]/15 dark:bg-[#0D9488]/25 text-[#1B365D] dark:text-[#34D399] text-[10px] font-black shrink-0">4</span>
+                <span>Ingresa ese código aquí y pulsa <b class="text-[#0F172A] dark:text-white">Vincular</b></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        @if (telegramError()) {
+          <div class="mb-4 flex items-center gap-2 bg-rose-50 dark:bg-rose-900/30 border border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-400 rounded-xl p-3 text-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span>{{ telegramError() }}</span>
+          </div>
+        }
+
+        <div class="space-y-2">
+          <label class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Código de 6 dígitos</label>
+          <input
+            type="text"
+            [(ngModel)]="telegramCodigo"
+            name="perfilTelegramCodigo"
+            (keypress)="soloNumeros($event)"
+            maxlength="6"
+            placeholder="000000"
+            class="w-full px-5 py-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all font-normal text-center text-2xl tracking-[8px]"
+          />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40">
+        <button type="button" (click)="closeTelegramModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
+        <button type="button" (click)="vincularTelegram()" [disabled]="telegramCargando()" class="px-6 py-3 bg-[#1B365D] hover:bg-[#244575] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl shadow-md shadow-[#1B365D]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer text-sm disabled:cursor-not-allowed">
+          @if (!telegramCargando()) {
+            <span class="flex items-center gap-2">
+              <lucide-icon [name]="Send" class="w-4 h-4"></lucide-icon>
+              Vincular
+            </span>
+          } @else {
+            <div class="flex items-center gap-2">
+              <div class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+              <span>Vinculando...</span>
+            </div>
+          }
+        </button>
       </div>
     </div>
   </div>

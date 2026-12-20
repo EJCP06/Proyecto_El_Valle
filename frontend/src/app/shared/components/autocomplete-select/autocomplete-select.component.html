@@ -44,8 +44,12 @@
 
       @if (open && !disabled) {
         <div
-          class="absolute z-[110] mt-2 w-full overflow-y-auto rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl p-1.5"
+          class="fixed z-[250] overflow-y-auto rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl p-1.5"
           [class]="maxHeightClass"
+          [style.top.px]="dropdownTop"
+          [style.left.px]="dropdownLeft"
+          [style.width.px]="dropdownWidth"
+          [style.transform]="openUpward ? 'translateY(-100%)' : null"
         >
           @if (!filtered.length) {
             <div class="px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-slate-400">

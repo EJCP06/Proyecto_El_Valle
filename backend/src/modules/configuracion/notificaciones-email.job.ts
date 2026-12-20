@@ -130,12 +130,12 @@ export class NotificacionesEmailJob implements OnModuleInit, OnModuleDestroy {
             for (const notif of lista) {
               if (tgYaEnviadas.has(notif.id)) continue;
 
-              const ok = await this.telegram.enviarNotificacion(usuario.telegram_chat_id, {
+              const res = await this.telegram.enviarNotificacion(usuario.telegram_chat_id, {
                 titulo: notif.titulo,
                 mensaje: notif.mensaje,
                 fecha: notif.fecha,
               });
-              if (ok) {
+              if (res.ok) {
                 await this.db.query(
                   `INSERT INTO notificaciones_telegram_enviadas (usuario_id, notificacion_id)
                    VALUES ($1, $2)
@@ -144,6 +144,11 @@ export class NotificacionesEmailJob implements OnModuleInit, OnModuleDestroy {
                   { cache: false },
                 );
                 tgYaEnviadas.add(notif.id);
+              } else if (res.chatInvalido) {
+                this.logger.warn(
+                  `Telegram omitido para usuario #${usuario.id} (${usuario.email}): chat_id "${usuario.telegram_chat_id}" inválido o bot bloqueado.`,
+                );
+                break;
               }
             }
           }

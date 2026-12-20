@@ -61,6 +61,10 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
   open = false;
   search = '';
   highlight = -1;
+  dropdownTop = 0;
+  dropdownLeft = 0;
+  dropdownWidth = 0;
+  openUpward = false;
 
   private onChange: (v: any) => void = () => {};
   private onTouched: () => void = () => {};
@@ -144,11 +148,46 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
     this.highlight = -1;
   }
 
+  private actualizarPosicion(): void {
+    const el = this.inputRef?.nativeElement;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    this.openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+
+    // Si algún ancestro tiene transform/filter/backdrop-filter, position:fixed se ancla a él.
+    let offsetX = 0;
+    let offsetY = 0;
+    let parent = el.parentElement;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+      const cs = window.getComputedStyle(parent);
+      const bf = (cs as any).backdropFilter || (cs as any).webkitBackdropFilter || 'none';
+      if (
+        (cs.transform && cs.transform !== 'none') ||
+        (cs.perspective && cs.perspective !== 'none') ||
+        (cs.filter && cs.filter !== 'none') ||
+        (bf && bf !== 'none')
+      ) {
+        const pRect = parent.getBoundingClientRect();
+        offsetX = pRect.left;
+        offsetY = pRect.top;
+        break;
+      }
+      parent = parent.parentElement;
+    }
+
+    this.dropdownTop = (this.openUpward ? rect.top - 6 : rect.bottom + 6) - offsetY;
+    this.dropdownLeft = rect.left - offsetX;
+    this.dropdownWidth = rect.width;
+  }
+
   onFocus(): void {
     if (this.disabled) return;
     this.open = true;
     this.search = '';
     this.highlight = -1;
+    this.actualizarPosicion();
   }
 
   onInput(event: Event): void {
@@ -156,6 +195,7 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
     this.search = (event.target as HTMLInputElement | null)?.value ?? '';
     this.open = true;
     this.highlight = -1;
+    this.actualizarPosicion();
   }
 
   toggle(): void {
@@ -167,6 +207,7 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
     this.open = true;
     this.search = '';
     this.highlight = -1;
+    this.actualizarPosicion();
     setTimeout(() => this.inputRef?.nativeElement.focus());
   }
 
@@ -177,7 +218,10 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
     }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      this.open = true;
+      if (!this.open) {
+        this.open = true;
+        this.actualizarPosicion();
+      }
       this.highlight = Math.min(this.highlight + 1, this.filtered.length - 1);
       return;
     }
@@ -224,6 +268,16 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
 
   setDisabledState(isDisabled: boolean): void {
     this.disabled = isDisabled;
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    if (this.open) this.actualizarPosicion();
+  }
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    if (this.open) this.actualizarPosicion();
   }
 
   @HostListener('document:pointerdown', ['$event'])

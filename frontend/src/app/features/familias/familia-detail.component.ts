@@ -4,13 +4,14 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { FamiliasService } from '../../core/services/familias.service';
 import { MiembrosService } from '../../core/services/miembros.service';
-import { CatalogoService, CatalogoItem } from '../../core/services/catalogo.service';
+import { CatalogoService, CatalogoItem, CatalogoDefinicion } from '../../core/services/catalogo.service';
 import { FormulariosService } from '../../core/services/formularios.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { Familia, Miembro, FormularioAsignacionFamilia } from '../../core/models/usuario.model';
-import { LucideAngularModule, Edit2, Trash2 } from 'lucide-angular';
+import { LucideAngularModule, Edit2, Trash2, ChevronDown, CheckCircle2, CreditCard } from 'lucide-angular';
 import { AutocompleteSelectComponent } from '../../shared/components/autocomplete-select/autocomplete-select.component';
+import { DatePickerComponent } from '../../shared/components/date-picker/date-picker.component';
 import {
   CabeceraPaginaComponent,
   FiltroCabecera,
@@ -29,6 +30,7 @@ import {
     FormsModule,
     LucideAngularModule,
     AutocompleteSelectComponent,
+    DatePickerComponent,
     CabeceraPaginaComponent,
     TablaDinamicaComponent,
     TablaCeldaDirective,
@@ -38,6 +40,18 @@ import {
 export class FamiliaDetailComponent implements OnInit {
   readonly Edit2 = Edit2;
   readonly Trash2 = Trash2;
+  readonly ChevronDown = ChevronDown;
+  readonly CheckCircle2 = CheckCircle2;
+  readonly CreditCard = CreditCard;
+
+  readonly tipoDocOptions = [
+    { value: 'V', label: 'V · Venezolano' },
+    { value: 'E', label: 'E · Extranjero' },
+    { value: 'P', label: 'P · Pasaporte' },
+  ];
+  miembroTipoDoc = 'V';
+  miembroCedulaNumero = '';
+  showMiembroTipoDocDropdown = signal(false);
 
   private svc     = inject(FamiliasService);
   private miembSvc = inject(MiembrosService);
@@ -65,6 +79,7 @@ export class FamiliaDetailComponent implements OnInit {
   estadosCiviles    = signal<CatalogoItem[]>([]);
   nivelesEducativos = signal<CatalogoItem[]>([]);
   ocupaciones       = signal<CatalogoItem[]>([]);
+  catalogosDinamicos = signal<CatalogoDefinicion[]>([]);
 
   searchQuery = '';
   searchFilter = 'todo';
@@ -125,6 +140,7 @@ export class FamiliaDetailComponent implements OnInit {
     this.catSvc.getActive('estados-civiles').subscribe((r) => this.estadosCiviles.set(r.data));
     this.catSvc.getActive('niveles-educativos').subscribe((r) => this.nivelesEducativos.set(r.data));
     this.catSvc.getActive('ocupaciones').subscribe((r) => this.ocupaciones.set(r.data));
+    this.cargarCatalogosDinamicos();
 
     this.loadFamilia();
     this.loadFormularios();
@@ -181,12 +197,79 @@ export class FamiliaDetailComponent implements OnInit {
     });
   }
 
+  private cargarCatalogosDinamicos() {
+    this.catSvc.listarActivosConElementos().subscribe({
+      next: (r) => this.catalogosDinamicos.set(r.data ?? []),
+      error: () => {},
+    });
+  }
+
+  opcionesDeCatalogo(cat: CatalogoDefinicion): { value: string; label: string }[] {
+    const items = cat.elementos ?? [];
+    if (cat.slug === 'sexos') {
+      return items.map((el) => {
+        const lower = el.nombre.trim().toLowerCase();
+        if (lower === 'masculino') return { value: 'M', label: el.nombre };
+        if (lower === 'femenino') return { value: 'F', label: el.nombre };
+        return { value: el.nombre, label: el.nombre };
+      });
+    }
+    return items.map((el) => ({ value: el.nombre, label: el.nombre }));
+  }
+
+  getValorCatalogoMiembro(slug: string): string {
+    if (slug === 'sexos') return this.miembroForm.sexo ?? '';
+    if (slug === 'parentescos') return this.miembroForm.parentesco ?? '';
+    if (slug === 'estados-civiles') return this.miembroForm.estadoCivil ?? '';
+    if (slug === 'niveles-educativos') return this.miembroForm.nivelEducativo ?? '';
+    if (slug === 'ocupaciones') return this.miembroForm.ocupacion ?? '';
+    return this.miembroForm.datosExtra?.[slug] ?? '';
+  }
+
+  setValorCatalogoMiembro(slug: string, valor: string): void {
+    const limpio = valor || '';
+    if (slug === 'sexos') { this.miembroForm.sexo = limpio || undefined; return; }
+    if (slug === 'parentescos') { this.miembroForm.parentesco = limpio || undefined; return; }
+    if (slug === 'estados-civiles') { this.miembroForm.estadoCivil = limpio || undefined; return; }
+    if (slug === 'niveles-educativos') { this.miembroForm.nivelEducativo = limpio || undefined; return; }
+    if (slug === 'ocupaciones') { this.miembroForm.ocupacion = limpio || undefined; return; }
+    const next = { ...(this.miembroForm.datosExtra || {}) };
+    if (limpio) {
+      next[slug] = limpio;
+    } else {
+      delete next[slug];
+    }
+    this.miembroForm.datosExtra = next;
+  }
+
+  selectMiembroTipoDoc(valor: string): void {
+    this.miembroTipoDoc = valor || 'V';
+    this.showMiembroTipoDocDropdown.set(false);
+  }
+
+  private separarCedulaMiembro(raw?: string): void {
+    const limpio = String(raw || '').trim();
+    const match = limpio.match(/^([VEP])-?(.*)$/i);
+    if (match) {
+      this.miembroTipoDoc = match[1].toUpperCase();
+      this.miembroCedulaNumero = match[2].trim();
+    } else {
+      this.miembroTipoDoc = 'V';
+      this.miembroCedulaNumero = limpio;
+    }
+  }
+
   openMiembroModal(m?: Miembro) {
+    this.cargarCatalogosDinamicos();
+    this.showMiembroTipoDocDropdown.set(false);
     if (m) {
-      this.miembroForm = { ...m };
+      this.miembroForm = { ...m, datosExtra: { ...(m.datosExtra || {}) } };
+      this.separarCedulaMiembro(m.cedula);
       this.miembroEditingId.set(m.id!);
     } else {
-      this.miembroForm = { nombre: '', apellido: '', cedula: '', jefeFamilia: false, familiaId: this.familiaId };
+      this.miembroForm = { nombre: '', apellido: '', cedula: '', jefeFamilia: false, familiaId: this.familiaId, datosExtra: {} };
+      this.miembroTipoDoc = 'V';
+      this.miembroCedulaNumero = '';
       this.miembroEditingId.set(null);
     }
     this.miembroError.set('');
@@ -195,6 +278,7 @@ export class FamiliaDetailComponent implements OnInit {
 
   closeMiembroModal() {
     this.showMiembroModal.set(false);
+    this.showMiembroTipoDocDropdown.set(false);
     this.miembroSaving.set(false);
     this.miembroError.set('');
   }
@@ -221,6 +305,8 @@ export class FamiliaDetailComponent implements OnInit {
   }
 
   saveMiembro() {
+    const numCedula = (this.miembroCedulaNumero || '').trim();
+    this.miembroForm.cedula = numCedula ? `${this.miembroTipoDoc || 'V'}-${numCedula}` : '';
     const campos = [
       { label: 'Nombre', value: this.miembroForm.nombre },
       { label: 'Apellido', value: this.miembroForm.apellido },

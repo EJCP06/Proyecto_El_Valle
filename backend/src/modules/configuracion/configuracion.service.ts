@@ -358,7 +358,7 @@ export class ConfiguracionService {
           ? `${r.miembro_nombre} ${r.miembro_apellido} — ${r.familia_nombre} (${r.consejo_nombre})`
           : `${r.familia_nombre} (${r.consejo_nombre})`;
         const ruta = esVoceroUser
-          ? `/app/formularios/${r.id}/responder`
+          ? `/app/familias?responderAsignacion=${r.id}&formulariosFamilia=${r.familia_id}`
           : `/app/familias?formulariosFamilia=${r.familia_id}`;
 
         notificaciones.push({
@@ -487,7 +487,7 @@ export class ConfiguracionService {
           ? `${r.miembro_nombre} ${r.miembro_apellido} — ${r.familia_nombre}`
           : `${r.familia_nombre} (${r.consejo_nombre})`;
         const ruta = esVoceroUser
-          ? `/app/formularios/${r.id}/responder`
+          ? `/app/familias?responderAsignacion=${r.id}&formulariosFamilia=${r.familia_id}`
           : `/app/familias?formulariosFamilia=${r.familia_id}`;
         notificaciones.push({
           id: `form-pend-${r.id}-${semanaClave}`,

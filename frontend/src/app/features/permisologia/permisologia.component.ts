@@ -57,7 +57,7 @@ const MODULO_ORDER = [
   'backup',
 ];
 
-const MODULOS_PENDIENTES = new Set(['reportes']);
+const MODULOS_PENDIENTES = new Set<string>();
 const MODULOS_OCULTOS = new Set(['miembros', 'configuracion']);
 
 const ACCIONES_PERMITIDAS_POR_MODULO: Record<string, string[]> = {
@@ -65,7 +65,7 @@ const ACCIONES_PERMITIDAS_POR_MODULO: Record<string, string[]> = {
   consejos: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar', 'observacion'],
   familias: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar', 'formularios', 'observacion'],
   formularios: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar', 'asignar', 'observacion'],
-  reportes: ['ver', 'exportar'],
+  reportes: ['ver'],
   catalogos: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar'],
   perfil: ['ver'],
   usuarios: ['ver', 'crear', 'editar', 'eliminar', 'telegram', 'desactivar', 'reactivar', 'observacion'],
@@ -256,8 +256,10 @@ export class PermisologiaComponent implements OnInit {
     if (next.has(permiso.id)) {
       next.delete(permiso.id);
       if (permiso.accion === 'ver') {
-        for (const p of grupo.permisos) {
-          next.delete(p.id);
+        for (const p of this.catalogo()) {
+          if (p.modulo === grupo.modulo) {
+            next.delete(p.id);
+          }
         }
       }
     } else {
@@ -274,10 +276,14 @@ export class PermisologiaComponent implements OnInit {
     if (this.isProtected() || grupo.pendiente) return;
     const next = new Set(this.selectedIds());
     const completo = this.isModuloCompleto(grupo);
-    for (const p of grupo.permisos) {
-      if (completo) {
-        next.delete(p.id);
-      } else {
+    if (completo) {
+      for (const p of this.catalogo()) {
+        if (p.modulo === grupo.modulo) {
+          next.delete(p.id);
+        }
+      }
+    } else {
+      for (const p of grupo.permisos) {
         next.add(p.id);
       }
     }

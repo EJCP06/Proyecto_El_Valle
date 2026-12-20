@@ -251,7 +251,9 @@ export class AuthService {
     const res = await this.db.query(
       `SELECT id, nombre, nombres, apellidos,
               tipo_documento as "tipoDocumento", cedula,
-              email, telefono, rol, activo, created_at
+              email, telefono, rol, activo,
+              telegram_chat_id as "telegramChatId",
+              created_at
          FROM usuarios WHERE id = $1`,
       [userId],
     );

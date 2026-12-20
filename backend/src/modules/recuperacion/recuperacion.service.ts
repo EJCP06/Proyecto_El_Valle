@@ -277,4 +277,15 @@ export class RecuperacionService {
 
     return { success: true, message: 'Telegram vinculado correctamente' };
   }
+
+  async desvincularTelegram(userId: number, req: any) {
+    await this.db.query('UPDATE usuarios SET telegram_chat_id = NULL WHERE id = $1', [userId]);
+    await this.audit.registrar({
+      accion: 'DESVINCULAR TELEGRAM',
+      entidad: 'USUARIO',
+      entidadId: userId,
+      req,
+    });
+    return { success: true, message: 'Telegram desvinculado correctamente' };
+  }
 }

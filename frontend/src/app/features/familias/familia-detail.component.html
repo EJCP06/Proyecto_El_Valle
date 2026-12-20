@@ -135,60 +135,82 @@
             }
 
             <form (ngSubmit)="saveMiembro()" class="space-y-6">
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div class="md:col-span-2 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Nombre <span class="text-red-500">*</span></label>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-6 space-y-2">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Nombre <span class="text-red-500">*</span></label>
                   <input [(ngModel)]="miembroForm.nombre" name="mNombre" required placeholder="Ej: Carlos"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+                    class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all font-normal"/>
                 </div>
-                <div class="md:col-span-2 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Apellido <span class="text-red-500">*</span></label>
+                <div class="md:col-span-6 space-y-2">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Apellido <span class="text-red-500">*</span></label>
                   <input [(ngModel)]="miembroForm.apellido" name="mApellido" required placeholder="Ej: Rodríguez"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+                    class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all font-normal"/>
                 </div>
-                <div class="md:col-span-2 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Cédula <span class="text-red-500">*</span></label>
-                  <input [(ngModel)]="miembroForm.cedula" name="mCedula" required placeholder="Ej: V-12345678"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm"/>
+                <div class="md:col-span-5 space-y-2">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Cédula / Documento <span class="text-red-500">*</span></label>
+                  <div class="relative h-[46px] flex items-stretch rounded-xl border border-[#CBD5E1] dark:border-[#3B5278] bg-[#FFFFFF] dark:bg-[#16223C] focus-within:ring-2 focus-within:ring-[#1B365D]/15 dark:focus-within:ring-[#0D9488]/25 focus-within:border-[#1B365D] dark:focus-within:border-[#0D9488] transition-all">
+                    <div class="relative h-full">
+                      <button
+                        type="button"
+                        (click)="showMiembroTipoDocDropdown.update(v => !v); $event.stopPropagation()"
+                        aria-label="Tipo de documento"
+                        class="h-full px-3 rounded-l-[11px] bg-[#EFF6FF] dark:bg-[#16223C] text-[#1B365D] dark:text-[#34D399] font-black text-sm uppercase border-r border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#DBEAFE] dark:hover:bg-[#1E2D4A] transition-colors flex items-center gap-1 cursor-pointer"
+                      >
+                        <span>{{ miembroTipoDoc || 'V' }}</span>
+                        <lucide-icon [name]="ChevronDown" class="w-3.5 h-3.5 transition-transform duration-200" [class.rotate-180]="showMiembroTipoDocDropdown()"></lucide-icon>
+                      </button>
+
+                      @if (showMiembroTipoDocDropdown()) {
+                        <div class="fixed inset-0 z-[115]" (click)="showMiembroTipoDocDropdown.set(false); $event.stopPropagation()"></div>
+                        <div
+                          class="absolute left-0 top-full z-[120] mt-2 w-44 rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl p-1.5"
+                          (click)="$event.stopPropagation()"
+                        >
+                          @for (opt of tipoDocOptions; track opt.value) {
+                            <button
+                              type="button"
+                              (click)="selectMiembroTipoDoc(opt.value)"
+                              class="w-full text-left px-3 py-2 text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-colors flex items-center justify-between gap-2"
+                              [class]="(miembroTipoDoc || 'V') === opt.value
+                                ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
+                                : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+                            >
+                              <span>{{ opt.label }}</span>
+                              @if ((miembroTipoDoc || 'V') === opt.value) {
+                                <lucide-icon [name]="CheckCircle2" class="w-3.5 h-3.5 shrink-0 text-[#1B365D] dark:text-[#34D399]"></lucide-icon>
+                              }
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                    <div class="relative flex-1">
+                      <div class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none">
+                        <lucide-icon [name]="CreditCard" class="w-4 h-4 text-slate-400 dark:text-slate-400"></lucide-icon>
+                      </div>
+                      <input
+                        [(ngModel)]="miembroCedulaNumero"
+                        name="mCedula"
+                        required
+                        maxlength="20"
+                        placeholder="Ej: 28456789"
+                        class="w-full h-full pl-8 pr-3 rounded-r-xl bg-transparent border-0 text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
                 </div>
-                <div class="md:col-span-2 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Fecha de nacimiento <span class="text-red-500">*</span></label>
-                  <input [(ngModel)]="miembroForm.fechaNacimiento" name="mFechaNacimiento" type="date" required
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm"/>
+                <div class="md:col-span-4 space-y-2">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Fecha de nacimiento <span class="text-red-500">*</span></label>
+                  <app-date-picker
+                    [(ngModel)]="miembroForm.fechaNacimiento"
+                    name="mFechaNacimiento"
+                    placeholder="dd/mm/aaaa"
+                    [fullWidth]="true"
+                  ></app-date-picker>
                 </div>
-                <div class="md:col-span-1 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Sexo</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.sexo" name="mSexo" [options]="sexoOptions" placeholder="Seleccione..."></app-autocomplete-select>
-                </div>
-                <div class="md:col-span-1 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Parentesco</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.parentesco" name="mParentesco" [options]="parentescoOptions" placeholder="Seleccione..."></app-autocomplete-select>
-                </div>
-                <div class="md:col-span-1 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Estado civil</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.estadoCivil" name="mEstadoCivil" [options]="estadoCivilOptions" placeholder="Seleccione..."></app-autocomplete-select>
-                </div>
-                <div class="md:col-span-1 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Nivel educativo</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.nivelEducativo" name="mNivelEducativo" [options]="nivelEducativoOptions" placeholder="Seleccione..."></app-autocomplete-select>
-                </div>
-                <div class="md:col-span-2 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Ocupación</label>
-                  <app-autocomplete-select [(ngModel)]="miembroForm.ocupacion" name="mOcupacion" [options]="ocupacionOptions" placeholder="Seleccione..."></app-autocomplete-select>
-                </div>
-                <div class="md:col-span-2 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Teléfono</label>
-                  <input [(ngModel)]="miembroForm.telefono" name="mTelefono" placeholder="Ej: 0414-5555555"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm"/>
-                </div>
-                <div class="md:col-span-2 space-y-2">
-                  <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Email</label>
-                  <input [(ngModel)]="miembroForm.email" name="mEmail" type="email" placeholder="correo@ejemplo.com"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal text-sm"/>
-                </div>
-                <div class="md:col-span-2 space-y-2">
-                  <label class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Es jefe/a de familia</label>
-                  <div class="h-[46px] inline-flex items-center gap-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl px-4 w-fit">
+                <div class="md:col-span-3 space-y-2">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Es jefe/a de familia</label>
+                  <div class="h-[46px] inline-flex items-center gap-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl px-3.5 w-full justify-center">
                     <label class="relative inline-flex items-center cursor-pointer">
                       <input type="checkbox" [(ngModel)]="miembroForm.jefeFamilia" name="mJefeFamilia" class="sr-only peer" />
                       <div
@@ -207,12 +229,34 @@
                     <span class="text-[10px] font-bold uppercase tracking-wider" [class.text-[#1B365D]]="miembroForm.jefeFamilia" [class.dark:text-[#34D399]]="miembroForm.jefeFamilia" [class.text-slate-400]="!miembroForm.jefeFamilia">{{ miembroForm.jefeFamilia ? 'Activo' : 'Inactivo' }}</span>
                   </div>
                 </div>
+                <div class="md:col-span-6 space-y-2">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Teléfono</label>
+                  <input [(ngModel)]="miembroForm.telefono" name="mTelefono" placeholder="Ej: 0414-5555555"
+                    class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all font-normal text-sm"/>
+                </div>
+                <div class="md:col-span-6 space-y-2">
+                  <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Email</label>
+                  <input [(ngModel)]="miembroForm.email" name="mEmail" type="email" placeholder="correo@ejemplo.com"
+                    class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-[#0F172A] dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all font-normal text-sm"/>
+                </div>
+                @for (cat of catalogosDinamicos(); track cat.slug) {
+                  <div class="md:col-span-6 space-y-2">
+                    <label class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">{{ cat.nombre }}</label>
+                    <app-autocomplete-select
+                      [ngModel]="getValorCatalogoMiembro(cat.slug)"
+                      (ngModelChange)="setValorCatalogoMiembro(cat.slug, $event)"
+                      [name]="'mCat_' + cat.slug"
+                      [options]="opcionesDeCatalogo(cat)"
+                      placeholder="Seleccione..."
+                    ></app-autocomplete-select>
+                  </div>
+                }
               </div>
 
               <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/60">
                 <button type="button" (click)="closeMiembroModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
                 <button type="submit" [disabled]="miembroSaving()" class="px-6 py-3 bg-[#1B365D] hover:bg-[#244575] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl shadow-md shadow-[#1B365D]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
-                  {{ miembroSaving() ? 'Guardando...' : 'Guardar Miembro' }}
+                  {{ miembroSaving() ? 'Guardando...' : 'Guardar' }}
                 </button>
               </div>
             </form>
@@ -252,18 +296,18 @@
                 <div class="space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Nombre de la familia <span class="text-red-500">*</span></label>
                   <input [(ngModel)]="familiaForm.nombre" name="fNombre" required placeholder="Ej: Familia García Pérez"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+                    class="w-full px-5 py-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
                 </div>
                 <div class="space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Dirección <span class="text-red-500">*</span></label>
                   <input [(ngModel)]="familiaForm.direccion" name="fDireccion" required placeholder="Ej: Calle El Carmen, casa 4-B"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+                    class="w-full px-5 py-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
                 </div>
               </div>
               <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/60">
                 <button type="button" (click)="closeFamiliaModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
                 <button type="submit" [disabled]="familiaSaving()" class="px-6 py-3 bg-[#1B365D] hover:bg-[#244575] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl shadow-md shadow-[#1B365D]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
-                  {{ familiaSaving() ? 'Guardando...' : 'Guardar Familia' }}
+                  {{ familiaSaving() ? 'Guardando...' : 'Guardar' }}
                 </button>
               </div>
             </form>

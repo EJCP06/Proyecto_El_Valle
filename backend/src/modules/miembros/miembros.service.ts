@@ -5,7 +5,9 @@ import { esAdmin } from '../../common/auth/alcance.service';
 const COLUMNS = `id, familia_id as "familiaId", cedula, nombre, apellido,
   fecha_nacimiento as "fechaNacimiento", sexo, telefono, email,
   jefe_familia as "jefeFamilia", parentesco, estado_civil as "estadoCivil",
-  nivel_educativo as "nivelEducativo", ocupacion, created_at, updated_at`;
+  nivel_educativo as "nivelEducativo", ocupacion,
+  COALESCE(datos_extra, '{}'::jsonb) as "datosExtra",
+  created_at, updated_at`;
 
 @Injectable()
 export class MiembrosService {
@@ -93,7 +95,7 @@ export class MiembrosService {
   async create(body: any, user: any) {
     const {
       familiaId, cedula, nombre, apellido, fechaNacimiento, sexo, telefono, email,
-      jefeFamilia, parentesco, estadoCivil, nivelEducativo, ocupacion,
+      jefeFamilia, parentesco, estadoCivil, nivelEducativo, ocupacion, datosExtra,
     } = body || {};
 
     if (!familiaId || !cedula || !nombre || !apellido) {
@@ -102,6 +104,8 @@ export class MiembrosService {
     const famId = parseInt(familiaId, 10);
     if (!(await this.familiaTieneAcceso(famId, user))) throw this.accesoDenegado();
     const esJefe = jefeFamilia === true || jefeFamilia === 'true';
+    const extraObj =
+      datosExtra && typeof datosExtra === 'object' && !Array.isArray(datosExtra) ? datosExtra : {};
 
     const client = await this.db.connect();
     try {
@@ -117,13 +121,13 @@ export class MiembrosService {
         `INSERT INTO miembros (
            familia_id, cedula, nombre, apellido, fecha_nacimiento, sexo,
            telefono, email, jefe_familia, parentesco, estado_civil,
-           nivel_educativo, ocupacion
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+           nivel_educativo, ocupacion, datos_extra
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
          RETURNING ${COLUMNS}`,
         [
           famId, cedula, nombre, apellido, fechaNacimiento, sexo,
           telefono, email, esJefe, parentesco, estadoCivil,
-          nivelEducativo, ocupacion,
+          nivelEducativo, ocupacion, JSON.stringify(extraObj),
         ],
       );
       await client.query('COMMIT');
@@ -154,7 +158,7 @@ export class MiembrosService {
 
     const {
       cedula, nombre, apellido, fechaNacimiento, sexo, telefono, email,
-      jefeFamilia, familiaId, parentesco, estadoCivil, nivelEducativo, ocupacion,
+      jefeFamilia, familiaId, parentesco, estadoCivil, nivelEducativo, ocupacion, datosExtra,
     } = body || {};
 
     const famId = familiaId ? parseInt(familiaId, 10) : current.familiaId;
@@ -162,6 +166,10 @@ export class MiembrosService {
 
     const esJefe = jefeFamilia !== undefined ? jefeFamilia === true || jefeFamilia === 'true' : undefined;
     const nuevoFamId = familiaId ? parseInt(familiaId, 10) : null;
+    const extraJson =
+      datosExtra !== undefined && datosExtra && typeof datosExtra === 'object' && !Array.isArray(datosExtra)
+        ? JSON.stringify(datosExtra)
+        : null;
     const seraJefeEnDestino =
       esJefe === true || (esJefe === undefined && Boolean(current.jefeFamilia) && nuevoFamId !== null && nuevoFamId !== current.familiaId);
 
@@ -190,13 +198,14 @@ export class MiembrosService {
            estado_civil = COALESCE($11, estado_civil),
            nivel_educativo = COALESCE($12, nivel_educativo),
            ocupacion = COALESCE($13, ocupacion),
+           datos_extra = COALESCE($14::jsonb, datos_extra),
            updated_at = CURRENT_TIMESTAMP
-         WHERE id = $14
+         WHERE id = $15
          RETURNING ${COLUMNS}`,
         [
           cedula, nombre, apellido, fechaNacimiento, sexo, telefono, email,
           esJefe !== undefined ? esJefe : null, nuevoFamId, parentesco,
-          estadoCivil, nivelEducativo, ocupacion, id,
+          estadoCivil, nivelEducativo, ocupacion, extraJson, id,
         ],
       );
       await client.query('COMMIT');

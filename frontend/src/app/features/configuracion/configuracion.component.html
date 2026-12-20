@@ -1,4 +1,15 @@
 <div class="animate-page-in flex flex-col flex-1 min-h-0 gap-4">
+      @if (!esPreguntasSeguridad) {
+        <div>
+          <a
+            routerLink="/app/catalogos"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1B365D] dark:text-[#34D399] hover:underline"
+          >
+            <lucide-icon [name]="ArrowLeft" class="w-4 h-4"></lucide-icon>
+            Volver a catálogos
+          </a>
+        </div>
+      }
       <app-cabecera-pagina
         [titulo]="tituloCatalogo()"
         [subtitulo]="subtituloSeccion()"

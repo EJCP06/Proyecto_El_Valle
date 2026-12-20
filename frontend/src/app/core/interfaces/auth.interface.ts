@@ -31,6 +31,7 @@ export interface AuthUser {
   cedula?: string | null;
   email: string;
   telefono?: string | null;
+  telegramChatId?: string | null;
   rol: 'administrador' | 'coordinador' | 'vocero';
   permisos?: UserPermission[];
   consejos?: UserCouncil[];

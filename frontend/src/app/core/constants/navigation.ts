@@ -31,18 +31,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Familias', icon: Users, route: '/app/familias', module: 'familias', action: 'ver' },
   { label: 'Formularios', icon: ClipboardList, route: '/app/formularios', module: 'formularios', action: 'ver' },
   { label: 'Reportes', icon: BarChart3, route: '/app/reportes', module: 'reportes', action: 'ver' },
-  {
-    label: 'Catálogos',
-    icon: BookOpen,
-    children: [
-      { label: 'Parentescos', icon: List, route: '/app/catalogos/parentescos' },
-      { label: 'Estados Civiles', icon: List, route: '/app/catalogos/estados-civiles' },
-      { label: 'Niveles Educativos', icon: List, route: '/app/catalogos/niveles-educativos' },
-      { label: 'Ocupaciones', icon: List, route: '/app/catalogos/ocupaciones' },
-      { label: 'Tipos de Vivienda', icon: List, route: '/app/catalogos/tipos-vivienda' },
-      { label: 'Tipos de Discapacidad', icon: List, route: '/app/catalogos/tipos-discapacidad' },
-    ]
-  },
+  { label: 'Catálogos', icon: BookOpen, route: '/app/catalogos' },
   {
     label: 'Seguridad',
     icon: UserCog,

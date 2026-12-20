@@ -149,12 +149,12 @@
                 <div class="space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Título <span class="text-red-500">*</span></label>
                   <input [(ngModel)]="builderTitulo" name="bTitulo" required placeholder="Ej: Censo de salud 2026"
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+                    class="w-full px-5 py-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
                 </div>
                 <div class="space-y-2">
                   <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Descripción</label>
                   <textarea [(ngModel)]="builderDescripcion" name="bDescripcion" rows="2" placeholder="Breve descripción del formulario..."
-                    class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"></textarea>
+                    class="w-full px-5 py-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"></textarea>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div class="space-y-2">
@@ -220,10 +220,10 @@
                     <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div class="sm:col-span-3">
                         <input [(ngModel)]="campo.label" [name]="'label'+i" placeholder="Etiqueta del campo *"
-                          class="w-full px-5 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
+                          class="w-full px-5 py-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal"/>
                       </div>
                       <div>
-                        <app-autocomplete-select [(ngModel)]="campo.tipo" [name]="'tipo'+i" [options]="tipoOptions" placeholder="Seleccione..." maxHeightClass="max-h-[124px]"></app-autocomplete-select>
+                        <app-autocomplete-select [ngModel]="campo.tipo" (ngModelChange)="onCampoTipoChange(campo, $event)" [name]="'tipo'+i" [options]="tipoOptions" placeholder="Seleccione..." maxHeightClass="max-h-[124px]"></app-autocomplete-select>
                       </div>
                       <div class="flex items-center">
                         <div class="h-[46px] inline-flex items-center gap-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl px-4 w-fit">
@@ -246,6 +246,48 @@
                           </span>
                         </div>
                       </div>
+                      @if (tipoTieneOpciones(campo.tipo)) {
+                        <div class="sm:col-span-3 pt-2 mt-1 border-t border-slate-100 dark:border-slate-800/70 space-y-2">
+                          <div class="flex items-center justify-between">
+                            <span class="text-[10px] font-black uppercase tracking-[1.5px] text-slate-400 dark:text-slate-500 ml-1">
+                              Opciones de respuesta <span class="text-red-500">*</span>
+                            </span>
+                            <button
+                              type="button"
+                              (click)="addOpcionCampo(campo)"
+                              class="inline-flex items-center gap-1 text-xs font-bold text-[#1B365D] dark:text-[#34D399] hover:underline cursor-pointer"
+                            >
+                              <span>+ Añadir opción</span>
+                            </button>
+                          </div>
+                          <div class="space-y-2">
+                            @for (op of campo.opciones ?? []; track $index; let j = $index) {
+                              <div class="flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-full border border-slate-300 dark:border-slate-600 flex items-center justify-center text-[10px] font-bold text-slate-400 shrink-0">
+                                  {{ j + 1 }}
+                                </span>
+                                <input
+                                  [ngModel]="campo.opciones![j]"
+                                  (ngModelChange)="campo.opciones![j] = $event"
+                                  [name]="'op_' + i + '_' + j"
+                                  [placeholder]="'Opción ' + (j + 1)"
+                                  class="flex-1 h-10 px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"
+                                />
+                                @if ((campo.opciones?.length ?? 0) > 1) {
+                                  <button
+                                    type="button"
+                                    (click)="removeOpcionCampo(campo, j)"
+                                    title="Quitar opción"
+                                    class="p-1.5 text-slate-400 hover:text-[#D82777] hover:bg-[#D82777]/10 rounded-lg transition-colors cursor-pointer shrink-0"
+                                  >
+                                    <lucide-icon [name]="X" class="w-4 h-4"></lucide-icon>
+                                  </button>
+                                }
+                              </div>
+                            }
+                          </div>
+                        </div>
+                      }
                     </div>
                     <button type="button" (click)="removeCampo(i)" aria-label="Eliminar campo" title="Eliminar campo" class="self-center p-2.5 text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 rounded-xl transition-all cursor-pointer shrink-0">
                       <lucide-icon [name]="Trash2" class="w-5 h-5"></lucide-icon>
@@ -264,7 +306,7 @@
           <div class="shrink-0 px-4 sm:px-6 py-4 border-t border-slate-100 dark:border-slate-800/60 flex items-center justify-end gap-3">
             <button type="button" (click)="closeBuilderModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
             <button type="button" (click)="saveBuilder()" [disabled]="builderSaving()" class="px-8 py-3 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-45 text-white font-bold rounded-2xl shadow-lg shadow-[#1B365D]/15 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm whitespace-nowrap">
-              {{ builderSaving() ? 'Guardando…' : 'Guardar formulario' }}
+              {{ builderSaving() ? 'Guardando…' : 'Guardar' }}
             </button>
           </div>
 
@@ -609,20 +651,20 @@
                 <!-- Título -->
                 <div class="space-y-2">
                   <label class="text-[10px] font-black text-slate-400 uppercase tracking-[2px] ml-1">Título</label>
-                  <div class="px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-800">{{ viewFormulario()!.titulo }}</div>
+                  <div class="px-5 py-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl text-sm text-slate-800 dark:text-white">{{ viewFormulario()!.titulo }}</div>
                 </div>
 
                 <!-- Descripción -->
                 <div class="space-y-2">
                   <label class="text-[10px] font-black text-slate-400 uppercase tracking-[2px] ml-1">Descripción</label>
-                  <div class="px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-800">{{ viewFormulario()!.descripcion || 'Sin descripción.' }}</div>
+                  <div class="px-5 py-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl text-sm text-slate-800 dark:text-slate-200">{{ viewFormulario()!.descripcion || 'Sin descripción.' }}</div>
                 </div>
 
                 <!-- Alcance + Estado -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div class="space-y-2">
                     <label class="text-[10px] font-black text-slate-400 uppercase tracking-[2px] ml-1">Alcance</label>
-                    <div class="px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-slate-800">{{ viewFormulario()!.alcance === 'individual' ? 'Individual' : 'Familiar' }}</div>
+                    <div class="px-5 py-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl text-sm text-slate-800 dark:text-white">{{ viewFormulario()!.alcance === 'individual' ? 'Individual' : 'Familiar' }}</div>
                   </div>
                   <div class="flex flex-col">
                     <label class="text-[10px] font-black text-slate-400 uppercase tracking-[2px] ml-1 mb-2">Estado del formulario</label>
@@ -652,7 +694,7 @@
                   <label class="text-[10px] font-black text-slate-400 uppercase tracking-[2px] ml-1">Campos ({{ viewFormulario()!.campos?.length ?? 0 }})</label>
                   @if (viewFormulario()!.campos && viewFormulario()!.campos!.length > 0) {
                     @for (campo of viewFormulario()!.campos!; track campo.id; let i = $index) {
-                      <div class="flex items-start gap-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                      <div class="flex items-start gap-3 p-3 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl">
                         <div class="w-7 h-7 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">{{ i + 1 }}</div>
                         <div class="flex-1 space-y-1">
                           <div class="flex items-center gap-2">

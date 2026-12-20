@@ -38,4 +38,11 @@ export class RecuperacionController {
     const { email, codigo } = body ?? {};
     return this.recuperacion.vincularTelegram(email, codigo, req);
   }
+
+  @Post('desvincular-telegram')
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  desvincularTelegram(@Req() req: any) {
+    return this.recuperacion.desvincularTelegram(req.user.id, req);
+  }
 }

@@ -120,8 +120,10 @@ export const routes: Routes = [
         children: [
           {
             path: '',
-            redirectTo: 'parentescos',
-            pathMatch: 'full',
+            loadComponent: () =>
+              import('./features/configuracion/catalogos-list.component').then(
+                (m) => m.CatalogosListComponent
+              ),
           },
           {
             path: ':seccion',

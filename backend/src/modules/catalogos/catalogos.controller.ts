@@ -5,14 +5,59 @@ import { RequirePermission } from '../../common/auth/decorators';
 import { CatalogosService } from './catalogos.service';
 
 /**
- * Lectura para cualquier usuario autenticado (igual que Express: los
- * formularios cargan catálogos sin exigir el permiso `catalogos.ver`).
- * Las escrituras son solo del admin.
+ * Lectura para cualquier usuario autenticado (los formularios cargan
+ * catálogos sin exigir el permiso `catalogos.ver`).
+ * Las escrituras requieren permisos de `catalogos`.
  */
 @Controller('catalogos')
 @UseGuards(JwtAuthGuard)
 export class CatalogosController {
   constructor(private readonly catalogos: CatalogosService) {}
+
+  // ── Definiciones de catálogos (vista principal de tarjetas) ────────────
+
+  @Get()
+  listarDefiniciones() {
+    return this.catalogos.listarDefiniciones();
+  }
+
+  @Get('activos-con-elementos')
+  listarActivosConElementos() {
+    return this.catalogos.listarActivosConElementos();
+  }
+
+  @Post()
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('catalogos', 'crear')
+  crearDefinicion(@Body() body: any) {
+    return this.catalogos.crearDefinicion(body);
+  }
+
+  @Get('definicion/id/:id')
+  obtenerDefinicionPorId(@Param('id') id: string) {
+    return this.catalogos.obtenerDefinicionPorId(id);
+  }
+
+  @Get('definicion/:slug')
+  obtenerDefinicion(@Param('slug') slug: string) {
+    return this.catalogos.obtenerDefinicion(slug);
+  }
+
+  @Patch('definicion/:id')
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('catalogos', 'editar')
+  actualizarDefinicion(@Param('id') id: string, @Body() body: any) {
+    return this.catalogos.actualizarDefinicion(id, body);
+  }
+
+  @Delete('definicion/:id')
+  @UseGuards(PermissionsGuard)
+  @RequirePermission('catalogos', 'eliminar')
+  eliminarDefinicion(@Param('id') id: string) {
+    return this.catalogos.eliminarDefinicion(id);
+  }
+
+  // ── Elementos dentro de un catálogo (base o personalizado) ─────────────
 
   @Get(':catalogo')
   getAll(@Param('catalogo') catalogo: string) {

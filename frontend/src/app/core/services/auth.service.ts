@@ -426,4 +426,18 @@ export class AuthService {
       }
     );
   }
+
+  vincularTelegram(email: string, codigo: string): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${this.api}/auth/recuperacion/vincular-telegram`,
+      { email, codigo }
+    );
+  }
+
+  desvincularTelegram(): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(
+      `${this.api}/auth/recuperacion/desvincular-telegram`,
+      {}
+    );
+  }
 }

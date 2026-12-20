@@ -115,7 +115,7 @@
 
                 <!-- Casillas de los filtros booleanos -->
                 @for (filtro of filtrosBooleanos(); track filtro.key) {
-                  <label class="flex items-center gap-3 px-4 py-3.5 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl cursor-pointer hover:border-blue-500/50 transition-colors self-end">
+                  <label class="flex items-center gap-3 px-4 py-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl cursor-pointer hover:border-[#1B365D]/50 dark:hover:border-[#0D9488]/50 transition-colors self-end">
                     <input
                       type="checkbox"
                       [ngModel]="esActivo(filtro.key)"
@@ -250,7 +250,7 @@
                   <select
                     [ngModel]="limit"
                     (ngModelChange)="cambiarLimit($event)"
-                    class="px-3 py-2 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-4 focus:ring-blue-500/10 cursor-pointer"
+                    class="px-3 py-2 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-4 focus:ring-blue-500/10 cursor-pointer"
                   >
                     @for (opcion of opcionesLimite; track opcion) {
                       <option [value]="opcion" class="uppercase">{{ opcion }} POR PÁGINA</option>

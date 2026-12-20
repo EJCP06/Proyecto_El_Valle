@@ -68,32 +68,10 @@
                       <span>No</span>
                     </label>
                   </div>
+                } @else if (campo.tipo === 'date') {
+                  <app-date-picker [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" placeholder="dd/mm/aaaa" [fullWidth]="true"></app-date-picker>
                 } @else if (campo.tipo === 'time') {
-                  <div class="grid grid-cols-3 gap-2">
-                    <app-autocomplete-select
-                      [name]="campo.id! + '_h'"
-                      [ngModel]="getHora12Parte(campo.id!, 'hora')"
-                      (ngModelChange)="setHora12Parte(campo.id!, 'hora', $event)"
-                      [options]="horas12Options"
-                      placeholder="Hora"
-                      maxHeightClass="max-h-40"
-                    ></app-autocomplete-select>
-                    <app-autocomplete-select
-                      [name]="campo.id! + '_m'"
-                      [ngModel]="getHora12Parte(campo.id!, 'minuto')"
-                      (ngModelChange)="setHora12Parte(campo.id!, 'minuto', $event)"
-                      [options]="minutosOptions"
-                      placeholder="Min"
-                      maxHeightClass="max-h-40"
-                    ></app-autocomplete-select>
-                    <app-autocomplete-select
-                      [name]="campo.id! + '_p'"
-                      [ngModel]="getHora12Parte(campo.id!, 'periodo')"
-                      (ngModelChange)="setHora12Parte(campo.id!, 'periodo', $event)"
-                      [options]="periodoOptions"
-                      placeholder="AM/PM"
-                    ></app-autocomplete-select>
-                  </div>
+                  <app-time-picker [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" placeholder="hh:mm a. m."></app-time-picker>
                 } @else {
                   <input [type]="campo.tipo" [name]="campo.id!" [(ngModel)]="respuestas[campo.id!]" [required]="campo.requerido" />
                 }

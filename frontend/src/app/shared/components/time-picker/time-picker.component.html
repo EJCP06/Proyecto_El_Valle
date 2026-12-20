@@ -1,0 +1,152 @@
+<div class="relative">
+  <div
+    #triggerBox
+    class="h-[46px] w-full px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm flex items-center gap-2 hover:border-[#1B365D]/60 dark:hover:border-[#0D9488]/70 focus-within:ring-2 focus-within:ring-[#1B365D]/15 dark:focus-within:ring-[#0D9488]/25 focus-within:border-[#1B365D] dark:focus-within:border-[#0D9488] transition-all"
+    [class.opacity-50]="disabled"
+  >
+    <input
+      type="text"
+      autocomplete="off"
+      maxlength="12"
+      [value]="inputText"
+      [disabled]="disabled"
+      [placeholder]="placeholder"
+      [attr.aria-label]="ariaLabel"
+      (input)="onInputText($event)"
+      (blur)="onInputBlur()"
+      (keydown.enter)="onInputBlur()"
+      class="w-full min-w-0 bg-transparent border-0 text-sm font-semibold text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none"
+    />
+    @if ((value || inputText) && !disabled) {
+      <button
+        type="button"
+        title="Limpiar hora"
+        (click)="clear($event)"
+        class="text-rose-500 hover:text-rose-600 transition-colors shrink-0 inline-flex items-center cursor-pointer"
+      >
+        <lucide-icon [name]="XCircle" class="w-4 h-4"></lucide-icon>
+      </button>
+    }
+    <button
+      type="button"
+      (click)="toggle()"
+      [disabled]="disabled"
+      [attr.aria-label]="ariaLabel"
+      title="Seleccionar hora"
+      class="shrink-0 text-[#1B365D]/75 dark:text-[#34D399] hover:text-[#1B365D] dark:hover:text-[#5EEAD4] transition-colors cursor-pointer disabled:cursor-not-allowed inline-flex items-center"
+    >
+      <lucide-icon [name]="Clock" class="w-4 h-4"></lucide-icon>
+    </button>
+  </div>
+
+  @if (open && !disabled) {
+    <div
+      class="fixed inset-0 z-[240]"
+      (click)="close(); $event.stopPropagation()"
+    ></div>
+    <div
+      (click)="$event.stopPropagation()"
+      class="fixed z-[250] w-60 rounded-2xl border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] bg-white dark:bg-[#111C33] shadow-2xl p-3"
+      [style.top.px]="popupTop"
+      [style.left.px]="popupLeft"
+      [style.transform]="openUpward ? 'translateY(-100%)' : null"
+    >
+      <div class="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-1.5">
+        <!-- Columna Horas (01 - 12) -->
+        <div class="flex flex-col items-center gap-0.5" (wheel)="onHourWheel($event)">
+          <button
+            type="button"
+            (click)="stepHour(-1)"
+            aria-label="Hora anterior"
+            class="w-full py-1 rounded-lg flex items-center justify-center text-[#1B365D] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C] transition-colors cursor-pointer"
+          >
+            <lucide-icon [name]="ChevronUp" class="w-4 h-4"></lucide-icon>
+          </button>
+          <div class="w-full rounded-xl border border-[#CBD5E1]/70 dark:border-[#3B5278] p-1 space-y-0.5">
+            @for (h of visibleHours; track h) {
+              <button
+                type="button"
+                (click)="selectHour(h)"
+                class="w-full py-1 rounded-lg text-xs font-bold text-center transition-colors cursor-pointer"
+                [class]="h === selectedHour
+                  ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white font-black shadow-sm'
+                  : 'text-[#475569] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+              >
+                {{ pad2(h) }}
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="stepHour(1)"
+            aria-label="Hora siguiente"
+            class="w-full py-1 rounded-lg flex items-center justify-center text-[#1B365D] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C] transition-colors cursor-pointer"
+          >
+            <lucide-icon [name]="ChevronDown" class="w-4 h-4"></lucide-icon>
+          </button>
+        </div>
+
+        <!-- Separador : -->
+        <span class="text-base font-black text-[#1B365D] dark:text-[#34D399] select-none">:</span>
+
+        <!-- Columna Minutos (00 - 59) -->
+        <div class="flex flex-col items-center gap-0.5" (wheel)="onMinuteWheel($event)">
+          <button
+            type="button"
+            (click)="stepMinute(-1)"
+            aria-label="Minuto anterior"
+            class="w-full py-1 rounded-lg flex items-center justify-center text-[#1B365D] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C] transition-colors cursor-pointer"
+          >
+            <lucide-icon [name]="ChevronUp" class="w-4 h-4"></lucide-icon>
+          </button>
+          <div class="w-full rounded-xl border border-[#CBD5E1]/70 dark:border-[#3B5278] p-1 space-y-0.5">
+            @for (m of visibleMinutes; track m) {
+              <button
+                type="button"
+                (click)="selectMinute(m)"
+                class="w-full py-1 rounded-lg text-xs font-bold text-center transition-colors cursor-pointer"
+                [class]="m === selectedMinute
+                  ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white font-black shadow-sm'
+                  : 'text-[#475569] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+              >
+                {{ pad2(m) }}
+              </button>
+            }
+          </div>
+          <button
+            type="button"
+            (click)="stepMinute(1)"
+            aria-label="Minuto siguiente"
+            class="w-full py-1 rounded-lg flex items-center justify-center text-[#1B365D] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C] transition-colors cursor-pointer"
+          >
+            <lucide-icon [name]="ChevronDown" class="w-4 h-4"></lucide-icon>
+          </button>
+        </div>
+
+        <!-- Columna Periodo (a. m. / p. m.) -->
+        <div class="flex flex-col items-center gap-1.5 pl-1">
+          <button
+            type="button"
+            (click)="selectPeriod('a. m.')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+            [class]="selectedPeriod === 'a. m.'
+              ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white font-black shadow-sm'
+              : 'text-[#475569] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+          >
+            a. m.
+          </button>
+          <button
+            type="button"
+            (click)="selectPeriod('p. m.')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer"
+            [class]="selectedPeriod === 'p. m.'
+              ? 'bg-[#1B365D] dark:bg-[#0D9488] text-white font-black shadow-sm'
+              : 'text-[#475569] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+          >
+            p. m.
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

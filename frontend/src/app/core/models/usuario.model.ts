@@ -54,7 +54,7 @@ export interface Miembro {
   nombre: string;
   apellido: string;
   fechaNacimiento?: string;
-  sexo?: 'M' | 'F';
+  sexo?: string;
   telefono?: string;
   email?: string;
   jefeFamilia: boolean;
@@ -62,6 +62,7 @@ export interface Miembro {
   estadoCivil?: string;
   nivelEducativo?: string;
   ocupacion?: string;
+  datosExtra?: Record<string, string>;
   createdAt?: string;
 }
 

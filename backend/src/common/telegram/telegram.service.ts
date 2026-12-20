@@ -12,7 +12,10 @@ export class TelegramService {
     return process.env.TELEGRAM_ENABLED === 'true' && Boolean(this.token);
   }
 
-  async enviarMensaje(chatId: any, texto: string): Promise<{ ok: boolean; error?: string }> {
+  async enviarMensaje(
+    chatId: any,
+    texto: string,
+  ): Promise<{ ok: boolean; error?: string; error_code?: number; description?: string }> {
     if (!this.enabled) {
       this.logger.warn('Telegram no está configurado o deshabilitado');
       return { ok: false, error: 'Telegram no configurado' };
@@ -25,7 +28,7 @@ export class TelegramService {
       });
       const data: any = await res.json();
       if (!data?.ok) {
-        this.logger.error(`Error enviando mensaje Telegram: ${JSON.stringify(data)}`);
+        this.logger.error(`Error enviando mensaje Telegram (chat_id=${chatId}): ${JSON.stringify(data)}`);
       }
       return data;
     } catch (error: any) {
@@ -57,8 +60,8 @@ export class TelegramService {
   async enviarNotificacion(
     chatId: string | number,
     data: { titulo: string; mensaje: string; fecha?: string | Date },
-  ): Promise<boolean> {
-    if (!this.enabled || !chatId) return false;
+  ): Promise<{ ok: boolean; chatInvalido?: boolean }> {
+    if (!this.enabled || !chatId) return { ok: false };
     const titulo = this.escaparHtml(data.titulo);
     const mensaje = this.escaparHtml(data.mensaje);
     const fecha = this.escaparHtml(this.formatearFecha12h(data.fecha));
@@ -73,7 +76,13 @@ export class TelegramService {
       .join('\n');
 
     const res = await this.enviarMensaje(chatId, texto);
-    return Boolean(res?.ok);
+    const desc = String(res?.description ?? '').toLowerCase();
+    const chatInvalido =
+      !res?.ok &&
+      (desc.includes('chat not found') ||
+        desc.includes('bot was blocked') ||
+        desc.includes('user is deactivated'));
+    return { ok: Boolean(res?.ok), chatInvalido };
   }
 
   getBotUsername(): string | null {
