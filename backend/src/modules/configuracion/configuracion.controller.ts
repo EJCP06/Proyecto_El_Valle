@@ -29,10 +29,8 @@ export class ConfiguracionController {
   }
 
   @Get('notificaciones')
-  @UseGuards(RolesGuard)
-  @Roles('administrador')
-  getNotificaciones() {
-    return this.configuracion.getNotificacionesSeguridad();
+  getNotificaciones(@Req() req: any) {
+    return this.configuracion.getNotificaciones(req.user);
   }
 
   @Delete('ip-intentos/:ip')

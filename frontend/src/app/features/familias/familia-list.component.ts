@@ -1,6 +1,7 @@
 import { apiErrorMessage } from '../../core/utils/http-error';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FamiliasService } from '../../core/services/familias.service';
 import { ConsejosService } from '../../core/services/consejos.service';
 import { MiembrosService } from '../../core/services/miembros.service';
@@ -49,6 +50,8 @@ export class FamiliaListComponent implements OnInit {
   private notify = inject(NotificationService);
   private formulariosSvc = inject(FormulariosService);
   private auth = inject(AuthService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   readonly isVocero = this.auth.isVocero;
 
@@ -218,6 +221,26 @@ export class FamiliaListComponent implements OnInit {
     this.catSvc.getActive('estados-civiles').subscribe((r) => this.estadosCiviles.set(r.data));
     this.catSvc.getActive('niveles-educativos').subscribe((r) => this.nivelesEducativos.set(r.data));
     this.catSvc.getActive('ocupaciones').subscribe((r) => this.ocupaciones.set(r.data));
+
+    this.route.queryParamMap.subscribe((params) => {
+      const famIdRaw = params.get('formulariosFamilia');
+      const famId = famIdRaw ? Number(famIdRaw) : 0;
+      if (!famId || !this.canViewFormularios()) return;
+      this.famSvc.getById(famId).subscribe({
+        next: (r) => {
+          if (r.data) {
+            this.openFormularios(r.data);
+          }
+          this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { formulariosFamilia: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        },
+        error: () => {},
+      });
+    });
   }
 
   cargarFamilias() {

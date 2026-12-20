@@ -34,6 +34,48 @@ export class TelegramService {
     }
   }
 
+  private escaparHtml(texto: string): string {
+    return String(texto ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  private formatearFecha12h(fecha?: string | Date): string {
+    const d = fecha ? new Date(fecha) : new Date();
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('es-VE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }
+
+  async enviarNotificacion(
+    chatId: string | number,
+    data: { titulo: string; mensaje: string; fecha?: string | Date },
+  ): Promise<boolean> {
+    if (!this.enabled || !chatId) return false;
+    const titulo = this.escaparHtml(data.titulo);
+    const mensaje = this.escaparHtml(data.mensaje);
+    const fecha = this.escaparHtml(this.formatearFecha12h(data.fecha));
+
+    const texto = [
+      `<b>🔔 ${titulo}</b>`,
+      '',
+      mensaje,
+      fecha ? `\n<i>📅 ${fecha}</i>` : '',
+    ]
+      .filter((l, idx) => idx !== 3 || Boolean(l))
+      .join('\n');
+
+    const res = await this.enviarMensaje(chatId, texto);
+    return Boolean(res?.ok);
+  }
+
   getBotUsername(): string | null {
     if (!this.token) return null;
     try {

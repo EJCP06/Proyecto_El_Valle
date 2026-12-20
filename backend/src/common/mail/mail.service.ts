@@ -26,6 +26,74 @@ export class MailService {
     }
   }
 
+  estaConfigurado(): boolean {
+    return Boolean(this.transporter && process.env.EMAIL_USER && process.env.EMAIL_PASS);
+  }
+
+  private escaparHtml(texto: string): string {
+    return String(texto ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private formatearFecha12h(fecha?: string | Date): string {
+    const d = fecha ? new Date(fecha) : new Date();
+    if (Number.isNaN(d.getTime())) return '';
+    return d.toLocaleString('es-VE', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }
+
+  async enviarNotificacion(
+    destinatario: string,
+    data: { titulo: string; mensaje: string; fecha?: string | Date },
+  ): Promise<boolean> {
+    if (!this.estaConfigurado() || !this.transporter) {
+      return false;
+    }
+
+    const tituloSeguro = this.escaparHtml(data.titulo);
+    const mensajeSeguro = this.escaparHtml(data.mensaje);
+    const fechaTexto = this.escaparHtml(this.formatearFecha12h(data.fecha));
+
+    const mailOptions = {
+      from: process.env.EMAIL_FROM || `"Consejo Comunal El Valle" <${process.env.EMAIL_USER}>`,
+      to: destinatario,
+      subject: `[El Valle] ${data.titulo}`,
+      html: `
+      <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; border: 1px solid #cbd5e1; border-radius: 16px; overflow: hidden; background: #ffffff;">
+        <div style="background: #1B365D; padding: 20px 24px; color: #ffffff;">
+          <p style="margin: 0; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; opacity: 0.85; font-weight: 700;">Consejo Comunal El Valle</p>
+          <h1 style="margin: 6px 0 0; font-size: 18px; font-weight: 800; color: #ffffff;">${tituloSeguro}</h1>
+        </div>
+        <div style="padding: 24px;">
+          <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.6; color: #0f172a;">${mensajeSeguro}</p>
+          ${fechaTexto ? `<p style="margin: 0; font-size: 12px; color: #64748b;">Fecha: ${fechaTexto}</p>` : ''}
+        </div>
+        <div style="padding: 14px 24px; background: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center;">
+          <p style="margin: 0; font-size: 11px; color: #94a3b8;">Notificación automática del sistema · © ${new Date().getFullYear()} Consejo Comunal El Valle</p>
+        </div>
+      </div>
+    `,
+    };
+
+    try {
+      await this.transporter.sendMail(mailOptions);
+      return true;
+    } catch (error: any) {
+      this.logger.warn(`No se pudo enviar notificación por correo a ${destinatario}: ${error?.message ?? error}`);
+      return false;
+    }
+  }
+
   async enviarCorreoOTP(destinatario: string, codigo: string) {
     if (!this.transporter) {
       this.logger.error(

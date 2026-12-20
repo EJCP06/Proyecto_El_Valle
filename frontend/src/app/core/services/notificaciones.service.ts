@@ -45,7 +45,7 @@ export class NotificacionesService {
 
   refresh(): void {
     const user = this.auth.currentUser();
-    if (!user || user.rol !== 'administrador') {
+    if (!user) {
       this.notificaciones.set([]);
       return;
     }

@@ -5,7 +5,26 @@ import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
 import { SidebarService } from '../../core/services/sidebar.service';
 import { NotificacionItem, NotificacionesService } from '../../core/services/notificaciones.service';
-import { LucideAngularModule, Sun, Moon, Menu, X, Bell, ShieldAlert, CheckCheck, Database } from 'lucide-angular';
+import {
+  LucideAngularModule,
+  Sun,
+  Moon,
+  Menu,
+  X,
+  Bell,
+  ShieldAlert,
+  CheckCheck,
+  Database,
+  ClipboardList,
+  CheckCircle2,
+  Wrench,
+  UserCog,
+  KeyRound,
+  Home,
+  AlertTriangle,
+  Clock,
+  FilePlus2,
+} from 'lucide-angular';
 
 @Component({
   selector: 'app-navbar',
@@ -30,6 +49,15 @@ export class NavbarComponent implements OnInit, OnDestroy {
   readonly ShieldAlert = ShieldAlert;
   readonly CheckCheck = CheckCheck;
   readonly Database = Database;
+  readonly ClipboardList = ClipboardList;
+  readonly CheckCircle2 = CheckCircle2;
+  readonly Wrench = Wrench;
+  readonly UserCog = UserCog;
+  readonly KeyRound = KeyRound;
+  readonly Home = Home;
+  readonly AlertTriangle = AlertTriangle;
+  readonly Clock = Clock;
+  readonly FilePlus2 = FilePlus2;
 
   notificacionesAbiertas = signal(false);
   private estadoTimer: ReturnType<typeof setInterval> | null = null;
@@ -88,6 +116,40 @@ export class NavbarComponent implements OnInit, OnDestroy {
 
   marcarTodasLeidas(): void {
     this.notificacionesSvc.marcarTodasLeidas();
+  }
+
+  iconoNotificacion(tipo: string) {
+    if (tipo === 'backup') return this.Database;
+    if (tipo === 'mantenimiento') return this.Wrench;
+    if (tipo === 'usuarios') return this.UserCog;
+    if (tipo === 'permisologia') return this.KeyRound;
+    if (tipo === 'familia') return this.Home;
+    if (tipo === 'familia_alerta') return this.AlertTriangle;
+    if (tipo === 'formulario_asignado') return this.ClipboardList;
+    if (tipo === 'formulario_completado') return this.CheckCircle2;
+    if (tipo === 'formulario_pendiente') return this.Clock;
+    if (tipo === 'formulario_nuevo') return this.FilePlus2;
+    return this.ShieldAlert;
+  }
+
+  estiloIconoNotificacion(tipo: string): string {
+    if (
+      tipo === 'backup' ||
+      tipo === 'formulario_asignado' ||
+      tipo === 'formulario_nuevo' ||
+      tipo === 'usuarios' ||
+      tipo === 'permisologia' ||
+      tipo === 'familia'
+    ) {
+      return 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]';
+    }
+    if (tipo === 'formulario_completado') {
+      return 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+    }
+    if (tipo === 'mantenimiento' || tipo === 'familia_alerta' || tipo === 'formulario_pendiente') {
+      return 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400';
+    }
+    return 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400';
   }
 
   @HostListener('document:click', ['$event'])

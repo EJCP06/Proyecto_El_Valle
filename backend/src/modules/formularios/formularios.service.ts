@@ -491,13 +491,17 @@ export class FormulariosService {
     }
 
     const res = await this.db.query(
-      `INSERT INTO asignaciones (formulario_id, familia_id, miembro_id)
-       VALUES ($1, $2, $3)
+      `INSERT INTO asignaciones (formulario_id, familia_id, miembro_id, asignado_por)
+       VALUES ($1, $2, $3, $4)
        ON CONFLICT (formulario_id, familia_id, (COALESCE(miembro_id, 0)))
-       DO UPDATE SET estado = 'pendiente'
+       DO UPDATE SET estado = 'pendiente',
+                     asignado_por = EXCLUDED.asignado_por,
+                     completado_por = NULL,
+                     completado_en = NULL,
+                     created_at = CURRENT_TIMESTAMP
        RETURNING id, formulario_id as "formularioId", familia_id as "familiaId",
                  miembro_id as "miembroId", estado, created_at as "createdAt"`,
-      [formId, famId, miembroAsignado],
+      [formId, famId, miembroAsignado, user?.id ?? null],
     );
     return { success: true, data: res.rows[0] };
   }
@@ -659,7 +663,18 @@ export class FormulariosService {
         nuevoEstado = tot > 0 && resp >= tot ? 'completado' : 'en_progreso';
       }
 
-      await cliente.query(`UPDATE asignaciones SET estado = $2 WHERE id = $1`, [asignacionId, nuevoEstado]);
+      if (nuevoEstado === 'completado') {
+        await cliente.query(
+          `UPDATE asignaciones
+              SET estado = 'completado',
+                  completado_por = $2,
+                  completado_en = CURRENT_TIMESTAMP
+            WHERE id = $1`,
+          [asignacionId, user?.id ?? null],
+        );
+      } else {
+        await cliente.query(`UPDATE asignaciones SET estado = $2 WHERE id = $1`, [asignacionId, nuevoEstado]);
+      }
       await cliente.query('COMMIT');
       return { success: true, data: res.rows[0] };
     } catch (error) {

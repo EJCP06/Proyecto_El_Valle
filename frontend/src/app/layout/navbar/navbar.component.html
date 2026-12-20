@@ -77,11 +77,9 @@
                   >
                     <div
                       class="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 mt-0.5"
-                      [class]="n.tipo === 'backup'
-                        ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
-                        : 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400'"
+                      [class]="estiloIconoNotificacion(n.tipo)"
                     >
-                      <lucide-icon [name]="n.tipo === 'backup' ? Database : ShieldAlert" class="w-4 h-4"></lucide-icon>
+                      <lucide-icon [name]="iconoNotificacion(n.tipo)" class="w-4 h-4"></lucide-icon>
                     </div>
                     <div class="flex-1 min-w-0">
                       <div class="flex items-center justify-between gap-2">
