@@ -187,7 +187,8 @@
                     class="relative w-9 h-5 rounded-full transition-all duration-200 shadow-inner"
                     [class.cursor-pointer]="!isProtected()"
                     [class.cursor-not-allowed]="isProtected()"
-                    [class.bg-[#0D9488]]="isModuloCompleto(grupo)"
+                    [class.bg-[#1B365D]]="isModuloCompleto(grupo)"
+                    [class.dark:bg-[#0D9488]]="isModuloCompleto(grupo)"
                     [class.bg-[#CBD5E1]]="!isModuloCompleto(grupo)"
                     [class.dark:bg-[#253657]]="!isModuloCompleto(grupo)"
                   >
@@ -213,7 +214,7 @@
                     [class.cursor-pointer]="!isProtected()"
                     [class.cursor-not-allowed]="isProtected()"
                     [class]="hasPermiso(p.id)
-                      ? 'bg-white dark:bg-[#111C33] border-[#0D9488]/50 dark:border-[#0D9488]/60 shadow-xs'
+                      ? 'bg-white dark:bg-[#111C33] border-[#1B365D]/40 dark:border-[#0D9488]/60 shadow-xs'
                       : 'bg-white/70 dark:bg-[#0B1324]/60 border-[#E2E8F0] dark:border-[#253657] opacity-80'"
                   >
                     <div class="min-w-0">
@@ -229,7 +230,8 @@
 
                     <div
                       class="relative w-9 h-5 rounded-full shrink-0 transition-all duration-200 shadow-inner"
-                      [class.bg-[#0D9488]]="hasPermiso(p.id)"
+                      [class.bg-[#1B365D]]="hasPermiso(p.id)"
+                      [class.dark:bg-[#0D9488]]="hasPermiso(p.id)"
                       [class.bg-[#CBD5E1]]="!hasPermiso(p.id)"
                       [class.dark:bg-[#253657]]="!hasPermiso(p.id)"
                     >

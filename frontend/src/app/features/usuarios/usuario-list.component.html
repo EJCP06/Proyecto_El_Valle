@@ -246,7 +246,8 @@
                       <input type="checkbox" [(ngModel)]="form.activo" (ngModelChange)="onActivoChange($event)" name="activo" class="sr-only peer" />
                       <div
                         class="relative w-9 h-5 rounded-full transition-all duration-300 shadow-inner cursor-pointer"
-                        [class.bg-[#0D9488]]="form.activo"
+                        [class.bg-[#1B365D]]="form.activo"
+                        [class.dark:bg-[#0D9488]]="form.activo"
                         [class.bg-[#CBD5E1]]="!form.activo"
                         [class.dark:bg-[#253657]]="!form.activo"
                       >
@@ -256,7 +257,7 @@
                         ></div>
                       </div>
                     </label>
-                    <span class="text-[11px] font-bold uppercase tracking-wider" [class.text-[#0D9488]]="form.activo" [class.dark:text-[#34D399]]="form.activo" [class.text-slate-400]="!form.activo">{{ form.activo ? 'Activo' : 'Inactivo' }}</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider" [class.text-[#1B365D]]="form.activo" [class.dark:text-[#34D399]]="form.activo" [class.text-slate-400]="!form.activo">{{ form.activo ? 'Activo' : 'Inactivo' }}</span>
                   </div>
                 </div>
               </div>
@@ -412,14 +413,15 @@
                         <label class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-1">Estado de la cuenta</label>
                         <div class="h-[46px] flex items-center gap-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl px-3.5 w-fit">
                           <div class="relative w-9 h-5 rounded-full transition-all duration-300 shadow-inner"
-                              [class.bg-[#0D9488]]="vu.activo"
+                              [class.bg-[#1B365D]]="vu.activo"
+                              [class.dark:bg-[#0D9488]]="vu.activo"
                               [class.bg-[#CBD5E1]]="!vu.activo"
                               [class.dark:bg-[#253657]]="!vu.activo">
                             <div class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
                                 [style.transform]="vu.activo ? 'translateX(16px)' : 'translateX(0)'"></div>
                           </div>
                           <span class="text-[11px] font-bold uppercase tracking-wider"
-                                [class.text-[#0D9488]]="vu.activo"
+                                [class.text-[#1B365D]]="vu.activo"
                                 [class.dark:text-[#34D399]]="vu.activo"
                                 [class.text-slate-400]="!vu.activo">
                             {{ vu.activo ? 'Activo' : 'Inactivo' }}

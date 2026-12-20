@@ -1127,9 +1127,6 @@
   .border-\[\#0D9488\] {
     border-color: #0D9488;
   }
-  .border-\[\#0D9488\]\/50 {
-    border-color: color-mix(in oklab, #0D9488 50%, transparent);
-  }
   .border-\[\#1B365D\] {
     border-color: #1B365D;
   }
@@ -1141,6 +1138,9 @@
   }
   .border-\[\#1B365D\]\/30 {
     border-color: color-mix(in oklab, #1B365D 30%, transparent);
+  }
+  .border-\[\#1B365D\]\/40 {
+    border-color: color-mix(in oklab, #1B365D 40%, transparent);
   }
   .border-\[\#99F6E4\] {
     border-color: #99F6E4;
@@ -1348,9 +1348,6 @@
   }
   .bg-blue-500 {
     background-color: var(--color-blue-500);
-  }
-  .bg-blue-600 {
-    background-color: var(--color-blue-600);
   }
   .bg-emerald-50 {
     background-color: var(--color-emerald-50);
@@ -1578,9 +1575,6 @@
   }
   .pr-20 {
     padding-right: calc(var(--spacing) * 20);
-  }
-  .pb-2 {
-    padding-bottom: calc(var(--spacing) * 2);
   }
   .pb-3 {
     padding-bottom: calc(var(--spacing) * 3);
@@ -2003,6 +1997,12 @@
       --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, #0D9488 20%, transparent) var(--tw-shadow-alpha), transparent);
     }
   }
+  .shadow-\[\#1B365D\]\/15 {
+    --tw-shadow-color: color-mix(in srgb, #1B365D 15%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, #1B365D 15%, transparent) var(--tw-shadow-alpha), transparent);
+    }
+  }
   .shadow-\[\#1B365D\]\/20 {
     --tw-shadow-color: color-mix(in srgb, #1B365D 20%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -2013,12 +2013,6 @@
     --tw-shadow-color: color-mix(in srgb, #D82777 20%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, #D82777 20%, transparent) var(--tw-shadow-alpha), transparent);
-    }
-  }
-  .shadow-blue-600\/10 {
-    --tw-shadow-color: color-mix(in srgb, oklch(54.6% 0.245 262.881) 10%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-blue-600) 10%, transparent) var(--tw-shadow-alpha), transparent);
     }
   }
   .blur-\[120px\] {
@@ -2421,6 +2415,13 @@
       }
     }
   }
+  .hover\:bg-\[\#1B365D\]\/20 {
+    &:hover {
+      @media (hover: hover) {
+        background-color: color-mix(in oklab, #1B365D 20%, transparent);
+      }
+    }
+  }
   .hover\:bg-\[\#152a4a\] {
     &:hover {
       @media (hover: hover) {
@@ -2536,20 +2537,6 @@
     &:hover {
       @media (hover: hover) {
         background-color: var(--color-blue-100);
-      }
-    }
-  }
-  .hover\:bg-blue-200 {
-    &:hover {
-      @media (hover: hover) {
-        background-color: var(--color-blue-200);
-      }
-    }
-  }
-  .hover\:bg-blue-700 {
-    &:hover {
-      @media (hover: hover) {
-        background-color: var(--color-blue-700);
       }
     }
   }
@@ -2794,16 +2781,6 @@
         --tw-shadow-color: color-mix(in srgb, oklch(54.6% 0.245 262.881) 5%, transparent);
         @supports (color: color-mix(in lab, red, red)) {
           --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-blue-600) 5%, transparent) var(--tw-shadow-alpha), transparent);
-        }
-      }
-    }
-  }
-  .hover\:shadow-blue-600\/20 {
-    &:hover {
-      @media (hover: hover) {
-        --tw-shadow-color: color-mix(in srgb, oklch(54.6% 0.245 262.881) 20%, transparent);
-        @supports (color: color-mix(in lab, red, red)) {
-          --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-blue-600) 20%, transparent) var(--tw-shadow-alpha), transparent);
         }
       }
     }
@@ -3489,14 +3466,6 @@
       }
     }
   }
-  .dark\:bg-blue-500\/20 {
-    &:where(.dark, .dark *) {
-      background-color: color-mix(in srgb, oklch(62.3% 0.214 259.815) 20%, transparent);
-      @supports (color: color-mix(in lab, red, red)) {
-        background-color: color-mix(in oklab, var(--color-blue-500) 20%, transparent);
-      }
-    }
-  }
   .dark\:bg-blue-900\/30 {
     &:where(.dark, .dark *) {
       background-color: color-mix(in srgb, oklch(37.9% 0.146 265.522) 30%, transparent);
@@ -3940,6 +3909,15 @@
       }
     }
   }
+  .dark\:hover\:bg-\[\#0D9488\]\/30 {
+    &:where(.dark, .dark *) {
+      &:hover {
+        @media (hover: hover) {
+          background-color: color-mix(in oklab, #0D9488 30%, transparent);
+        }
+      }
+    }
+  }
   .dark\:hover\:bg-\[\#0F766E\] {
     &:where(.dark, .dark *) {
       &:hover {
@@ -4001,18 +3979,6 @@
           background-color: color-mix(in srgb, oklch(76.9% 0.188 70.08) 20%, transparent);
           @supports (color: color-mix(in lab, red, red)) {
             background-color: color-mix(in oklab, var(--color-amber-500) 20%, transparent);
-          }
-        }
-      }
-    }
-  }
-  .dark\:hover\:bg-blue-500\/30 {
-    &:where(.dark, .dark *) {
-      &:hover {
-        @media (hover: hover) {
-          background-color: color-mix(in srgb, oklch(62.3% 0.214 259.815) 30%, transparent);
-          @supports (color: color-mix(in lab, red, red)) {
-            background-color: color-mix(in oklab, var(--color-blue-500) 30%, transparent);
           }
         }
       }

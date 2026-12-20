@@ -168,14 +168,15 @@
                         <label class="relative inline-flex items-center cursor-pointer">
                           <input type="checkbox" [checked]="builderActivo()" (change)="builderActivo.set(!builderActivo())" name="bActivo" class="sr-only peer" />
                           <div class="relative w-9 h-5 rounded-full transition-all duration-300 shadow-inner cursor-pointer"
-                               [class.bg-[#0D9488]]="builderActivo()"
+                               [class.bg-[#1B365D]]="builderActivo()"
+                               [class.dark:bg-[#0D9488]]="builderActivo()"
                                [class.bg-[#CBD5E1]]="!builderActivo()"
                                [class.dark:bg-[#253657]]="!builderActivo()">
                             <div class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
                                  [style.transform]="builderActivo() ? 'translateX(16px)' : 'translateX(0)'"></div>
                           </div>
                         </label>
-                        <span class="text-[10px] font-bold uppercase tracking-wider" [class.text-emerald-600]="builderActivo()" [class.text-slate-400]="!builderActivo()">{{ builderActivo() ? 'Activo' : 'Inactivo' }}</span>
+                        <span class="text-[10px] font-bold uppercase tracking-wider" [class.text-[#1B365D]]="builderActivo()" [class.dark:text-[#34D399]]="builderActivo()" [class.text-slate-400]="!builderActivo()">{{ builderActivo() ? 'Activo' : 'Inactivo' }}</span>
                       </div>
                     </div>
                   </div>
@@ -191,7 +192,7 @@
                       {{ builderCampos().length }}
                     </span>
                   </h4>
-                  <button type="button" (click)="addCampo()" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer">
+                  <button type="button" (click)="addCampo()" class="inline-flex items-center gap-1.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white font-bold px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer">
                     <span>+</span><span>Agregar</span>
                   </button>
                 </div>
@@ -229,7 +230,7 @@
 
             <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800/60">
                 <button type="button" (click)="closeBuilderModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
-                <button type="button" (click)="saveBuilder()" [disabled]="builderSaving()" class="px-8 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/10 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm whitespace-nowrap">
+                <button type="button" (click)="saveBuilder()" [disabled]="builderSaving()" class="px-8 py-3 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-45 text-white font-bold rounded-2xl shadow-lg shadow-[#1B365D]/15 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm whitespace-nowrap">
                   {{ builderSaving() ? 'Guardando…' : 'Guardar formulario' }}
                 </button>
               </div>
@@ -290,7 +291,7 @@
 
             <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100 dark:border-slate-800/60 mt-4">
               <button type="button" (click)="closeAsignarModal()" class="px-5 py-3 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#253657] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl transition-all text-sm cursor-pointer">Cancelar</button>
-              <button type="button" [disabled]="asignarSaving() || asignarSelected().size === 0" (click)="saveAsignar()" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-2xl shadow-lg shadow-blue-600/10 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
+              <button type="button" [disabled]="asignarSaving() || asignarSelected().size === 0" (click)="saveAsignar()" class="px-6 py-3 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-45 text-white font-bold rounded-2xl shadow-lg shadow-[#1B365D]/15 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm">
                 {{ asignarSaving() ? 'Asignando…' : 'Asignar (' + asignarSelected().size + ')' }}
               </button>
             </div>
@@ -345,14 +346,16 @@
                     <div class="flex-1 flex items-center">
                       <div class="inline-flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2.5 w-fit">
                         <div class="relative w-9 h-5 rounded-full transition-all duration-300 shadow-inner"
-                             [class.bg-[#0D9488]]="viewFormulario()!.activo"
+                             [class.bg-[#1B365D]]="viewFormulario()!.activo"
+                             [class.dark:bg-[#0D9488]]="viewFormulario()!.activo"
                              [class.bg-[#CBD5E1]]="!viewFormulario()!.activo"
                              [class.dark:bg-[#253657]]="!viewFormulario()!.activo">
                           <div class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
                                [style.transform]="viewFormulario()!.activo ? 'translateX(16px)' : 'translateX(0)'"></div>
                         </div>
                         <span class="text-[10px] font-bold uppercase tracking-wider"
-                              [class.text-emerald-600]="viewFormulario()!.activo"
+                              [class.text-[#1B365D]]="viewFormulario()!.activo"
+                              [class.dark:text-[#34D399]]="viewFormulario()!.activo"
                               [class.text-slate-400]="!viewFormulario()!.activo">
                           {{ viewFormulario()!.activo ? 'Activo' : 'Inactivo' }}
                         </span>

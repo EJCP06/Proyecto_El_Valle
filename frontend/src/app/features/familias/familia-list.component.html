@@ -124,7 +124,7 @@
                       {{ editingId() ? editingFamiliaMiembros().length : pendingMiembros().length }}
                     </span>
                   </h4>
-                  <button type="button" (click)="openMiembroModal(editingId() ?? undefined)" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer">
+                  <button type="button" (click)="openMiembroModal(editingId() ?? undefined)" class="inline-flex items-center gap-1.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white font-bold px-3 py-1.5 rounded-xl text-xs transition-all cursor-pointer">
                     <span>+</span><span>Miembro</span>
                   </button>
                 </div>
@@ -376,7 +376,7 @@
                                 Pendiente
                               </span>
                               @if (isVocero()) {
-                                <button (click)="openResponder(a)" class="text-[10px] font-bold bg-blue-100 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 px-2.5 py-1 rounded-lg hover:bg-blue-200 dark:hover:bg-blue-500/30 transition-all cursor-pointer">
+                                <button (click)="openResponder(a)" class="text-[10px] font-bold bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399] px-2.5 py-1 rounded-lg hover:bg-[#1B365D]/20 dark:hover:bg-[#0D9488]/30 transition-all cursor-pointer">
                                   Responder
                                 </button>
                               }
@@ -586,7 +586,8 @@
                       <input type="checkbox" [(ngModel)]="miembroForm.jefeFamilia" name="mJefeFamilia" class="sr-only peer" />
                       <div
                         class="relative w-9 h-5 rounded-full transition-all duration-300 shadow-inner cursor-pointer"
-                        [class.bg-[#0D9488]]="miembroForm.jefeFamilia"
+                        [class.bg-[#1B365D]]="miembroForm.jefeFamilia"
+                        [class.dark:bg-[#0D9488]]="miembroForm.jefeFamilia"
                         [class.bg-[#CBD5E1]]="!miembroForm.jefeFamilia"
                         [class.dark:bg-[#253657]]="!miembroForm.jefeFamilia"
                       >
@@ -596,7 +597,7 @@
                         ></div>
                       </div>
                     </label>
-                    <span class="text-[10px] font-bold uppercase tracking-wider" [class.text-emerald-600]="miembroForm.jefeFamilia" [class.text-slate-400]="!miembroForm.jefeFamilia">{{ miembroForm.jefeFamilia ? 'Activo' : 'Inactivo' }}</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider" [class.text-[#1B365D]]="miembroForm.jefeFamilia" [class.dark:text-[#34D399]]="miembroForm.jefeFamilia" [class.text-slate-400]="!miembroForm.jefeFamilia">{{ miembroForm.jefeFamilia ? 'Activo' : 'Inactivo' }}</span>
                   </div>
                 </div>
               </div>
