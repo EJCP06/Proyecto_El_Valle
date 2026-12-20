@@ -75,7 +75,7 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
 
   get textoBotonCrear(): string {
     if (!this.canCreateCatalogo()) return '';
-    return this.esPreguntasSeguridad ? 'Nueva pregunta' : 'Agregar';
+    return this.esPreguntasSeguridad ? '+ Nueva pregunta' : 'Agregar';
   }
 
   get tituloModal(): string {
