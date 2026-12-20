@@ -85,6 +85,7 @@ export class BackupController {
     }
 
     const data = await this.backup.restaurarBackup({ archivo, limpiar, recrear, tablas });
+    await this.backup.preservarSesionActual(req);
 
     await this.audit.registrar({
       accion: 'RESTAURAR BACKUP',
@@ -147,6 +148,7 @@ export class BackupController {
         recrear: parseBool(recrear),
         tablas,
       });
+      await this.backup.preservarSesionActual(req);
 
       await this.audit.registrar({
         accion: 'RESTAURAR BACKUP',

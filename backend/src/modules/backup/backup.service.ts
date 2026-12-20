@@ -1,12 +1,15 @@
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { execFile } from 'child_process';
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { promisify } from 'util';
 import { QueryCacheService } from '../../common/cache/query-cache.service';
+import { RedisService } from '../../common/cache/redis.service';
 import { DatabaseService } from '../../common/database/database.service';
+import { SESSION_CACHE_TTL_S, SESSION_KEY } from '../../common/auth/auth.constants';
 
 const execFileAsync = promisify(execFile);
 
@@ -45,13 +48,17 @@ function normalizarTablas(tablas: any): string[] {
   if (Array.isArray(tablas)) {
     raw = tablas.filter(Boolean).map(String);
   } else if (typeof tablas === 'string' && tablas.trim()) {
+    let eraJsonArray = false;
     try {
       const parsed = JSON.parse(tablas);
-      if (Array.isArray(parsed)) raw = parsed.filter(Boolean).map(String);
+      if (Array.isArray(parsed)) {
+        eraJsonArray = true;
+        raw = parsed.filter(Boolean).map(String);
+      }
     } catch {
       // no es JSON, se separa por comas
     }
-    if (raw.length === 0) {
+    if (!eraJsonArray) {
       raw = tablas.split(',').map((t) => t.trim()).filter(Boolean);
     }
   }
@@ -72,6 +79,7 @@ export class BackupService {
     private readonly config: ConfigService,
     private readonly queryCache: QueryCacheService,
     private readonly db: DatabaseService,
+    private readonly redis: RedisService,
   ) {
     this.backupDir = path.resolve(process.cwd(), 'backups');
   }
@@ -314,12 +322,33 @@ export class BackupService {
     return { ruta: this.rutaDe(archivo), nombre: sanitizarArchivo(archivo) };
   }
 
-  private opcionesRestore({ limpiar = false, recrear = false, tablas = [] }: any = {}) {
-    const opciones = ['--no-owner', '--no-privileges'];
-    if (limpiar) opciones.push('--clean');
+  private opcionesRestore({ recrear = false, tablas = [] }: any = {}) {
+    const opciones = ['--no-owner', '--no-privileges', '--clean', '--if-exists'];
     if (recrear) opciones.push('--create');
     for (const t of normalizarTablas(tablas)) opciones.push('--table', t);
     return opciones;
+  }
+
+  private async terminarConexionesDb(): Promise<void> {
+    const dbSafe = this.dbName.replace(/'/g, "''");
+    try {
+      await execFileAsync(
+        'psql',
+        [
+          '-d',
+          'postgres',
+          '-c',
+          `SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '${dbSafe}' AND pid <> pg_backend_pid();`,
+        ],
+        {
+          maxBuffer: 1024 * 1024,
+          windowsHide: true,
+          env: this.pgEnv(),
+        },
+      );
+    } catch (error: any) {
+      this.logger.warn(`No se pudieron terminar conexiones previas: ${error?.stderr || error?.message}`);
+    }
   }
 
   async restaurarBackup({ archivo, limpiar = false, recrear = false, tablas = [] }: any = {}) {
@@ -327,7 +356,9 @@ export class BackupService {
     const nombre = sanitizarArchivo(archivo);
 
     if (nombre.endsWith('.dump')) {
-      const args = [...this.opcionesRestore({ limpiar, recrear, tablas }), '-d', this.dbName, ruta];
+      if (recrear) await this.terminarConexionesDb();
+      const targetDb = recrear ? 'postgres' : this.dbName;
+      const args = [...this.opcionesRestore({ limpiar, recrear, tablas }), '-d', targetDb, ruta];
       const resultado = await this.ejecutarRestore('pg_restore', args);
       return { archivo: nombre, ...resultado };
     }
@@ -343,6 +374,21 @@ export class BackupService {
     return { archivo: nombre, ...resultado };
   }
 
+  private async validarSqlSubido(rutaArchivo: string): Promise<void> {
+    const contenido = await fs.promises.readFile(rutaArchivo, 'utf8');
+    if (!contenido.trim()) {
+      throw backupError('El archivo SQL está vacío.', 400);
+    }
+    // Bloquea metacomandos peligrosos de psql (\!, \i, \ir, \include, \cd, \setenv, \o |, \g |, \copy)
+    const lineaPeligrosa = /^\s*\\(!|i\b|ir\b|include\b|include_relative\b|cd\b|setenv\b|copy\b|w\b|s\b|e\b|ef\b|ev\b|o\s*\||g\s*\|)/im;
+    if (lineaPeligrosa.test(contenido)) {
+      throw backupError(
+        'El archivo SQL contiene metacomandos de psql no permitidos por seguridad.',
+        400,
+      );
+    }
+  }
+
   async restaurarArchivoSubido({
     rutaArchivo,
     archivoOriginal,
@@ -356,17 +402,28 @@ export class BackupService {
     const nombre = sanitizarArchivo(archivoOriginal);
 
     try {
-      // Por seguridad, solo se permiten archivos .dump (formato binario de pg_restore)
-      // en subidas web para evitar ejecución de metacomandos `\!` en psql.
-      if (!nombre.endsWith('.dump')) {
-        throw backupError(
-          'Por seguridad, la restauración desde archivo subido solo acepta respaldos en formato .dump (pg_restore).',
-          400,
-        );
+      if (nombre.toLowerCase().endsWith('.dump')) {
+        if (recrear) await this.terminarConexionesDb();
+        const targetDb = recrear ? 'postgres' : this.dbName;
+        const args = [...this.opcionesRestore({ limpiar, recrear, tablas }), '-d', targetDb, rutaArchivo];
+        const resultado = await this.ejecutarRestore('pg_restore', args);
+        return { archivo: nombre, ...resultado };
       }
-      const args = [...this.opcionesRestore({ limpiar, recrear, tablas }), '-d', this.dbName, rutaArchivo];
-      const resultado = await this.ejecutarRestore('pg_restore', args);
-      return { archivo: nombre, ...resultado };
+
+      if (nombre.toLowerCase().endsWith('.sql')) {
+        const lista = normalizarTablas(tablas);
+        if (limpiar || recrear || lista.length > 0) {
+          throw backupError(
+            'Las opciones limpiar/recrear/tablas específicas solo aplican a respaldos .dump (pg_restore). Para .sql se restaura completo.',
+            400,
+          );
+        }
+        await this.validarSqlSubido(rutaArchivo);
+        const resultado = await this.ejecutarRestore('psql', ['-d', this.dbName, '-f', rutaArchivo]);
+        return { archivo: nombre, ...resultado };
+      }
+
+      throw backupError('Solo se aceptan archivos de respaldo .dump o .sql.', 400);
     } finally {
       try {
         if (rutaArchivo && fs.existsSync(rutaArchivo) && rutaArchivo.startsWith(os.tmpdir())) {
@@ -375,6 +432,55 @@ export class BackupService {
       } catch {
         // ignorar fallo de limpieza temporal
       }
+    }
+  }
+
+  /**
+   * Re-registra o renueva la sesión actual del administrador tras restaurar la BD
+   * para evitar que el restore sobrescriba `sesiones_usuario` y cierre su sesión.
+   */
+  async preservarSesionActual(req: any): Promise<void> {
+    const usuarioId = req?.user?.id;
+    const jti = req?.user?.jti;
+    if (!usuarioId || !jti) return;
+
+    try {
+      const existe = await this.db.query(
+        'SELECT id FROM usuarios WHERE id = $1 AND activo = TRUE',
+        [usuarioId],
+        { cache: false },
+      );
+      if (existe.rows.length === 0) return;
+
+      const authHeader = String(req?.headers?.authorization ?? '');
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : jti;
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      const expiraEn = new Date(Date.now() + 8 * 60 * 60 * 1000);
+      const ahoraIso = new Date().toISOString();
+
+      await this.db.query(
+        `INSERT INTO sesiones_usuario (usuario_id, jti, token_hash, ip, user_agent, dispositivo, expira_en, revocada, ultima_actividad)
+         VALUES ($1, $2, $3, $4, $5, 'Web', $6, FALSE, NOW())
+         ON CONFLICT (jti) DO UPDATE SET
+           revocada = FALSE,
+           ultima_actividad = NOW(),
+           expira_en = GREATEST(sesiones_usuario.expira_en, EXCLUDED.expira_en)`,
+        [usuarioId, jti, tokenHash, req?.ip ?? null, req?.headers?.['user-agent'] ?? null, expiraEn],
+        { cache: false },
+      );
+
+      await this.redis.set(
+        SESSION_KEY(jti),
+        {
+          usuarioId,
+          revocada: false,
+          expiraEn: expiraEn.toISOString(),
+          ultimaActividad: ahoraIso,
+        },
+        SESSION_CACHE_TTL_S,
+      );
+    } catch (error: any) {
+      this.logger.warn(`No se pudo preservar la sesión tras restaurar: ${error?.message ?? error}`);
     }
   }
 

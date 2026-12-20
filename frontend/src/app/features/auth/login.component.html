@@ -9,10 +9,10 @@
         
         <label class="relative inline-flex items-center cursor-pointer group">
           <input id="theme-toggle" type="checkbox" [checked]="themeService.isDark()" (change)="toggleDarkMode()" class="sr-only peer" />
-          <div class="w-9 h-5 bg-[#CBD5E1] dark:bg-[#253657] rounded-full peer-checked:bg-[#2563EB] peer-focus:outline-none after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-4 after:transition-all after:duration-300 transition-all duration-300 shadow-inner"></div>
+          <div class="w-9 h-5 bg-[#CBD5E1] dark:bg-[#253657] rounded-full peer-checked:bg-[#0D9488] peer-focus:outline-none after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-[#FFFFFF] after:rounded-full after:h-4 after:w-4 peer-checked:after:translate-x-4 after:transition-all after:duration-300 transition-all duration-300 shadow-inner"></div>
         </label>
 
-        <lucide-icon [name]="Moon" class="w-4 h-4 text-[#475569] dark:text-[#60A5FA]"></lucide-icon>
+        <lucide-icon [name]="Moon" class="w-4 h-4 text-[#475569] dark:text-[#34D399]"></lucide-icon>
       </div>
 
       @if (verificandoEstado() && !modoMantenimiento()) {
@@ -216,7 +216,7 @@
                     id="submit-login"
                     type="submit"
                     [disabled]="loading()"
-                    class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
+                    class="w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all duration-300 flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
                   >
                     @if (!loading()) {
                       <span class="flex items-center gap-2">
@@ -308,7 +308,7 @@
                           <input type="email" [(ngModel)]="recuperacionEmail" name="recuperacionEmail" placeholder="Ej: correo@ejemplo.com" class="w-full pl-12 pr-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal" />
                         </div>
                       </div>
-                      <button (click)="solicitarCodigo()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                      <button (click)="solicitarCodigo()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                         @if (!cargandoReset()) {
                           <span class="flex items-center gap-2">
                             Enviar Código
@@ -346,7 +346,7 @@
                         </span>
                       </div>
                       @if (!tiempoAgotado) {
-                        <button (click)="verificarCodigo()" [disabled]="cargandoReset()" class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                        <button (click)="verificarCodigo()" [disabled]="cargandoReset()" class="w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                           @if (!cargandoReset()) {
                             <span class="flex items-center gap-2">
                               Verificar Código
@@ -360,7 +360,7 @@
                           }
                         </button>
                       } @else {
-                        <button (click)="solicitarCodigo()" [disabled]="cargandoReset()" class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                        <button (click)="solicitarCodigo()" [disabled]="cargandoReset()" class="w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                           @if (!cargandoReset()) {
                             <span class="flex items-center gap-2">
                               Reenviar Código
@@ -404,7 +404,7 @@
                           </button>
                         </div>
                       </div>
-                      <button (click)="restablecerPassword()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                      <button (click)="restablecerPassword()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                         @if (!cargandoReset()) {
                           <span class="flex items-center gap-2">
                             Restablecer Contraseña
@@ -443,7 +443,7 @@
                           <input type="email" [(ngModel)]="recuperacionEmail" name="recuperacionEmailPreguntas" placeholder="Ej: correo@ejemplo.com" class="w-full pl-12 pr-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal" />
                         </div>
                       </div>
-                      <button (click)="cargarPreguntas()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                      <button (click)="cargarPreguntas()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                         @if (!cargandoReset()) {
                           <span class="flex items-center gap-2">
                             Continuar
@@ -479,7 +479,7 @@
                           </div>
                         </div>
                       }
-<button (click)="verificarPreguntas()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+<button (click)="verificarPreguntas()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                           @if (!cargandoReset()) {
                             <span class="flex items-center gap-2">
                               Verificar Respuestas
@@ -525,7 +525,7 @@
                           </button>
                         </div>
                       </div>
-                      <button (click)="restablecerPorPreguntas()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                      <button (click)="restablecerPorPreguntas()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                         @if (!cargandoReset()) {
                           <span class="flex items-center gap-2">
                             Restablecer Contraseña
@@ -564,7 +564,7 @@
                           <input type="email" [(ngModel)]="recuperacionEmail" name="recuperacionEmailTelegram" placeholder="Ej: correo@ejemplo.com" class="w-full pl-12 pr-5 py-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 dark:focus:border-blue-500 transition-all font-normal" />
                         </div>
                       </div>
-                      <button (click)="solicitarCodigo()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                      <button (click)="solicitarCodigo()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                         @if (!cargandoReset()) {
                           <span class="flex items-center gap-2">
                             Enviar Código
@@ -602,7 +602,7 @@
                         </span>
                       </div>
                       @if (!tiempoAgotado) {
-                        <button (click)="verificarCodigo()" [disabled]="cargandoReset()" class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                        <button (click)="verificarCodigo()" [disabled]="cargandoReset()" class="w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                           @if (!cargandoReset()) {
                             <span class="flex items-center gap-2">
                               Verificar Código
@@ -616,7 +616,7 @@
                           }
                         </button>
                       } @else {
-                        <button (click)="solicitarCodigo()" [disabled]="cargandoReset()" class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                        <button (click)="solicitarCodigo()" [disabled]="cargandoReset()" class="w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                           @if (!cargandoReset()) {
                             <span class="flex items-center gap-2">
                               Reenviar Código
@@ -660,7 +660,7 @@
                           </button>
                         </div>
                       </div>
-                      <button (click)="restablecerPassword()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-blue-600/20 hover:shadow-blue-600/40 hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
+                      <button (click)="restablecerPassword()" [disabled]="cargandoReset()" class="!mt-8 w-full bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-black py-4 rounded-2xl shadow-xl shadow-[#1B365D]/20 hover:shadow-[#1B365D]/30 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-transform flex items-center justify-center gap-3 text-sm uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed">
                         @if (!cargandoReset()) {
                           <span class="flex items-center gap-2">
                             Restablecer Contraseña

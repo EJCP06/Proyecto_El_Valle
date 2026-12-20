@@ -1,5 +1,5 @@
 import { apiErrorMessage } from '../../core/utils/http-error';
-import { Component, ElementRef, HostListener, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule, DatePipe } from '@angular/common';
 import {
@@ -51,7 +51,7 @@ import {
   ],
   templateUrl: './backup.component.html',
 })
-export class BackupComponent implements OnInit {
+export class BackupComponent implements OnInit, OnDestroy {
   private svc = inject(BackupService);
   private notify = inject(NotificationService);
   private notificacionesSvc = inject(NotificacionesService);
@@ -90,7 +90,7 @@ export class BackupComponent implements OnInit {
   filtroFormato = signal('');
   ordenDesc = signal(true);
   page = 1;
-  readonly pageSize = 7;
+  readonly pageSize = 4;
 
   readonly formatoOptions = [
     { value: '', label: 'Todos los formatos' },
@@ -146,12 +146,13 @@ export class BackupComponent implements OnInit {
   archivoSubido = signal<File | null>(null);
   limpiarBd = false;
   recrearBd = false;
-  tablasRestore = '';
   restoreResult = signal<{ exito: boolean; mensaje: string } | null>(null);
 
   // Utilidades / Verificación
   archivoVerificar = '';
   verifResult = signal<BackupVerificacion | null>(null);
+  private verifTimer: ReturnType<typeof setTimeout> | null = null;
+  private restoreTimer: ReturnType<typeof setTimeout> | null = null;
 
   get archivosOptions() {
     return this.backups().map((b) => ({ value: b.archivo, label: b.archivo }));
@@ -159,14 +160,53 @@ export class BackupComponent implements OnInit {
 
   readonly columnasBackup: ColumnaTabla<BackupItem>[] = [
     { clave: 'archivo', titulo: 'Archivo', alineacion: 'left' },
+    { clave: 'tipo', titulo: 'Tipo', alineacion: 'center' },
     { clave: 'formato', titulo: 'Formato', alineacion: 'center' },
     { clave: 'tamano', titulo: 'Tamaño', alineacion: 'center' },
     { clave: 'creado_en', titulo: 'Fecha', alineacion: 'center' },
     { clave: 'acciones', titulo: 'Acciones', alineacion: 'right' },
   ];
 
+  etiquetaTipo(tipo: string): string {
+    switch ((tipo || '').toLowerCase()) {
+      case 'completo':
+        return 'Completo';
+      case 'datos':
+        return 'Solo datos';
+      case 'estructura':
+        return 'Estructura';
+      case 'tablas':
+        return 'Tablas';
+      default:
+        return tipo || 'Completo';
+    }
+  }
+
   ngOnInit(): void {
     this.refresh();
+  }
+
+  ngOnDestroy(): void {
+    if (this.verifTimer) clearTimeout(this.verifTimer);
+    if (this.restoreTimer) clearTimeout(this.restoreTimer);
+  }
+
+  private mostrarVerifResult(v: BackupVerificacion): void {
+    this.verifResult.set(v);
+    if (this.verifTimer) clearTimeout(this.verifTimer);
+    this.verifTimer = setTimeout(() => {
+      this.verifResult.set(null);
+      this.verifTimer = null;
+    }, 5000);
+  }
+
+  private mostrarRestoreResult(r: { exito: boolean; mensaje: string }): void {
+    this.restoreResult.set(r);
+    if (this.restoreTimer) clearTimeout(this.restoreTimer);
+    this.restoreTimer = setTimeout(() => {
+      this.restoreResult.set(null);
+      this.restoreTimer = null;
+    }, 6000);
   }
 
   refresh(): void {
@@ -185,11 +225,11 @@ export class BackupComponent implements OnInit {
       next: (res) => {
         this.backups.set(res.data);
         const nombres = new Set(res.data.map((b) => b.archivo));
-        if (!this.archivoRestaurar || !nombres.has(this.archivoRestaurar)) {
-          this.archivoRestaurar = res.data[0]?.archivo ?? '';
+        if (this.archivoRestaurar && !nombres.has(this.archivoRestaurar)) {
+          this.archivoRestaurar = '';
         }
-        if (!this.archivoVerificar || !nombres.has(this.archivoVerificar)) {
-          this.archivoVerificar = res.data[0]?.archivo ?? '';
+        if (this.archivoVerificar && !nombres.has(this.archivoVerificar)) {
+          this.archivoVerificar = '';
         }
       },
       error: () => this.notify.errorToast('Error', 'No se pudieron cargar los respaldos.'),
@@ -232,6 +272,21 @@ export class BackupComponent implements OnInit {
     this.tablasSeleccionadas.set([]);
   }
 
+  get esArchivoSqlRestaurar(): boolean {
+    if (this.modoRestauracion() === 'existente') {
+      return this.archivoRestaurar.toLowerCase().endsWith('.sql');
+    }
+    return (this.archivoSubido()?.name ?? '').toLowerCase().endsWith('.sql');
+  }
+
+  onArchivoRestaurarChange(val: string): void {
+    this.archivoRestaurar = val || '';
+    if (this.esArchivoSqlRestaurar) {
+      this.limpiarBd = false;
+      this.recrearBd = false;
+    }
+  }
+
   get puedeCrearRespaldo(): boolean {
     if (this.creando() || !this.tipoRespaldo || !this.formatoRespaldo) return false;
     if (this.tipoRespaldo === 'tablas' && this.tablasSeleccionadas().length === 0) return false;
@@ -265,6 +320,11 @@ export class BackupComponent implements OnInit {
     this.svc.crear(this.tipoRespaldo, tablas, this.formatoRespaldo).subscribe({
       next: () => {
         this.creando.set(false);
+        this.tipoRespaldo = '';
+        this.formatoRespaldo = '';
+        this.tablasSeleccionadas.set([]);
+        this.busquedaTabla.set('');
+        this.tablasDropdownAbierto.set(false);
         this.notify.success('Respaldo creado', 'El respaldo se generó correctamente.');
         this.refresh();
         this.notificacionesSvc.refresh();
@@ -291,29 +351,14 @@ export class BackupComponent implements OnInit {
     });
   }
 
-  verificar(item: BackupItem): void {
-    this.archivoVerificar = item.archivo;
-    this.svc.verificar(item.archivo).subscribe({
-      next: (res) => {
-        const v = res.data;
-        this.verifResult.set(v);
-        if (v.valido) {
-          this.notify.success('Respaldo válido', v.mensaje);
-        } else {
-          this.notify.error('Respaldo inválido', v.mensaje);
-        }
-      },
-      error: () => this.notify.error('Error', 'No se pudo verificar el respaldo.'),
-    });
-  }
-
   verificarSeleccionado(): void {
     if (!this.archivoVerificar) return;
     this.verificando.set(true);
     this.svc.verificar(this.archivoVerificar).subscribe({
       next: (res) => {
         this.verificando.set(false);
-        this.verifResult.set(res.data);
+        this.archivoVerificar = '';
+        this.mostrarVerifResult(res.data);
       },
       error: () => {
         this.verificando.set(false);
@@ -342,14 +387,19 @@ export class BackupComponent implements OnInit {
 
   onFileChange(event: Event): void {
     const input = event.target as HTMLInputElement;
-    this.archivoSubido.set(input.files?.[0] ?? null);
+    const file = input.files?.[0] ?? null;
+    this.archivoSubido.set(file);
+    if (file && file.name.toLowerCase().endsWith('.sql')) {
+      this.limpiarBd = false;
+      this.recrearBd = false;
+    }
   }
 
   private opcionesRestore(): { limpiar: boolean; recrear: boolean; tablas: string[]; confirmar: boolean } {
     return {
       limpiar: this.limpiarBd,
       recrear: this.recrearBd,
-      tablas: this.parseTablas(this.tablasRestore),
+      tablas: [],
       confirmar: true,
     };
   }
@@ -371,12 +421,16 @@ export class BackupComponent implements OnInit {
     this.svc.restaurar({ archivo: this.archivoRestaurar, ...this.opcionesRestore() }).subscribe({
       next: (res) => {
         this.restaurando.set(false);
-        this.restoreResult.set({ exito: res.data.exito, mensaje: res.data.salida || res.data.mensaje });
+        this.archivoRestaurar = '';
+        this.mostrarRestoreResult({
+          exito: res.data.exito,
+          mensaje: res.data.mensaje || 'Restauración completada',
+        });
         this.notify.success('Restauración completada', res.data.mensaje);
       },
       error: (e) => {
         this.restaurando.set(false);
-        this.restoreResult.set({ exito: false, mensaje: apiErrorMessage(e, 'No se pudo restaurar.') });
+        this.mostrarRestoreResult({ exito: false, mensaje: apiErrorMessage(e, 'No se pudo restaurar.') });
         this.notify.error('Error', apiErrorMessage(e, 'No se pudo restaurar.'));
       },
     });
@@ -400,12 +454,16 @@ export class BackupComponent implements OnInit {
     this.svc.restaurarUpload(file, this.opcionesRestore()).subscribe({
       next: (res) => {
         this.restaurando.set(false);
-        this.restoreResult.set({ exito: res.data.exito, mensaje: res.data.salida || res.data.mensaje });
+        this.archivoSubido.set(null);
+        this.mostrarRestoreResult({
+          exito: res.data.exito,
+          mensaje: res.data.mensaje || 'Restauración completada',
+        });
         this.notify.success('Restauración completada', res.data.mensaje);
       },
       error: (e) => {
         this.restaurando.set(false);
-        this.restoreResult.set({ exito: false, mensaje: apiErrorMessage(e, 'No se pudo restaurar.') });
+        this.mostrarRestoreResult({ exito: false, mensaje: apiErrorMessage(e, 'No se pudo restaurar.') });
         this.notify.error('Error', apiErrorMessage(e, 'No se pudo restaurar.'));
       },
     });

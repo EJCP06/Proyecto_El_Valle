@@ -1,4 +1,4 @@
-<div class="animate-page-in flex flex-col flex-1 min-h-0 gap-5">
+<div class="animate-page-in flex flex-col gap-5 pb-8">
   <app-cabecera-pagina
     titulo="Backup y Restauración"
     subtitulo="Respaldo, restauración y utilidades de la base de datos."
@@ -196,10 +196,10 @@
             </div>
           }
 
-          <div class="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] flex items-start gap-2.5">
-            <lucide-icon [name]="Info" class="w-4 h-4 text-[#1B365D] dark:text-[#34D399] shrink-0 mt-0.5"></lucide-icon>
-            <p class="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
-              Se genera con fecha y hora automática. La limpieza automática conserva el respaldo más reciente y aplica retención de <strong class="text-[#0F172A] dark:text-white">30 días</strong>.
+          <div class="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] flex items-center gap-2.5">
+            <lucide-icon [name]="Info" class="w-4 h-4 text-[#1B365D] dark:text-[#34D399] shrink-0 inline-flex items-center"></lucide-icon>
+            <p class="text-xs text-[#475569] dark:text-slate-300 leading-snug">
+              Se genera el respaldo con nombre, fecha y hora automática.
             </p>
           </div>
         </div>
@@ -277,6 +277,20 @@
           trackByKey="archivo"
           textoVacio='No hay respaldos guardados. Crea uno con el botón "Crear respaldo".'
         >
+          <ng-template appTablaCelda="tipo" let-fila>
+            <span
+              class="inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase whitespace-nowrap"
+              [ngClass]="{
+                'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300': fila.tipo === 'completo',
+                'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300': fila.tipo === 'datos',
+                'bg-violet-50 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300': fila.tipo === 'estructura',
+                'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300': fila.tipo === 'tablas'
+              }"
+            >
+              {{ etiquetaTipo(fila.tipo) }}
+            </span>
+          </ng-template>
+
           <ng-template appTablaCelda="archivo" let-fila>
             <span class="text-xs font-bold font-mono text-[#0F172A] dark:text-white break-all">{{ fila.archivo }}</span>
           </ng-template>
@@ -309,14 +323,6 @@
                 class="p-2 rounded-lg text-[#475569] dark:text-slate-300 hover:text-[#1B365D] dark:hover:text-[#34D399] hover:bg-[#1B365D]/10 dark:hover:bg-[#0D9488]/20 transition-colors cursor-pointer"
               >
                 <lucide-icon [name]="Download" class="w-4 h-4"></lucide-icon>
-              </button>
-              <button
-                type="button"
-                (click)="verificar(fila)"
-                title="Verificar integridad"
-                class="p-2 rounded-lg text-[#475569] dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/15 transition-colors cursor-pointer"
-              >
-                <lucide-icon [name]="CheckCircle2" class="w-4 h-4"></lucide-icon>
               </button>
               <button
                 type="button"
@@ -377,7 +383,11 @@
           <div class="flex items-start gap-2.5 bg-rose-50 dark:bg-rose-500/10 border border-rose-200/80 dark:border-rose-500/25 rounded-xl p-3.5">
             <lucide-icon [name]="AlertTriangle" class="w-4 h-4 text-rose-500 shrink-0 mt-0.5"></lucide-icon>
             <p class="text-xs text-rose-700 dark:text-rose-300 leading-relaxed">
-              <strong>Operación destructiva:</strong> restaurar sobrescribirá la base de datos actual. Las opciones <em>--clean</em> y <em>--create</em> solo aplican a archivos <code>.dump</code>.
+              @if (esArchivoSqlRestaurar) {
+                <strong>Operación destructiva:</strong> restaurar este archivo <code>.sql</code> ejecutará el script completo sobre la base de datos actual.
+              } @else {
+                <strong>Operación destructiva:</strong> restaurar sobrescribirá la base de datos actual. Las opciones <em>Limpiar BD</em> y <em>Recrear BD</em> solo aplican a archivos <code>.dump</code>.
+              }
             </p>
           </div>
 
@@ -388,7 +398,8 @@
                 Respaldo disponible en el servidor
               </label>
               <app-autocomplete-select
-                [(ngModel)]="archivoRestaurar"
+                [ngModel]="archivoRestaurar"
+                (ngModelChange)="onArchivoRestaurarChange($event)"
                 [options]="archivosOptions"
                 placeholder="Seleccione..."
               ></app-autocomplete-select>
@@ -396,11 +407,11 @@
           } @else {
             <div>
               <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
-                Archivo de respaldo (.dump)
+                Archivo de respaldo (.dump o .sql)
               </label>
               <input
                 type="file"
-                accept=".dump"
+                accept=".dump,.sql"
                 (change)="onFileChange($event)"
                 class="w-full text-xs text-[#475569] dark:text-slate-300 p-2 rounded-xl border border-dashed border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#0B1324]/60 file:mr-3 file:px-3.5 file:py-2 file:rounded-lg file:border-0 file:bg-[#1B365D]/10 dark:file:bg-[#0D9488]/20 file:text-[#1B365D] dark:file:text-[#34D399] file:font-bold file:text-xs file:cursor-pointer cursor-pointer"
               />
@@ -412,47 +423,45 @@
             </div>
           }
 
-          <!-- Opciones avanzadas -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] cursor-pointer">
-              <span class="text-xs font-semibold text-[#0F172A] dark:text-slate-200">Limpiar BD (--clean)</span>
-              <input type="checkbox" [(ngModel)]="limpiarBd" class="sr-only peer" />
-              <div
-                class="relative w-9 h-5 rounded-full transition-all duration-300 shrink-0"
-                [class]="limpiarBd ? 'bg-[#1B365D] dark:bg-[#0D9488]' : 'bg-[#CBD5E1] dark:bg-[#253657]'"
-              >
-                <div
-                  class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
-                  [style.transform]="limpiarBd ? 'translateX(16px)' : 'translateX(0)'"
-                ></div>
-              </div>
-            </label>
+          <!-- Opciones avanzadas (solo para archivos .dump) -->
+          @if (!esArchivoSqlRestaurar) {
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] cursor-pointer">
+                  <span class="text-xs font-semibold text-[#0F172A] dark:text-slate-200">Limpiar BD</span>
+                  <input type="checkbox" [(ngModel)]="limpiarBd" class="sr-only peer" />
+                  <div
+                    class="relative w-9 h-5 rounded-full transition-all duration-300 shrink-0"
+                    [class]="limpiarBd ? 'bg-[#1B365D] dark:bg-[#0D9488]' : 'bg-[#CBD5E1] dark:bg-[#253657]'"
+                  >
+                    <div
+                      class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
+                      [style.transform]="limpiarBd ? 'translateX(16px)' : 'translateX(0)'"
+                    ></div>
+                  </div>
+                </label>
 
-            <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] cursor-pointer">
-              <span class="text-xs font-semibold text-[#0F172A] dark:text-slate-200">Recrear BD (--create)</span>
-              <input type="checkbox" [(ngModel)]="recrearBd" class="sr-only peer" />
-              <div
-                class="relative w-9 h-5 rounded-full transition-all duration-300 shrink-0"
-                [class]="recrearBd ? 'bg-[#1B365D] dark:bg-[#0D9488]' : 'bg-[#CBD5E1] dark:bg-[#253657]'"
-              >
-                <div
-                  class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
-                  [style.transform]="recrearBd ? 'translateX(16px)' : 'translateX(0)'"
-                ></div>
+                <label class="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] cursor-pointer">
+                  <span class="text-xs font-semibold text-[#0F172A] dark:text-slate-200">Recrear BD</span>
+                  <input type="checkbox" [(ngModel)]="recrearBd" class="sr-only peer" />
+                  <div
+                    class="relative w-9 h-5 rounded-full transition-all duration-300 shrink-0"
+                    [class]="recrearBd ? 'bg-[#1B365D] dark:bg-[#0D9488]' : 'bg-[#CBD5E1] dark:bg-[#253657]'"
+                  >
+                    <div
+                      class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-all duration-300"
+                      [style.transform]="recrearBd ? 'translateX(16px)' : 'translateX(0)'"
+                    ></div>
+                  </div>
+                </label>
               </div>
-            </label>
-          </div>
-
-          <div>
-            <label class="block text-[11px] font-black uppercase tracking-wider text-[#475569] dark:text-slate-300 mb-1.5">
-              Tablas específicas (.dump — opcional)
-            </label>
-            <input
-              [(ngModel)]="tablasRestore"
-              placeholder="usuarios, familias (vacío = toda la base de datos)"
-              class="w-full h-[46px] px-3.5 text-sm bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-[#0F172A] dark:text-white placeholder:text-[#64748B] dark:placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all font-mono"
-            />
-          </div>
+          } @else {
+            <div class="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1324]/60 border border-[#E2E8F0] dark:border-[#253657] flex items-center gap-2.5">
+              <lucide-icon [name]="Info" class="w-4 h-4 text-[#1B365D] dark:text-[#34D399] shrink-0 inline-flex items-center"></lucide-icon>
+              <p class="text-xs text-[#475569] dark:text-slate-300 leading-snug">
+                Los archivos <code class="font-mono font-bold text-[#0F172A] dark:text-white">.sql</code> se restauran completos con <code class="font-mono font-bold text-[#0F172A] dark:text-white">psql</code>; las opciones avanzadas solo aplican a respaldos <code class="font-mono font-bold text-[#0F172A] dark:text-white">.dump</code>.
+              </p>
+            </div>
+          }
 
           @if (restoreResult()) {
             <div
@@ -560,7 +569,7 @@
               <h4 class="text-xs font-black text-[#0F172A] dark:text-white">Limpieza automática</h4>
             </div>
             <p class="text-xs text-[#475569] dark:text-slate-300 leading-relaxed">
-              Los respaldos antiguos se eliminan automáticamente cada 6 horas según <strong class="text-[#0F172A] dark:text-white font-mono">RETENCION_BACKUPS_DIAS</strong> (30 días por defecto). El respaldo más reciente siempre se conserva.
+              Los respaldos que tengan más de 30 días de antigüedad se borran automáticamente.
             </p>
           </div>
 
