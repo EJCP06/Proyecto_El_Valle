@@ -44,8 +44,12 @@
           >
             <ng-template appTablaCelda="jefeFamilia" let-m>
               @if (m.jefeFamilia) {
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400">
-                  Jefe de familia
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]">
+                  Jefe
+                </span>
+              } @else {
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0D9488]/10 dark:bg-[#16223C] text-[#0F766E] dark:text-slate-200 border border-[#0D9488]/25 dark:border-[#3B5278]">
+                  Familiar
                 </span>
               }
             </ng-template>
@@ -88,7 +92,7 @@
                       {{ fa.respondidos }}/{{ fa.totalMiembros }} respondidos
                     </span>
                   </div>
-                  @if (isVocero()) {
+                  @if (canResponderFormularios()) {
                     <div class="flex items-center gap-3 mt-3">
                       <button (click)="responderFormulario(fa)" class="text-xs font-bold bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399] px-3 py-1.5 rounded-xl hover:bg-[#1B365D]/20 dark:hover:bg-[#0D9488]/30 transition-all cursor-pointer">
                         Responder
@@ -248,6 +252,8 @@
                       [name]="'mCat_' + cat.slug"
                       [options]="opcionesDeCatalogo(cat)"
                       placeholder="Seleccione..."
+                      maxHeightClass="max-h-[162px]"
+                      [forceDown]="cat.slug === 'sexos'"
                     ></app-autocomplete-select>
                   </div>
                 }

@@ -1,6 +1,6 @@
 import * as ExcelJS from 'exceljs';
 
-const AZUL = 'FF1D4ED8';
+const AZUL = 'FF1B365D';
 const GRIS = 'FF64748B';
 
 function anchoPorTexto(valor: any): number {
@@ -26,7 +26,9 @@ async function generarExcel(resultado: any, contexto: any = {}): Promise<Buffer>
 
   hoja.mergeCells('A2:D2');
   const sistema = hoja.getCell('A2');
-  sistema.value = contexto.nombreSistema || 'El Valle — Gestión Comunal';
+  sistema.value = contexto.institucion
+    ? `${contexto.nombreSistema || 'El Valle — Gestión Comunal'} · Dirigido a: ${contexto.institucion}`
+    : (contexto.nombreSistema || 'El Valle — Gestión Comunal');
   sistema.font = { size: 10, bold: true, color: { argb: GRIS } };
 
   const criterios =
@@ -96,8 +98,21 @@ async function generarExcel(resultado: any, contexto: any = {}): Promise<Buffer>
   return Buffer.from((await libro.xlsx.writeBuffer()) as any);
 }
 
+const ETIQUETAS_INDICADOR: Record<string, string> = {
+  totalPersonas: 'Personas encontradas',
+  totalFamilias: 'Familias',
+  hombres: 'Hombres',
+  mujeres: 'Mujeres',
+  respondidos: 'Respondidos',
+  sinResponder: 'Sin responder',
+};
+
 function agregarResumen(libro: ExcelJS.Workbook, resultado: any) {
-  if (!resultado.resumen || resultado.resumen.length === 0) return;
+  if (!resultado.resumen) return;
+  const esLista = Array.isArray(resultado.resumen);
+  if (esLista && resultado.resumen.length === 0) return;
+  if (!esLista && (typeof resultado.resumen !== 'object' || Object.keys(resultado.resumen).length === 0)) return;
+
   const hoja = libro.addWorksheet('Resumen');
   hoja.columns = [
     { header: 'Indicador', key: 'etiqueta', width: 34 },
@@ -107,11 +122,19 @@ function agregarResumen(libro: ExcelJS.Workbook, resultado: any) {
     celda.font = { bold: true, color: { argb: 'FFFFFFFF' } };
     celda.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: AZUL } };
   });
-  for (const fila of resultado.resumen) {
-    for (const [clave, valor] of Object.entries(fila)) {
-      hoja.addRow({ etiqueta: clave, valor: normalizar(valor) });
+
+  if (esLista) {
+    for (const fila of resultado.resumen) {
+      for (const [clave, valor] of Object.entries(fila)) {
+        hoja.addRow({ etiqueta: ETIQUETAS_INDICADOR[clave] || clave, valor: normalizar(valor) });
+      }
+      hoja.addRow({});
     }
-    hoja.addRow({});
+  } else {
+    for (const [clave, valor] of Object.entries(resultado.resumen)) {
+      if (valor === undefined) continue;
+      hoja.addRow({ etiqueta: ETIQUETAS_INDICADOR[clave] || clave, valor: normalizar(valor) });
+    }
   }
 }
 

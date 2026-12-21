@@ -33,7 +33,8 @@ export class FamiliasService {
              (SELECT COUNT(*)::int
                 FROM asignaciones a
                 INNER JOIN formularios form ON form.id = a.formulario_id AND form.activo = TRUE
-               WHERE a.familia_id = f.id) as formularios_asignados_count
+               WHERE a.familia_id = f.id
+                 AND COALESCE(a.estado, 'pendiente') <> 'completado') as formularios_asignados_count
         FROM familias f
         INNER JOIN consejos_comunales c ON f.consejo_id = c.id AND c.activo = TRUE`;
     let sinAcceso = false;

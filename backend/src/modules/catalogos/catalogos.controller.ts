@@ -1,18 +1,45 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
 import { PermissionsGuard } from '../../common/auth/permissions.guard';
+import { PermissionService } from '../../common/auth/permission.service';
 import { RequirePermission } from '../../common/auth/decorators';
+import { esAdmin } from '../../common/auth/alcance.service';
 import { CatalogosService } from './catalogos.service';
 
 /**
  * Lectura para cualquier usuario autenticado (los formularios cargan
  * catálogos sin exigir el permiso `catalogos.ver`).
- * Las escrituras requieren permisos de `catalogos`.
+ * Las escrituras requieren permisos de `catalogos` o `preguntas_seguridad`.
  */
 @Controller('catalogos')
 @UseGuards(JwtAuthGuard)
 export class CatalogosController {
-  constructor(private readonly catalogos: CatalogosService) {}
+  constructor(
+    private readonly catalogos: CatalogosService,
+    private readonly permisos: PermissionService,
+  ) { }
+
+  private async verificarPermisoCatalogo(req: any, catalogo: string, accion: string) {
+    const modulo = catalogo === 'preguntas-seguridad' ? 'preguntas_seguridad' : 'catalogos';
+    const user = req?.user;
+    if (!user?.id) {
+      throw new ForbiddenException({
+        success: false,
+        message: 'No tienes permisos suficientes para esta acción',
+        code: 'FORBIDDEN_PERMISSION',
+      });
+    }
+    if (esAdmin(user.rol)) return;
+    const permitido = await this.permisos.tienePermiso(user.id, modulo, accion);
+    if (!permitido) {
+      throw new ForbiddenException({
+        success: false,
+        message: 'No tienes permisos suficientes para esta acción',
+        code: 'FORBIDDEN_PERMISSION',
+        required: `${modulo}.${accion}`,
+      });
+    }
+  }
 
   // ── Definiciones de catálogos (vista principal de tarjetas) ────────────
 
@@ -70,23 +97,22 @@ export class CatalogosController {
   }
 
   @Post(':catalogo')
-  @UseGuards(PermissionsGuard)
-  @RequirePermission('catalogos', 'crear')
-  create(@Param('catalogo') catalogo: string, @Body() body: any) {
+  async create(@Param('catalogo') catalogo: string, @Body() body: any, @Req() req: any) {
+    await this.verificarPermisoCatalogo(req, catalogo, 'crear');
     return this.catalogos.create(catalogo, body?.nombre);
   }
 
   @Patch(':catalogo/:id')
-  @UseGuards(PermissionsGuard)
-  @RequirePermission('catalogos', 'editar')
-  update(@Param('catalogo') catalogo: string, @Param('id') id: string, @Body() body: any) {
+  async update(@Param('catalogo') catalogo: string, @Param('id') id: string, @Body() body: any, @Req() req: any) {
+    const soloToggleActivo = body && body.nombre === undefined && typeof body.activo === 'boolean';
+    const accion = soloToggleActivo ? (body.activo ? 'reactivar' : 'desactivar') : 'editar';
+    await this.verificarPermisoCatalogo(req, catalogo, accion);
     return this.catalogos.update(catalogo, id, body);
   }
 
   @Delete(':catalogo/:id')
-  @UseGuards(PermissionsGuard)
-  @RequirePermission('catalogos', 'eliminar')
-  delete(@Param('catalogo') catalogo: string, @Param('id') id: string) {
+  async delete(@Param('catalogo') catalogo: string, @Param('id') id: string, @Req() req: any) {
+    await this.verificarPermisoCatalogo(req, catalogo, 'eliminar');
     return this.catalogos.delete(catalogo, id);
   }
 }

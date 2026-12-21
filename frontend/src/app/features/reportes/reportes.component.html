@@ -1,288 +1,747 @@
-<div class="max-w-7xl mx-auto space-y-6 animate-in fade-in duration-300">
-
-      <app-cabecera-pagina
-        titulo="Consultas Sociodemográficas"
-        subtitulo="Combina datos ya registrados, filtra y exporta. No hace falta crear un formulario nuevo."
-      >
-        @if (!auth.isAdmin()) {
-          <div acciones-extra class="flex items-center gap-2 px-4 py-2.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-2xl">
-            <lucide-icon [name]="ShieldAlert" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0"></lucide-icon>
-            <span class="text-[10px] font-black uppercase tracking-widest text-amber-700 dark:text-amber-400">
-              Solo tus consejos asignados
-            </span>
-          </div>
-        }
-      </app-cabecera-pagina>
-
-      <!-- ═══ Estado de carga inicial ═══ -->
-      @if (cargandoCatalogo()) {
-        <div class="flex items-center justify-center gap-3 py-16 text-slate-400">
-          <lucide-icon [name]="Loader" class="w-5 h-5 animate-spin"></lucide-icon>
-          <span class="text-[10px] font-black uppercase tracking-widest">Cargando consultas…</span>
+<div class="animate-page-in flex flex-col flex-1 min-h-0 gap-4 overflow-y-auto pb-10">
+  <!-- Cabecera + Plantillas guardadas -->
+  <div class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-3xl p-5 sm:p-6 shadow-sm shrink-0">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-[#1B365D] dark:bg-[#0D9488] text-white flex items-center justify-center shrink-0 shadow-sm">
+          <lucide-icon [name]="BarChart3" class="w-5 h-5"></lucide-icon>
         </div>
-      }
+        <div>
+          <h1 class="text-xl sm:text-2xl font-black text-[#0F172A] dark:text-white tracking-tight">
+            Reportes
+          </h1>
+          <p class="text-xs sm:text-sm text-[#475569] dark:text-slate-300 font-normal mt-0.5">
+            Sigue los 4 pasos para buscar personas, elegir las columnas y descargar tu reporte en PDF o Excel.
+          </p>
+        </div>
+      </div>
 
-      <!-- ═══ Paso 1: elegir consulta ═══ -->
-      @if (!cargandoCatalogo() && !consulta) {
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-          @for (item of consultas; track item.slug) {
+      <div class="flex flex-wrap items-center gap-2">
+        @if (canManagePlantillas()) {
+          @if (plantillaActiva()) {
             <button
               type="button"
-              (click)="elegir(item)"
-              class="group text-left bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl p-6 shadow-sm hover:border-blue-500/60 hover:shadow-lg hover:shadow-blue-600/5 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer"
+              (click)="abrirModalPlantilla('actualizar')"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white font-bold rounded-xl text-xs shadow-sm transition-all cursor-pointer"
             >
-              <div class="flex items-start justify-between gap-3 mb-3">
-                <span class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
-                  <lucide-icon [name]="iconoDe(item)" class="w-5 h-5"></lucide-icon>
-                </span>
-                <span class="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 rounded-lg text-[9px] font-black uppercase tracking-widest">
-                  {{ item.tipo === 'agregado' ? 'Resumen' : 'Listado' }}
-                </span>
-              </div>
-              <h3 class="text-sm font-black text-slate-800 dark:text-white mb-1.5">{{ item.label }}</h3>
-              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3">{{ item.descripcion }}</p>
+              <lucide-icon [name]="Bookmark" class="w-3.5 h-3.5"></lucide-icon>
+              Actualizar plantilla
             </button>
+          } @else {
+            <button
+              type="button"
+              (click)="abrirModalPlantilla('crear')"
+              class="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white font-bold rounded-xl text-xs shadow-sm transition-all cursor-pointer"
+            >
+              <lucide-icon [name]="Plus" class="w-3.5 h-3.5"></lucide-icon>
+              Guardar como plantilla
+            </button>
+          }
+        }
+        <button
+          type="button"
+          (click)="limpiarFiltros()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl text-xs transition-all cursor-pointer"
+        >
+          <lucide-icon [name]="Eraser" class="w-3.5 h-3.5"></lucide-icon>
+          Empezar desde cero
+        </button>
+      </div>
+    </div>
+
+    <!-- Plantillas guardadas -->
+    @if (plantillas().length > 0) {
+      <div class="mt-4 pt-4 border-t border-[#E2E8F0] dark:border-[#253657]">
+        <div class="flex items-center gap-2 mb-2.5">
+          <lucide-icon [name]="Bookmark" class="w-4 h-4 text-[#1B365D] dark:text-[#34D399]"></lucide-icon>
+          <span class="text-xs font-bold text-[#0F172A] dark:text-white">
+            ¿Ya tienes un reporte guardado? Haz clic en una plantilla para usarla y editarla:
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          @for (p of plantillas(); track p.id) {
+            <div
+              (click)="aplicarPlantilla(p)"
+              class="inline-flex items-center gap-2 pl-3.5 pr-2 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer"
+              [class]="plantillaActiva()?.id === p.id
+                ? 'bg-[#1B365D] dark:bg-[#0D9488] border-[#1B365D] dark:border-[#0D9488] text-white shadow-xs'
+                : 'bg-[#F8FAFC] dark:bg-[#16223C] border-[#CBD5E1] dark:border-[#3B5278] text-[#0F172A] dark:text-slate-200 hover:border-[#1B365D] dark:hover:border-[#0D9488]'"
+              [title]="p.descripcion || p.nombre"
+            >
+              <span>{{ p.nombre }}</span>
+              @if (canManagePlantillas()) {
+                <button
+                  type="button"
+                  (click)="eliminarPlantilla(p, $event)"
+                  aria-label="Eliminar plantilla"
+                  title="Eliminar plantilla"
+                  class="p-1 rounded-lg transition-colors cursor-pointer"
+                  [class]="plantillaActiva()?.id === p.id
+                    ? 'hover:bg-white/20 text-white/80 hover:text-white'
+                    : 'hover:bg-rose-50 dark:hover:bg-rose-500/15 text-slate-400 hover:text-rose-500'"
+                >
+                  <lucide-icon [name]="Trash2" class="w-3.5 h-3.5"></lucide-icon>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (cargandoMeta()) {
+    <div class="flex flex-col items-center justify-center py-20 bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-3xl flex-1">
+      <div class="w-8 h-8 border-[3px] border-[#1B365D]/30 dark:border-[#0D9488]/30 border-t-[#1B365D] dark:border-t-[#0D9488] rounded-full animate-spin"></div>
+      <span class="text-sm text-[#475569] dark:text-slate-400 mt-4 font-semibold">Cargando opciones de reportes...</span>
+    </div>
+  } @else {
+    <!-- PASO 1: Incluir un formulario (opcional) -->
+    <section class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4 shrink-0">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-[#1B365D] dark:bg-[#0D9488] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+            1
+          </span>
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-[#0F172A] dark:text-white">
+              ¿Quieres incluir respuestas de un formulario? <span class="text-xs font-semibold text-[#64748B] dark:text-slate-400">(Opcional)</span>
+            </h2>
+            <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">
+              Activa esta opción si deseas cruzar el reporte con las respuestas de una o varias encuestas.
+            </p>
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2.5 px-3.5 h-[42px] bg-[#F8FAFC] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl cursor-pointer select-none shrink-0">
+          <span
+            class="text-[11px] font-black uppercase tracking-wider"
+            [class]="incluirFormularios() ? 'text-[#1B365D] dark:text-[#34D399]' : 'text-slate-400 dark:text-slate-400'"
+          >
+            {{ incluirFormularios() ? 'Activado' : 'Desactivado' }}
+          </span>
+          <div class="relative inline-flex items-center shrink-0">
+            <input
+              type="checkbox"
+              [ngModel]="incluirFormularios()"
+              (ngModelChange)="onToggleIncluirFormularios($event)"
+              name="repIncluirForms"
+              class="sr-only peer"
+            />
+            <div
+              class="relative w-9 h-5 rounded-full transition-all duration-200 shadow-inner"
+              [class.bg-[#1B365D]]="incluirFormularios()"
+              [class.dark:bg-[#0D9488]]="incluirFormularios()"
+              [class.bg-[#CBD5E1]]="!incluirFormularios()"
+              [class.dark:bg-[#253657]]="!incluirFormularios()"
+            >
+              <span
+                class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-transform duration-200"
+                [style.transform]="incluirFormularios() ? 'translateX(16px)' : 'translateX(0)'"
+              ></span>
+            </div>
+          </div>
+        </label>
+      </div>
+
+      @if (incluirFormularios()) {
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <div class="lg:col-span-6 space-y-1.5 relative">
+          <label class="block text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+            Elige uno o varios formularios
+          </label>
+          <button
+            type="button"
+            (click)="mostrarDropdownFormularios.update(v => !v)"
+            class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm flex items-center justify-between gap-2 cursor-pointer transition-all hover:border-[#1B365D] dark:hover:border-[#0D9488]"
+            [class]="formularioIds().length > 0
+              ? 'font-bold uppercase tracking-wider text-[#0F172A] dark:text-white'
+              : 'font-normal text-slate-400 dark:text-slate-500'"
+          >
+            <span class="truncate">{{ resumenFormulariosSeleccionados() }}</span>
+            <lucide-icon
+              [name]="ChevronDown"
+              class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
+              [class.rotate-180]="mostrarDropdownFormularios()"
+            ></lucide-icon>
+          </button>
+
+          @if (mostrarDropdownFormularios()) {
+            <div class="fixed inset-0 z-40" (click)="mostrarDropdownFormularios.set(false)"></div>
+            <div class="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#3B5278] border-t-4 border-t-[#1B365D] dark:border-t-[#0D9488] rounded-2xl shadow-2xl p-2 max-h-56 overflow-y-auto space-y-1">
+              @if (formularioIds().length > 0) {
+                <div class="flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-100 dark:border-[#253657]">
+                  <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                    {{ formularioIds().length }} seleccionado(s)
+                  </span>
+                  <button
+                    type="button"
+                    (click)="limpiarFormularios()"
+                    title="Quitar todos"
+                    aria-label="Quitar todos"
+                    class="p-1.5 text-slate-400 dark:text-slate-300 hover:text-[#D82777] hover:bg-[#D82777]/10 dark:hover:bg-[#D82777]/20 rounded-lg transition-all cursor-pointer"
+                  >
+                    <lucide-icon [name]="Trash2" class="w-4 h-4"></lucide-icon>
+                  </button>
+                </div>
+              }
+              @for (f of meta()?.formularios ?? []; track f.id) {
+                <label
+                  class="w-full px-3 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider flex items-center gap-3 transition-colors cursor-pointer select-none"
+                  [class]="formularioIds().includes(f.id)
+                    ? 'bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]'
+                    : 'text-[#0F172A] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#16223C]'"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="formularioIds().includes(f.id)"
+                    (change)="toggleFormulario(f.id)"
+                    class="w-4 h-4 rounded accent-[#1B365D] dark:accent-[#0D9488] cursor-pointer shrink-0"
+                  />
+                  <span class="truncate flex-1">{{ f.titulo }}</span>
+                  <span class="text-[10px] font-semibold normal-case tracking-normal text-slate-400 shrink-0">
+                    {{ f.preguntas.length }} preg.
+                  </span>
+                </label>
+              } @empty {
+                <div class="px-3 py-2 text-xs text-slate-400">No hay formularios activos</div>
+              }
+            </div>
+          }
+        </div>
+
+        @if (formulariosSeleccionados().length > 0) {
+          <div class="lg:col-span-6 space-y-1.5">
+            <label class="block text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+              ¿Qué personas mostrar?
+            </label>
+            <label class="h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl flex items-center justify-between gap-3 cursor-pointer select-none">
+              <span class="text-xs font-bold text-[#0F172A] dark:text-slate-200">
+                {{ incluirSinResponder ? 'Mostrar todas las personas incluyendo sin responder' : 'Mostrar solo personas que ya respondieron' }}
+              </span>
+              <div class="relative inline-flex items-center shrink-0">
+                <input type="checkbox" [ngModel]="incluirSinResponder" (ngModelChange)="onToggleSinResponder($event)" name="repIncluirSinResp" class="sr-only peer" />
+                <div
+                  class="relative w-9 h-5 rounded-full transition-all duration-200 shadow-inner"
+                  [class.bg-[#1B365D]]="incluirSinResponder"
+                  [class.dark:bg-[#0D9488]]="incluirSinResponder"
+                  [class.bg-[#CBD5E1]]="!incluirSinResponder"
+                  [class.dark:bg-[#253657]]="!incluirSinResponder"
+                >
+                  <span
+                    class="absolute top-[2px] left-[2px] w-4 h-4 bg-[#FFFFFF] rounded-full shadow-sm transition-transform duration-200"
+                    [style.transform]="incluirSinResponder ? 'translateX(16px)' : 'translateX(0)'"
+                  ></span>
+                </div>
+              </div>
+            </label>
+          </div>
+        }
+      </div>
+      }
+    </section>
+
+    <!-- PASO 2: Filtros fáciles -->
+    <section class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4 shrink-0">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-[#1B365D] dark:bg-[#0D9488] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+            2
+          </span>
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-[#0F172A] dark:text-white">
+              ¿A quiénes quieres buscar? <span class="text-xs font-semibold text-[#64748B] dark:text-slate-400">(Filtros opcionales)</span>
+            </h2>
+            <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">
+              Agrega los filtros que necesites: por consejo comunal, edad, sexo, catálogos o respuestas del formulario.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          (click)="agregarRegla()"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white font-bold rounded-xl text-xs shadow-sm transition-all cursor-pointer shrink-0"
+        >
+          <lucide-icon [name]="Plus" class="w-4 h-4"></lucide-icon>
+          Agregar filtro
+        </button>
+      </div>
+
+      @if (reglas.length === 0) {
+        <div class="rounded-2xl border border-dashed border-[#CBD5E1] dark:border-[#3B5278] bg-[#F8FAFC] dark:bg-[#16223C]/40 px-4 py-4 text-xs sm:text-sm text-[#475569] dark:text-slate-300">
+          Actualmente se mostrarán <b>todas las personas registradas</b>. Si quieres filtrar (por ejemplo, solo un consejo comunal, un rango de edad o una respuesta específica), pulsa <b>+ Agregar filtro</b>.
+        </div>
+      } @else {
+        <div class="space-y-3">
+          @for (regla of reglas; track $index; let i = $index) {
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end bg-[#F8FAFC] dark:bg-[#16223C]/50 border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl p-4">
+              <!-- 1. Qué dato -->
+              <div class="lg:col-span-5 space-y-1.5">
+                <label class="block text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                  ¿Qué dato quieres filtrar?
+                </label>
+                <app-autocomplete-select
+                  [ngModel]="regla.campo"
+                  (ngModelChange)="onCampoReglaChange(regla, $event)"
+                  [name]="'reglaCampo_' + i"
+                  [options]="camposFiltrablesOptions()"
+                  placeholder="Seleccione un dato..."
+                  maxHeightClass="max-h-[162px]"
+                  [inlineDropdown]="true"
+                ></app-autocomplete-select>
+              </div>
+
+              <!-- 2. Valor -->
+              <div class="lg:col-span-6 space-y-1.5">
+                <label class="block text-[10px] font-black text-[#64748B] dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+                  {{ (metaCampo(regla.campo)?.tipo === 'numero' || metaCampo(regla.campo)?.tipo === 'fecha') ? 'Rango (Desde / Hasta)' : '¿Qué valor buscas?' }}
+                </label>
+                @if (!regla.campo) {
+                  <input
+                    type="text"
+                    disabled
+                    placeholder="Primero elige un dato a la izquierda..."
+                    class="w-full h-[46px] px-3.5 bg-white/70 dark:bg-[#16223C]/60 border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-slate-400 cursor-not-allowed"
+                  />
+                } @else if (metaCampo(regla.campo)?.tipo === 'select' || metaCampo(regla.campo)?.tipo === 'yes_no') {
+                  <app-autocomplete-select
+                    [(ngModel)]="regla.valor"
+                    [name]="'reglaValSel_' + i"
+                    [options]="metaCampo(regla.campo)?.opciones ?? []"
+                    placeholder="Seleccione..."
+                    maxHeightClass="max-h-[162px]"
+                    [inlineDropdown]="true"
+                  ></app-autocomplete-select>
+                } @else if (metaCampo(regla.campo)?.tipo === 'numero') {
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <input
+                      type="number"
+                      [(ngModel)]="regla.valor"
+                      [name]="'reglaValMin_' + i"
+                      (keyup.enter)="consultar(1)"
+                      placeholder="Desde (ej: 1)"
+                      class="w-full h-[46px] px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+                    />
+                    <input
+                      type="number"
+                      [(ngModel)]="regla.valorHasta"
+                      [name]="'reglaValMax_' + i"
+                      (keyup.enter)="consultar(1)"
+                      placeholder="Hasta (ej: 15)"
+                      class="w-full h-[46px] px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+                    />
+                  </div>
+                } @else if (metaCampo(regla.campo)?.tipo === 'fecha') {
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <input
+                      type="date"
+                      [(ngModel)]="regla.valor"
+                      [name]="'reglaValFMin_' + i"
+                      class="w-full h-[46px] px-3 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-xs text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25"
+                    />
+                    <input
+                      type="date"
+                      [(ngModel)]="regla.valorHasta"
+                      [name]="'reglaValFMax_' + i"
+                      class="w-full h-[46px] px-3 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-xs text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25"
+                    />
+                  </div>
+                } @else {
+                  <input
+                    type="text"
+                    [(ngModel)]="regla.valor"
+                    [name]="'reglaValTxt_' + i"
+                    (keyup.enter)="consultar(1)"
+                    placeholder="Escribe lo que buscas..."
+                    class="w-full h-[46px] px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+                  />
+                }
+              </div>
+
+              <!-- Quitar filtro -->
+              <div class="lg:col-span-1 flex justify-end">
+                <button
+                  type="button"
+                  (click)="eliminarRegla(i)"
+                  title="Quitar este filtro"
+                  aria-label="Quitar este filtro"
+                  class="h-[46px] px-3 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-xl transition-colors cursor-pointer flex items-center justify-center"
+                >
+                  <lucide-icon [name]="XCircle" class="w-5 h-5"></lucide-icon>
+                </button>
+              </div>
+            </div>
           }
         </div>
       }
+    </section>
 
-      <!-- ═══ Panel de la consulta ═══ -->
-      @if (consulta) {
-        <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-3xl shadow-sm overflow-hidden">
-
-          <!-- Barra superior -->
-          <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-5 border-b border-slate-100 dark:border-slate-800/60">
-            <div class="flex items-center gap-3 min-w-0">
-              <span class="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 shrink-0">
-                <lucide-icon [name]="iconoDe(consulta)" class="w-5 h-5"></lucide-icon>
-              </span>
-              <div class="min-w-0">
-                <h3 class="text-sm font-black text-slate-800 dark:text-white">{{ consulta.label }}</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ consulta.descripcion }}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              (click)="volverAlCatalogo()"
-              class="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold rounded-xl transition-all text-xs cursor-pointer"
-            >
-              Cambiar consulta
-            </button>
-          </div>
-
-          <!-- Filtros -->
-          <div class="p-6 space-y-5">
-            @if (filtrosVisibles().length > 0) {
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                @for (filtro of filtrosVisibles(); track filtro.key) {
-                  <div class="space-y-2">
-                    <label class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">
-                      {{ filtro.label }}
-                    </label>
-
-                    <!-- Select con opciones fijas o de catálogo -->
-                    @if (tieneOpciones(filtro)) {
-                      <app-autocomplete-select
-                        [ngModel]="valorFiltro(filtro.key)"
-                        (ngModelChange)="asignar(filtro.key, $event)"
-                        [options]="opcionesDe(filtro)"
-                        [placeholder]="placeholderDe(filtro)">
-                      </app-autocomplete-select>
-
-                    <!-- Número entero (edad, consejo) -->
-                    } @else if (filtro.tipo === 'entero') {
-                      <input
-                        type="number"
-                        min="0"
-                        [ngModel]="valorFiltro(filtro.key)"
-                        (ngModelChange)="asignar(filtro.key, $event)"
-                        [placeholder]="placeholderDe(filtro)"
-                        class="form-input"
-                      />
-
-                    <!-- Texto libre -->
-                    } @else {
-                      <input
-                        type="text"
-                        [ngModel]="valorFiltro(filtro.key)"
-                        (ngModelChange)="asignar(filtro.key, $event)"
-                        [placeholder]="placeholderDe(filtro)"
-                        class="form-input"
-                      />
-                    }
-                  </div>
-                }
-
-                <!-- Casillas de los filtros booleanos -->
-                @for (filtro of filtrosBooleanos(); track filtro.key) {
-                  <label class="flex items-center gap-3 px-4 py-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl cursor-pointer hover:border-[#1B365D]/50 dark:hover:border-[#0D9488]/50 transition-colors self-end">
-                    <input
-                      type="checkbox"
-                      [ngModel]="esActivo(filtro.key)"
-                      (ngModelChange)="alternarBooleano(filtro.key, $event)"
-                      class="w-4 h-4 rounded accent-blue-600 cursor-pointer"
-                    />
-                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">{{ filtro.label }}</span>
-                  </label>
-                }
-              </div>
-            }
-
-            <!-- Acciones -->
-            <div class="flex flex-wrap items-center gap-3 pt-5 border-t border-slate-100 dark:border-slate-800/60">
-              <button
-                type="button"
-                (click)="consultar(1)"
-                [disabled]="cargando()"
-                class="inline-flex items-center gap-2 px-6 py-3 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-45 text-white font-bold rounded-2xl shadow-lg shadow-[#1B365D]/15 dark:shadow-none hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm"
-              >
-                @if (cargando()) {
-                  <lucide-icon [name]="Loader" class="w-4 h-4 animate-spin"></lucide-icon>
-                  Consultando…
-                } @else {
-                  <lucide-icon [name]="Search" class="w-4 h-4"></lucide-icon>
-                  Consultar
-                }
-              </button>
-
-              <button
-                type="button"
-                (click)="limpiar()"
-                [disabled]="cargando()"
-                class="inline-flex items-center gap-2 px-4 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-2xl transition-all cursor-pointer disabled:opacity-50 text-sm"
-              >
-                <lucide-icon [name]="Eraser" class="w-4 h-4"></lucide-icon>
-                Limpiar
-              </button>
-
-              @if (consulta.columnas.length > 0) {
-                <button
-                  type="button"
-                  (click)="panelColumnas.set(!panelColumnas())"
-                  class="inline-flex items-center gap-2 px-4 py-3 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-2xl transition-all cursor-pointer text-sm"
-                >
-                  <lucide-icon [name]="SlidersHorizontal" class="w-4 h-4"></lucide-icon>
-                  Columnas ({{ columnasElegidas.length }})
-                </button>
-              }
-
-              <div class="flex-1"></div>
-
-              <button
-                type="button"
-                (click)="exportar('xlsx')"
-                [disabled]="exportando() || cargando()"
-                class="inline-flex items-center gap-2 px-5 py-3 bg-[#0D9488] hover:bg-[#0F766E] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-xl shadow-md shadow-[#0D9488]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm"
-              >
-                <lucide-icon [name]="FileSpreadsheet" class="w-4 h-4"></lucide-icon>
-                {{ exportando() === 'xlsx' ? 'Generando…' : 'Excel' }}
-              </button>
-
-              <button
-                type="button"
-                (click)="exportar('pdf')"
-                [disabled]="exportando() || cargando()"
-                class="inline-flex items-center gap-2 px-5 py-3 bg-[#D82777] hover:bg-[#BE185D] disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white font-bold rounded-xl shadow-md shadow-[#D82777]/20 hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer disabled:cursor-not-allowed text-sm"
-              >
-                <lucide-icon [name]="FileText" class="w-4 h-4"></lucide-icon>
-                {{ exportando() === 'pdf' ? 'Generando…' : 'PDF' }}
-              </button>
-            </div>
-
-            <!-- Selector de columnas -->
-            @if (panelColumnas()) {
-              <div class="p-5 bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 rounded-2xl animate-in fade-in duration-200">
-                <div class="flex items-center justify-between mb-3">
-                  <p class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[2px]">
-                    Elige las columnas del reporte
-                  </p>
-                  <button
-                    type="button"
-                    (click)="todasLasColumnas()"
-                    class="text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
-                  >
-                    Todas
-                  </button>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-                  @for (columna of consulta.columnas; track columna.key) {
-                    <label class="flex items-center gap-2.5 px-3 py-2.5 bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-xl cursor-pointer hover:border-blue-500/50 transition-colors">
-                      <input
-                        type="checkbox"
-                        [checked]="columnasElegidas.includes(columna.key)"
-                        (change)="alternarColumna(columna.key)"
-                        class="w-3.5 h-3.5 rounded accent-blue-600 cursor-pointer shrink-0"
-                      />
-                      <span class="text-[10px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300 truncate">
-                        {{ columna.label }}
-                      </span>
-                    </label>
-                  }
-                </div>
-              </div>
-            }
+    <!-- PASO 3: Marca las columnas que quieres ver (SIEMPRE VISIBLE con checkboxes) -->
+    <section class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-3xl p-5 sm:p-6 shadow-sm space-y-4 shrink-0">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-[#1B365D] dark:bg-[#0D9488] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+            3
+          </span>
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-[#0F172A] dark:text-white">
+              Marca los datos (columnas) que quieres ver en tu reporte
+            </h2>
+            <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">
+              Solo las casillas marcadas saldrán en la tabla y en el archivo PDF / Excel ({{ columnasSeleccionadas().length }} seleccionadas).
+            </p>
           </div>
         </div>
 
-        <!-- ═══ Resultados ═══ -->
-        @if (resultado) {
-          <div class="animate-in slide-in-from-bottom-3 duration-300 space-y-4">
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            (click)="limpiarTodasColumnas()"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] text-[#475569] dark:text-slate-200 hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] transition-all cursor-pointer"
+          >
+            Limpiar todas
+          </button>
+          <button
+            type="button"
+            (click)="seleccionarTodasColumnas()"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white shadow-xs transition-all cursor-pointer"
+          >
+            Marcar todas
+          </button>
+        </div>
+      </div>
 
-            <!-- Totales -->
-            @if (tarjetasTotales().length > 0) {
-              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                @for (tarjeta of tarjetasTotales(); track tarjeta.label) {
-                  <div class="bg-white dark:bg-slate-900/40 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-4 shadow-sm">
-                    <p class="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-1">{{ tarjeta.label }}</p>
-                    <p class="text-2xl font-black text-slate-800 dark:text-white">{{ tarjeta.valor | number }}</p>
-                  </div>
-                }
-              </div>
+      <!-- Datos de la persona -->
+      <div class="space-y-2">
+        <span class="block text-[10px] font-black uppercase tracking-[1.5px] text-[#64748B] dark:text-slate-400">
+          Datos de la persona y familia
+        </span>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+          @for (col of meta()?.columnasBase ?? []; track col.clave) {
+            <label
+              class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer select-none"
+              [class]="isColumnaActiva(col.clave)
+                ? 'bg-[#1B365D]/5 dark:bg-[#0D9488]/15 border-[#1B365D] dark:border-[#0D9488] text-[#1B365D] dark:text-[#34D399]'
+                : 'bg-[#FFFFFF] dark:bg-[#16223C] border-[#CBD5E1] dark:border-[#3B5278] text-[#475569] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-[#1E2D4A]'"
+            >
+              <input
+                type="checkbox"
+                [checked]="isColumnaActiva(col.clave)"
+                (change)="toggleColumna(col.clave)"
+                class="w-4 h-4 rounded accent-[#1B365D] dark:accent-[#0D9488] cursor-pointer shrink-0"
+              />
+              <span class="truncate">{{ col.titulo }}</span>
+            </label>
+          }
+        </div>
+      </div>
+
+      <!-- Catálogos -->
+      @if (catalogosSinSexo.length > 0) {
+        <div class="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-[#253657]">
+          <span class="block text-[10px] font-black uppercase tracking-[1.5px] text-[#64748B] dark:text-slate-400">
+            Catálogos de la comunidad
+          </span>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
+            @for (cat of catalogosSinSexo; track cat.slug) {
+              <label
+                class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer select-none"
+                [class]="isColumnaActiva('cat:' + cat.slug)
+                  ? 'bg-[#1B365D]/5 dark:bg-[#0D9488]/15 border-[#1B365D] dark:border-[#0D9488] text-[#1B365D] dark:text-[#34D399]'
+                  : 'bg-[#FFFFFF] dark:bg-[#16223C] border-[#CBD5E1] dark:border-[#3B5278] text-[#475569] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-[#1E2D4A]'"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isColumnaActiva('cat:' + cat.slug)"
+                  (change)="toggleColumna('cat:' + cat.slug)"
+                  class="w-4 h-4 rounded accent-[#1B365D] dark:accent-[#0D9488] cursor-pointer shrink-0"
+                />
+                <span class="truncate">{{ cat.nombre }}</span>
+              </label>
             }
+          </div>
+        </div>
+      }
 
-            <!-- Detalle -->
-            @if (consulta.tipo === 'detalle') {
-              <div class="flex flex-col gap-3">
-                <div class="flex flex-wrap items-center justify-between gap-3 px-1">
-                  <p class="text-xs font-black text-slate-700 dark:text-slate-200 uppercase tracking-wider">
-                    {{ totalRegistros() }} registro(s)
-                  </p>
-                  <select
-                    [ngModel]="limit"
-                    (ngModelChange)="cambiarLimit($event)"
-                    class="px-3 py-2 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-700 rounded-xl text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 focus:outline-none focus:ring-4 focus:ring-blue-500/10 cursor-pointer"
-                  >
-                    @for (opcion of opcionesLimite; track opcion) {
-                      <option [value]="opcion" class="uppercase">{{ opcion }} POR PÁGINA</option>
-                    }
-                  </select>
-                </div>
-
-                <app-tabla-dinamica
-                  [columnas]="columnasResultado()"
-                  [datos]="resultado.filas"
-                  [cargando]="cargando()"
-                  [mostrarAcciones]="false"
-                  [paginaActual]="resultado.paginacion?.page ?? 1"
-                  [tamanoPagina]="limit"
-                  [totalRegistros]="totalRegistros()"
-                  textoCargando="Consultando..."
-                  textoVacio="No hay registros con esos filtros. Prueba a ampliar el rango de edad o quitar algún filtro."
-                  (cambiarPagina)="consultar($event)"
-                ></app-tabla-dinamica>
-              </div>
-
-            <!-- Agregado -->
-            } @else {
-              <app-tabla-dinamica
-                [columnas]="columnasResumenTabla()"
-                [datos]="resultado.resumen"
-                [mostrarAcciones]="false"
-                [paginado]="false"
-                textoVacio="No hay datos para resumir"
-              ></app-tabla-dinamica>
-            }
+      <!-- Preguntas de los formularios seleccionados -->
+      @for (form of formulariosSeleccionados(); track form.id) {
+        @if (form.preguntas.length > 0) {
+          <div class="space-y-2 pt-2 border-t border-[#E2E8F0] dark:border-[#253657]">
+            <span class="block text-[10px] font-black uppercase tracking-[1.5px] text-[#64748B] dark:text-slate-400">
+              Preguntas del formulario "{{ form.titulo }}"
+            </span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              @for (preg of form.preguntas; track preg.id) {
+                <label
+                  class="flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer select-none"
+                  [class]="isColumnaActiva('form:' + preg.id)
+                    ? 'bg-[#1B365D]/5 dark:bg-[#0D9488]/15 border-[#1B365D] dark:border-[#0D9488] text-[#1B365D] dark:text-[#34D399]'
+                    : 'bg-[#FFFFFF] dark:bg-[#16223C] border-[#CBD5E1] dark:border-[#3B5278] text-[#475569] dark:text-slate-300 hover:bg-[#F8FAFC] dark:hover:bg-[#1E2D4A]'"
+                  [title]="preg.etiqueta"
+                >
+                  <input
+                    type="checkbox"
+                    [checked]="isColumnaActiva('form:' + preg.id)"
+                    (change)="toggleColumna('form:' + preg.id)"
+                    class="w-4 h-4 rounded accent-[#1B365D] dark:accent-[#0D9488] cursor-pointer shrink-0"
+                  />
+                  <span class="truncate">{{ preg.etiqueta }}</span>
+                </label>
+              }
+            </div>
           </div>
         }
       }
+    </section>
+
+    <!-- PASO 4: Ver resultados y descargar -->
+    <section class="bg-white dark:bg-[#111C33] border border-[#CBD5E1] dark:border-[#253657] rounded-3xl p-5 sm:p-6 shadow-sm space-y-5 shrink-0">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="w-7 h-7 rounded-full bg-[#1B365D] dark:bg-[#0D9488] text-white text-xs font-black flex items-center justify-center shrink-0 mt-0.5">
+            4
+          </span>
+          <div>
+            <h2 class="text-sm sm:text-base font-black text-[#0F172A] dark:text-white">
+              Resultados y Descarga
+            </h2>
+            <p class="text-xs text-[#475569] dark:text-slate-300 mt-0.5">
+              Pulsa <b>Ver resultados</b> para actualizar la tabla y luego descarga el archivo que necesites.
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            (click)="consultar(1)"
+            [disabled]="consultando()"
+            class="inline-flex items-center gap-2 px-6 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl text-sm shadow-sm transition-all cursor-pointer"
+          >
+            <lucide-icon [name]="Search" class="w-4 h-4"></lucide-icon>
+            {{ consultando() ? 'Buscando...' : 'Ver resultados' }}
+          </button>
+
+          @if (canExportar()) {
+            <button
+              type="button"
+              (click)="abrirModalExportar('pdf')"
+              [disabled]="exportando() !== null"
+              class="inline-flex items-center gap-2 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold rounded-xl text-sm shadow-xs transition-all cursor-pointer"
+            >
+              <lucide-icon [name]="FileText" class="w-4 h-4"></lucide-icon>
+              Descargar PDF
+            </button>
+            <button
+              type="button"
+              (click)="abrirModalExportar('xlsx')"
+              [disabled]="exportando() !== null"
+              class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-xl text-sm shadow-xs transition-all cursor-pointer"
+            >
+              <lucide-icon [name]="FileSpreadsheet" class="w-4 h-4"></lucide-icon>
+              Descargar Excel
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (resultado(); as res) {
+        <!-- Totales -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" [class.lg:grid-cols-6]="res.resumen.respondidos !== undefined">
+          <div class="bg-[#F8FAFC] dark:bg-[#16223C] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl p-4">
+            <div class="text-[10px] font-black uppercase tracking-wider text-[#64748B] dark:text-slate-400">Personas encontradas</div>
+            <div class="text-2xl font-black text-[#1B365D] dark:text-white mt-1">{{ res.resumen.totalPersonas | number }}</div>
+          </div>
+          <div class="bg-[#F8FAFC] dark:bg-[#16223C] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl p-4">
+            <div class="text-[10px] font-black uppercase tracking-wider text-[#64748B] dark:text-slate-400">Familias</div>
+            <div class="text-2xl font-black text-[#1B365D] dark:text-white mt-1">{{ res.resumen.totalFamilias | number }}</div>
+          </div>
+          <div class="bg-[#F8FAFC] dark:bg-[#16223C] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl p-4">
+            <div class="text-[10px] font-black uppercase tracking-wider text-[#64748B] dark:text-slate-400">Hombres</div>
+            <div class="text-2xl font-black text-[#0F766E] dark:text-[#34D399] mt-1">{{ res.resumen.hombres | number }}</div>
+          </div>
+          <div class="bg-[#F8FAFC] dark:bg-[#16223C] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl p-4">
+            <div class="text-[10px] font-black uppercase tracking-wider text-[#64748B] dark:text-slate-400">Mujeres</div>
+            <div class="text-2xl font-black text-[#0F766E] dark:text-[#34D399] mt-1">{{ res.resumen.mujeres | number }}</div>
+          </div>
+          @if (res.resumen.respondidos !== undefined) {
+            <div class="bg-[#F8FAFC] dark:bg-[#16223C] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl p-4">
+              <div class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Respondidos</div>
+              <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{{ res.resumen.respondidos | number }}</div>
+            </div>
+            <div class="bg-[#F8FAFC] dark:bg-[#16223C] border border-[#E2E8F0] dark:border-[#253657] rounded-2xl p-4">
+              <div class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Sin responder</div>
+              <div class="text-2xl font-black text-amber-600 dark:text-amber-400 mt-1">{{ res.resumen.sinResponder | number }}</div>
+            </div>
+          }
+        </div>
+
+        <!-- Tabla -->
+        <div class="border border-[#CBD5E1] dark:border-[#253657] rounded-2xl overflow-hidden">
+          <app-tabla-dinamica
+            [columnas]="columnasTabla()"
+            [datos]="res.filas"
+            [cargando]="consultando()"
+            [mostrarAcciones]="false"
+            [paginado]="true"
+            [paginaActual]="res.pagination.page"
+            [tamanoPagina]="res.pagination.limit"
+            [totalRegistros]="res.pagination.total"
+            (cambiarPagina)="onPaginaChange($event)"
+            textoCargando="Buscando resultados..."
+            textoVacio="No se encontraron personas con los filtros seleccionados."
+          ></app-tabla-dinamica>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<!-- Modal Guardar / Actualizar Plantilla -->
+@if (showPlantillaModal()) {
+  <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" (click)="showPlantillaModal.set(false)">
+    <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full sm:max-w-lg bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between p-5 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-white">
+            {{ plantillaModo === 'actualizar' ? 'Actualizar Plantilla' : 'Guardar Plantilla' }}
+          </h3>
+          <p class="text-xs text-blue-100 mt-0.5">
+            Guarda estos filtros y columnas para volver a usarlos cuando los necesites.
+          </p>
+        </div>
+        <button type="button" (click)="showPlantillaModal.set(false)" class="w-8 h-8 flex items-center justify-center rounded-xl text-blue-200 hover:text-white hover:bg-white/10 cursor-pointer">
+          <lucide-icon [name]="X" class="w-5 h-5"></lucide-icon>
+        </button>
+      </div>
+
+      <form (ngSubmit)="guardarPlantilla()" class="p-5 sm:p-6 space-y-4">
+        <div class="space-y-1.5">
+          <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+            Nombre de la plantilla <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="plantillaForm.nombre"
+            name="plNombre"
+            required
+            placeholder="Ej: Listado de Niños — Gobierno"
+            class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+            Descripción (opcional)
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="plantillaForm.descripcion"
+            name="plDesc"
+            placeholder="Ej: Para solicitudes de la Gobernación o Alcaldía"
+            class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="space-y-1.5">
+            <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+              Título al descargar
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="plantillaForm.tituloExport"
+              name="plTituloExport"
+              placeholder="Ej: Censo Infantil"
+              class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+            />
+          </div>
+          <div class="space-y-1.5">
+            <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+              Institución por defecto
+            </label>
+            <input
+              type="text"
+              [(ngModel)]="plantillaForm.institucion"
+              name="plInstitucion"
+              placeholder="Ej: Alcaldía / Gobernación"
+              class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" (click)="showPlantillaModal.set(false)" class="px-5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl text-sm cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" [disabled]="guardandoPlantilla()" class="px-6 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl text-sm shadow-sm cursor-pointer">
+            {{ guardandoPlantilla() ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
+      </form>
     </div>
+  </div>
+}
+
+<!-- Modal Exportar PDF / Excel -->
+@if (showExportModal()) {
+  <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" (click)="showExportModal.set(false)">
+    <div class="absolute inset-0 bg-[#0F172A]/60 backdrop-blur-[2px]"></div>
+    <div class="relative z-10 w-full sm:max-w-md bg-white dark:bg-slate-900 sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden" (click)="$event.stopPropagation()">
+      <div class="flex items-center justify-between p-5 bg-[#1B365D] dark:bg-[#0D9488] border-b border-white/10">
+        <div>
+          <h3 class="text-base sm:text-lg font-black text-white">
+            Descargar en {{ exportFormato === 'pdf' ? 'PDF' : 'Excel' }}
+          </h3>
+          <p class="text-xs text-blue-100 mt-0.5">
+            Escribe el título que aparecerá arriba en el documento.
+          </p>
+        </div>
+        <button type="button" (click)="showExportModal.set(false)" class="w-8 h-8 flex items-center justify-center rounded-xl text-blue-200 hover:text-white hover:bg-white/10 cursor-pointer">
+          <lucide-icon [name]="X" class="w-5 h-5"></lucide-icon>
+        </button>
+      </div>
+
+      <form (ngSubmit)="confirmarExportacion()" class="p-5 sm:p-6 space-y-4">
+        <div class="space-y-1.5">
+          <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+            Título del reporte <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="exportTitulo"
+            name="expTitulo"
+            required
+            placeholder="Ej: Listado de Niños de 1 a 15 años"
+            class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+          />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-[1.5px] ml-0.5">
+            ¿Para qué institución es? (opcional)
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="exportInstitucion"
+            name="expInstitucion"
+            placeholder="Ej: Alcaldía / Gobernación"
+            class="w-full h-[46px] px-4 bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-xl text-sm text-[#0F172A] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488]"
+          />
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" (click)="showExportModal.set(false)" class="px-5 py-2.5 bg-white dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2D4A] text-[#475569] dark:text-slate-200 font-bold rounded-xl text-sm cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" [disabled]="exportando() !== null" class="inline-flex items-center gap-2 px-6 py-2.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] disabled:opacity-50 text-white font-bold rounded-xl text-sm shadow-sm cursor-pointer">
+            <lucide-icon [name]="Download" class="w-4 h-4"></lucide-icon>
+            {{ exportando() ? 'Generando...' : 'Descargar' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

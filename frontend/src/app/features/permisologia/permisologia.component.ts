@@ -36,6 +36,7 @@ const MODULO_LABELS: Record<string, string> = {
   catalogos: 'Catálogos',
   perfil: 'Perfil',
   usuarios: 'Usuarios',
+  preguntas_seguridad: 'Preguntas de Seguridad',
   permisologia: 'Permisología',
   auditoria: 'Auditoría',
   seguridad_red: 'Seguridad de Red',
@@ -51,6 +52,7 @@ const MODULO_ORDER = [
   'catalogos',
   'perfil',
   'usuarios',
+  'preguntas_seguridad',
   'permisologia',
   'auditoria',
   'seguridad_red',
@@ -63,12 +65,13 @@ const MODULOS_OCULTOS = new Set(['miembros', 'configuracion']);
 const ACCIONES_PERMITIDAS_POR_MODULO: Record<string, string[]> = {
   dashboard: ['ver'],
   consejos: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar', 'observacion'],
-  familias: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar', 'formularios', 'observacion'],
+  familias: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar', 'formularios', 'responder', 'observacion'],
   formularios: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar', 'asignar', 'observacion'],
-  reportes: ['ver'],
+  reportes: ['ver', 'exportar', 'plantillas'],
   catalogos: ['ver', 'crear', 'editar', 'eliminar', 'desactivar', 'reactivar'],
-  perfil: ['ver'],
+  perfil: ['ver', 'editar'],
   usuarios: ['ver', 'crear', 'editar', 'eliminar', 'telegram', 'desactivar', 'reactivar', 'observacion'],
+  preguntas_seguridad: ['ver', 'crear', 'editar', 'desactivar', 'reactivar', 'eliminar'],
   permisologia: ['ver'],
   auditoria: ['ver'],
   seguridad_red: ['ver'],
@@ -84,9 +87,11 @@ const ACCION_LABELS: Record<string, string> = {
   reactivar: 'Reactivar',
   observacion: 'Observación',
   formularios: 'Formularios',
+  responder: 'Responder',
   asignar: 'Asignar',
   telegram: 'Telegram',
   exportar: 'Exportar',
+  plantillas: 'Plantillas',
 };
 
 const ACCION_ORDER = [
@@ -98,9 +103,11 @@ const ACCION_ORDER = [
   'reactivar',
   'observacion',
   'formularios',
+  'responder',
   'asignar',
   'telegram',
   'exportar',
+  'plantillas',
 ];
 
 @Component({

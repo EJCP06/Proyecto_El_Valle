@@ -1,4 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import {
@@ -42,6 +43,7 @@ export class SeguridadRedComponent implements OnInit {
   private cfg = inject(ConfiguracionService);
   private auditoriaSvc = inject(AuditoriaService);
   private auth = inject(AuthService);
+  private router = inject(Router);
   private notify = inject(NotificationService);
   private notificacionesSvc = inject(NotificacionesService);
 
@@ -249,7 +251,17 @@ export class SeguridadRedComponent implements OnInit {
     this.cfg.update(campo.clave, nuevo).subscribe({
       next: () => {
         if (campo.clave === 'MODO_MANTENIMIENTO') {
-          this.auth.setModoMantenimiento(nuevo === 'true');
+          const activo = nuevo === 'true';
+          this.auth.setModoMantenimiento(activo);
+          if (!activo) {
+            this.notify.success(
+              'Modo mantenimiento desactivado',
+              'Se cerró la sesión para ingresar nuevamente en modo normal.',
+            );
+            this.auth.logout();
+            this.router.navigate(['/login']);
+            return;
+          }
         }
         this.notify.success('Guardado', `${campo.label} actualizado.`);
       },

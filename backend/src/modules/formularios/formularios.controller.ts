@@ -70,9 +70,7 @@ export class FormulariosController {
 
   @Post('responder/:id')
   @HttpCode(200)
-  @UseGuards(RolesGuard)
-  @Roles('vocero')
-  @RequirePermission('formularios', 'editar')
+  @RequirePermission('familias', 'responder')
   responder(@Param('id') id: string, @Body() body: any, @Req() req: any) {
     return this.formularios.responder(id, body, req.user);
   }

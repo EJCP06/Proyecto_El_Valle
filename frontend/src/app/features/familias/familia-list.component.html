@@ -128,12 +128,14 @@
                     <span>+</span><span>Miembro</span>
                   </button>
                 </div>
-                <div class="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden">
+                <div class="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-2xl overflow-x-auto">
                   <table class="w-full">
                     <thead>
                       <tr class="bg-slate-100 dark:bg-slate-800 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                        <th class="px-4 py-3 text-center">Nombre</th>
+                        <th class="px-4 py-3 text-center">Nombres</th>
+                        <th class="px-4 py-3 text-center">Apellidos</th>
                         <th class="px-4 py-3 text-center">Cédula</th>
+                        <th class="px-4 py-3 text-center">Teléfono</th>
                         <th class="px-4 py-3 text-center">Rol</th>
                         <th class="px-4 py-3 text-center">Acción</th>
                       </tr>
@@ -142,11 +144,15 @@
                       @if (editingId()) {
                         @for (m of editingFamiliaMiembros(); track m.id) {
                           <tr>
-                            <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.nombre }} {{ m.apellido }}</td>
-                            <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.cedula }}</td>
+                            <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.nombre }}</td>
+                            <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.apellido || '---' }}</td>
+                            <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.cedula || '---' }}</td>
+                            <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.telefono || '---' }}</td>
                             <td class="px-4 py-3 text-center">
                               @if (m.jefeFamilia) {
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400">Jefe</span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]">Jefe</span>
+                              } @else {
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0D9488]/10 dark:bg-[#16223C] text-[#0F766E] dark:text-slate-200 border border-[#0D9488]/25 dark:border-[#3B5278]">Familiar</span>
                               }
                             </td>
                             <td class="px-4 py-3">
@@ -166,7 +172,7 @@
                           </tr>
                         } @empty {
                           <tr>
-                            <td colspan="4" class="px-4 py-6 text-center text-xs text-slate-400 dark:text-slate-500 font-normal">
+                            <td colspan="6" class="px-4 py-6 text-center text-xs text-slate-400 dark:text-slate-500 font-normal">
                               Sin miembros registrados. Agrega el primero.
                             </td>
                           </tr>
@@ -174,11 +180,15 @@
                       } @else {
                         @for (m of pendingMiembros(); track $index) {
                           <tr>
-                            <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.nombre }} {{ m.apellido }}</td>
-                            <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.cedula }}</td>
+                            <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.nombre }}</td>
+                            <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.apellido || '---' }}</td>
+                            <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.cedula || '---' }}</td>
+                            <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.telefono || '---' }}</td>
                             <td class="px-4 py-3 text-center">
                               @if (m.jefeFamilia) {
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400">Jefe</span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]">Jefe</span>
+                              } @else {
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0D9488]/10 dark:bg-[#16223C] text-[#0F766E] dark:text-slate-200 border border-[#0D9488]/25 dark:border-[#3B5278]">Familiar</span>
                               }
                             </td>
                             <td class="px-4 py-3">
@@ -198,7 +208,7 @@
                           </tr>
                         } @empty {
                           <tr>
-                            <td colspan="4" class="px-4 py-6 text-center text-xs text-slate-400 dark:text-slate-500 font-normal">
+                            <td colspan="6" class="px-4 py-6 text-center text-xs text-slate-400 dark:text-slate-500 font-normal">
                               Sin miembros aún. Agrega el primero.
                             </td>
                           </tr>
@@ -268,23 +278,29 @@
                 @if (viewFamilia()!.miembros && viewFamilia()!.miembros!.length > 0) {
                   <div class="space-y-3">
                     <label class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-[2px] ml-1">Integrantes</label>
-                    <div class="bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl overflow-hidden">
+                    <div class="bg-[#FFFFFF] dark:bg-[#16223C] border border-[#CBD5E1] dark:border-[#3B5278] rounded-2xl overflow-x-auto">
                       <table class="w-full">
                         <thead>
                           <tr class="bg-slate-100 dark:bg-slate-800 text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                            <th class="px-4 py-3 text-center">Nombre</th>
+                            <th class="px-4 py-3 text-center">Nombres</th>
+                            <th class="px-4 py-3 text-center">Apellidos</th>
                             <th class="px-4 py-3 text-center">Cédula</th>
+                            <th class="px-4 py-3 text-center">Teléfono</th>
                             <th class="px-4 py-3 text-center">Rol</th>
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
                           @for (m of viewFamilia()!.miembros; track m.id) {
                             <tr>
-                              <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.nombre }} {{ m.apellido }}</td>
-                              <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.cedula }}</td>
+                              <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.nombre }}</td>
+                              <td class="px-4 py-3 text-center text-sm text-slate-700 dark:text-slate-300">{{ m.apellido || '---' }}</td>
+                              <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.cedula || '---' }}</td>
+                              <td class="px-4 py-3 text-center text-sm text-slate-500 dark:text-slate-400">{{ m.telefono || '---' }}</td>
                               <td class="px-4 py-3 text-center">
                                 @if (m.jefeFamilia) {
-                                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400">Jefe</span>
+                                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black bg-[#1B365D]/10 dark:bg-[#0D9488]/20 text-[#1B365D] dark:text-[#34D399]">Jefe</span>
+                                } @else {
+                                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#0D9488]/10 dark:bg-[#16223C] text-[#0F766E] dark:text-slate-200 border border-[#0D9488]/25 dark:border-[#3B5278]">Familiar</span>
                                 }
                               </td>
                             </tr>
@@ -375,7 +391,7 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
                                 Pendiente
                               </span>
-                              @if (isVocero()) {
+                              @if (canResponderFormularios()) {
                                 <button (click)="openResponder(a)" class="text-[11px] font-bold bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white px-3 py-1.5 rounded-lg transition-all cursor-pointer shadow-sm">
                                   Responder
                                 </button>
@@ -742,6 +758,8 @@
                       [name]="'mCat_' + cat.slug"
                       [options]="opcionesDeCatalogo(cat)"
                       placeholder="Seleccione..."
+                      maxHeightClass="max-h-[162px]"
+                      [forceDown]="cat.slug === 'sexos'"
                     ></app-autocomplete-select>
                   </div>
                 }

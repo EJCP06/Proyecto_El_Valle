@@ -44,7 +44,10 @@ const MIGRACIONES = [
   { nombre: 'notificaciones_email_v1', archivo: 'migration_notificaciones_email_v1.sql' },
   { nombre: 'notificaciones_telegram_v1', archivo: 'migration_notificaciones_telegram_v1.sql' },
   { nombre: 'catalogos_dinamicos_v1', archivo: 'migration_catalogos_dinamicos_v1.sql' },
-  { nombre: 'miembros_catalogos_v1', archivo: 'migration_miembros_catalogos_v1.sql' }
+  { nombre: 'miembros_catalogos_v1', archivo: 'migration_miembros_catalogos_v1.sql' },
+  { nombre: 'permisos_preguntas_seguridad_v1', archivo: 'migration_permisos_preguntas_seguridad_v1.sql' },
+  { nombre: 'permisos_familias_perfil_v1', archivo: 'migration_permisos_familias_perfil_v1.sql' },
+  { nombre: 'reportes_plantillas_v1', archivo: 'migration_reportes_plantillas_v1.sql' }
 ];
 
 async function asegurarRegistro() {

@@ -65,9 +65,15 @@ export class FamiliaDetailComponent implements OnInit {
   readonly isAdmin = this.auth.isAdmin;
   readonly isVocero = this.auth.isVocero;
 
+  canResponderFormularios(): boolean {
+    return this.auth.hasPermission('familias', 'responder');
+  }
+
   readonly columnas: ColumnaTabla<Miembro>[] = [
-    { clave: 'nombre', titulo: 'Nombre', valor: (m) => `${m.nombre} ${m.apellido ?? ''}`.trim() },
-    { clave: 'cedula', titulo: 'Cédula' },
+    { clave: 'nombre', titulo: 'Nombres', valor: (m) => m.nombre || '---' },
+    { clave: 'apellido', titulo: 'Apellidos', valor: (m) => m.apellido || '---' },
+    { clave: 'cedula', titulo: 'Cédula', valor: (m) => m.cedula || '---' },
+    { clave: 'telefono', titulo: 'Teléfono', valor: (m) => m.telefono || '---' },
     { clave: 'jefeFamilia', titulo: 'Rol' },
   ];
 

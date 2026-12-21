@@ -17,6 +17,93 @@ const MIME_POR_FORMATO: Record<FormatoExportacion, string> = {
   pdf: 'application/pdf',
 };
 
+export interface ColumnaConstructorMeta {
+  clave: string;
+  titulo: string;
+  grupo: 'base' | 'catalogo' | 'formulario';
+  defecto?: boolean;
+}
+
+export interface CatalogoReporteMeta {
+  id: number;
+  slug: string;
+  nombre: string;
+  opciones: Array<{ value: string; label: string }>;
+}
+
+export interface PreguntaReporteMeta {
+  id: string;
+  etiqueta: string;
+  tipo: string;
+  opciones: string[];
+}
+
+export interface FormularioReporteMeta {
+  id: number;
+  titulo: string;
+  descripcion?: string;
+  alcance: string;
+  preguntas: PreguntaReporteMeta[];
+}
+
+export interface ConstructorMetadatos {
+  consejos: Array<{ id: number; nombre: string }>;
+  columnasBase: ColumnaConstructorMeta[];
+  catalogos: CatalogoReporteMeta[];
+  formularios: FormularioReporteMeta[];
+}
+
+export interface ReglaFiltroReporte {
+  campo: string;
+  operador: 'igual' | 'diferente' | 'contiene' | 'entre' | 'mayor_igual' | 'menor_igual';
+  valor: string;
+  valorHasta?: string;
+}
+
+export interface ConstructorConsultaPayload {
+  reglas?: ReglaFiltroReporte[];
+  formularioId?: number | null;
+  formularioIds?: number[];
+  soloRespondidos?: boolean;
+  columnas?: string[];
+  page?: number;
+  limit?: number;
+  titulo?: string;
+  institucion?: string;
+  formato?: FormatoExportacion;
+}
+
+export interface ConstructorResultado {
+  slug: string;
+  label: string;
+  descripcion: string;
+  columnas: Array<{ key: string; label: string }>;
+  filas: Record<string, any>[];
+  criterios: string[];
+  resumen: {
+    totalPersonas: number;
+    totalFamilias: number;
+    hombres: number;
+    mujeres: number;
+    respondidos?: number;
+    sinResponder?: number;
+  };
+  pagination: { page: number; limit: number; total: number };
+}
+
+export interface ReportePlantilla {
+  id: number;
+  nombre: string;
+  descripcion?: string | null;
+  tituloExport?: string | null;
+  institucion?: string | null;
+  configuracion: ConstructorConsultaPayload;
+  creadoPor?: number | null;
+  creadoPorNombre?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ReportesService {
   private readonly url = `${environment.apiUrl}/reportes`;
@@ -25,6 +112,53 @@ export class ReportesService {
   /** Estadísticas del panel de inicio, ya acotadas al alcance del usuario. */
   getStats(): Observable<ApiResponse<unknown>> {
     return this.http.get<ApiResponse<unknown>>(`${this.url}/stats`);
+  }
+
+  // ── Constructor dinámico y plantillas ───────────────────────────────────
+
+  getConstructorMetadatos(): Observable<ApiResponse<ConstructorMetadatos>> {
+    return this.http.get<ApiResponse<ConstructorMetadatos>>(`${this.url}/constructor/metadatos`);
+  }
+
+  consultarConstructor(payload: ConstructorConsultaPayload): Observable<ApiResponse<ConstructorResultado>> {
+    return this.http.post<ApiResponse<ConstructorResultado>>(`${this.url}/constructor/consultar`, payload);
+  }
+
+  exportarConstructor(payload: ConstructorConsultaPayload, formato: FormatoExportacion): Observable<Blob> {
+    return this.http
+      .post(`${this.url}/constructor/exportar`, { ...payload, formato }, { responseType: 'blob' })
+      .pipe(catchError((error) => this.blobComoError(error)));
+  }
+
+  listarPlantillas(): Observable<ApiResponse<ReportePlantilla[]>> {
+    return this.http.get<ApiResponse<ReportePlantilla[]>>(`${this.url}/plantillas`);
+  }
+
+  crearPlantilla(body: {
+    nombre: string;
+    descripcion?: string;
+    tituloExport?: string;
+    institucion?: string;
+    configuracion: ConstructorConsultaPayload;
+  }): Observable<ApiResponse<ReportePlantilla>> {
+    return this.http.post<ApiResponse<ReportePlantilla>>(`${this.url}/plantillas`, body);
+  }
+
+  actualizarPlantilla(
+    id: number,
+    body: {
+      nombre: string;
+      descripcion?: string;
+      tituloExport?: string;
+      institucion?: string;
+      configuracion: ConstructorConsultaPayload;
+    },
+  ): Observable<ApiResponse<ReportePlantilla>> {
+    return this.http.patch<ApiResponse<ReportePlantilla>>(`${this.url}/plantillas/${id}`, body);
+  }
+
+  eliminarPlantilla(id: number): Observable<ApiResponse<{ deleted: boolean }>> {
+    return this.http.delete<ApiResponse<{ deleted: boolean }>>(`${this.url}/plantillas/${id}`);
   }
 
   /** Catálogo de consultas disponibles: filtros y columnas de cada una. */

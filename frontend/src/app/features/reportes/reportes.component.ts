@@ -1,45 +1,55 @@
-import { apiErrorMessage } from '../../core/utils/http-error';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { LucideAngularModule, Users, House, ClipboardList, ChartPie, ChartBar, Search, FileSpreadsheet, FileText, SlidersHorizontal, Eraser, ShieldAlert, Loader } from 'lucide-angular';
-import { ReportesService } from '../../core/services/reportes.service';
+import { DecimalPipe } from '@angular/common';
+import {
+  LucideAngularModule,
+  BarChart3,
+  Search,
+  FileSpreadsheet,
+  FileText,
+  Eraser,
+  Bookmark,
+  Plus,
+  Trash2,
+  Check,
+  ChevronDown,
+  Filter,
+  Columns3,
+  Download,
+  X,
+  XCircle,
+} from 'lucide-angular';
+import {
+  ReportesService,
+  ConstructorMetadatos,
+  ConstructorConsultaPayload,
+  ConstructorResultado,
+  ReportePlantilla,
+  FormularioReporteMeta,
+  ReglaFiltroReporte,
+} from '../../core/services/reportes.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AuthService } from '../../core/services/auth.service';
-import { CatalogoService, CatalogoNombre } from '../../core/services/catalogo.service';
-import { AutocompleteSelectComponent, SelectOption } from '../../shared/components/autocomplete-select/autocomplete-select.component';
-import { CabeceraPaginaComponent } from '../../shared/components/cabecera-pagina/cabecera-pagina.component';
+import { ConfirmService } from '../../shared/services/confirm.service';
+import { apiErrorMessage } from '../../core/utils/http-error';
+import { FormatoExportacion } from '../../core/models/usuario.model';
+import {
+  AutocompleteSelectComponent,
+  SelectOption,
+} from '../../shared/components/autocomplete-select/autocomplete-select.component';
 import {
   ColumnaTabla,
   TablaDinamicaComponent,
 } from '../../shared/components/tabla-dinamica/tabla-dinamica.component';
-import {
-  ConsultaInfo,
-  ConsultaResultado,
-  FiltroConsulta,
-  FiltrosConsulta,
-  FormatoExportacion,
-  OpcionFiltro,
-} from '../../core/models/usuario.model';
 
-/** Etiquetas legibles para las columnas que devuelve el resumen agregado. */
-const ETIQUETAS_RESUMEN: Record<string, string> = {
-  etiqueta: 'Consejo',
-  consejo: 'Consejo',
-  sexo: 'Sexo',
-  total: 'Total',
-  hombres: 'Hombres',
-  mujeres: 'Mujeres',
-};
+interface CampoFiltrableMeta {
+  clave: string;
+  etiqueta: string;
+  grupo: string;
+  tipo: 'select' | 'numero' | 'texto' | 'fecha' | 'yes_no';
+  opciones?: SelectOption[];
+}
 
-/**
- * Pantalla de consultas demográficas.
- *
- * Todo lo que se ve aquí sale del catálogo que publica el backend
- * (`GET /reportes/consultas`): los filtros, sus tipos y las columnas
- * disponibles. Por eso agregar una consulta nueva en `consultaCatalog.js`
- * la hace aparecer en esta pantalla sin tocar Angular.
- */
 @Component({
   selector: 'app-reportes',
   standalone: true,
@@ -48,7 +58,6 @@ const ETIQUETAS_RESUMEN: Record<string, string> = {
     DecimalPipe,
     LucideAngularModule,
     AutocompleteSelectComponent,
-    CabeceraPaginaComponent,
     TablaDinamicaComponent,
   ],
   templateUrl: './reportes.component.html',
@@ -56,336 +65,611 @@ const ETIQUETAS_RESUMEN: Record<string, string> = {
 export class ReportesComponent implements OnInit {
   private readonly svc = inject(ReportesService);
   private readonly notify = inject(NotificationService);
-  private readonly catalogos = inject(CatalogoService);
+  private readonly confirm = inject(ConfirmService);
   readonly auth = inject(AuthService);
 
-  // Iconos del catálogo de Lucide disponibles en esta versión.
-  readonly Users = Users;
-  readonly House = House;
-  readonly ClipboardList = ClipboardList;
-  readonly ChartPie = ChartPie;
-  readonly ChartBar = ChartBar;
+  readonly BarChart3 = BarChart3;
   readonly Search = Search;
   readonly FileSpreadsheet = FileSpreadsheet;
   readonly FileText = FileText;
-  readonly SlidersHorizontal = SlidersHorizontal;
   readonly Eraser = Eraser;
-  readonly ShieldAlert = ShieldAlert;
-  readonly Loader = Loader;
+  readonly Bookmark = Bookmark;
+  readonly Plus = Plus;
+  readonly Trash2 = Trash2;
+  readonly Check = Check;
+  readonly ChevronDown = ChevronDown;
+  readonly Filter = Filter;
+  readonly Columns3 = Columns3;
+  readonly Download = Download;
+  readonly X = X;
+  readonly XCircle = XCircle;
 
-  consultas: ConsultaInfo[] = [];
-  consulta: ConsultaInfo | null = null;
-  resultado: ConsultaResultado | null = null;
-
-  filtros: FiltrosConsulta = {};
-  columnasElegidas: string[] = [];
-  limit = 25;
-  page = 1;
-
-  readonly cargandoCatalogo = signal(false);
-  readonly cargando = signal(false);
+  readonly cargandoMeta = signal(true);
+  readonly consultando = signal(false);
   readonly exportando = signal<FormatoExportacion | null>(null);
-  readonly panelColumnas = signal(false);
 
-  readonly opcionesLimite = [10, 25, 50, 100];
+  readonly meta = signal<ConstructorMetadatos | null>(null);
+  readonly plantillas = signal<ReportePlantilla[]>([]);
+  readonly plantillaActiva = signal<ReportePlantilla | null>(null);
+  readonly resultado = signal<ConstructorResultado | null>(null);
 
-  /** Opciones de los selects alimentados por catálogos, ya resueltas. */
-  private readonly opcionesCatalogo = new Map<string, SelectOption[]>();
+  readonly mostrarSelectorColumnas = signal(false);
+  readonly mostrarDropdownFormularios = signal(false);
+
+  // Estado del constructor (100% genérico)
+  incluirFormularios = signal(false);
+  formularioIds = signal<number[]>([]);
+  incluirSinResponder = true; // Toggle activo = muestra todas ("Sin responder"); desactivado = solo quienes respondieron
+  reglas: ReglaFiltroReporte[] = [];
+  columnasSeleccionadas = signal<string[]>([]);
+
+  page = 1;
+  limit = 7;
+
+  // Modal Guardar Plantilla
+  readonly showPlantillaModal = signal(false);
+  readonly guardandoPlantilla = signal(false);
+  plantillaModo: 'crear' | 'actualizar' = 'crear';
+  plantillaForm = {
+    nombre: '',
+    descripcion: '',
+    tituloExport: '',
+    institucion: '',
+  };
+
+  // Modal Exportar (PDF / Excel)
+  readonly showExportModal = signal(false);
+  exportFormato: FormatoExportacion = 'pdf';
+  exportTitulo = 'Reporte de Comunidad';
+  exportInstitucion = '';
+
+  readonly siNoOptions: SelectOption[] = [
+    { value: 'true', label: 'Sí' },
+    { value: 'false', label: 'No' },
+  ];
+
+  readonly rolOptions: SelectOption[] = [
+    { value: 'jefe', label: 'Jefe de familia' },
+    { value: 'familiar', label: 'Familiar' },
+  ];
+
+  readonly formularioOptions = computed<SelectOption[]>(() =>
+    (this.meta()?.formularios ?? []).map((f) => ({
+      value: f.id,
+      label: f.titulo,
+    })),
+  );
+
+  readonly formulariosSeleccionados = computed<FormularioReporteMeta[]>(() => {
+    if (!this.incluirFormularios()) return [];
+    const ids = new Set(this.formularioIds());
+    if (ids.size === 0) return [];
+    return (this.meta()?.formularios ?? []).filter((f) => ids.has(f.id));
+  });
+
+  /** Todos los campos filtrables: Base + Catálogos dinámicos + Preguntas del formulario elegido */
+  readonly camposFiltrables = computed<CampoFiltrableMeta[]>(() => {
+    const m = this.meta();
+    if (!m) return [];
+
+    const lista: CampoFiltrableMeta[] = [
+      {
+        clave: 'consejo',
+        etiqueta: 'Consejo Comunal',
+        grupo: 'Datos de la persona y familia',
+        tipo: 'select',
+        opciones: m.consejos.map((c) => ({ value: String(c.id), label: c.nombre })),
+      },
+      { clave: 'edad', etiqueta: 'Edad', grupo: 'Datos de la persona y familia', tipo: 'numero' },
+      { clave: 'rol_familia', etiqueta: 'Rol familiar (Jefe / Familiar)', grupo: 'Datos de la persona y familia', tipo: 'select', opciones: this.rolOptions },
+      { clave: 'nombres', etiqueta: 'Nombres', grupo: 'Datos de la persona y familia', tipo: 'texto' },
+      { clave: 'apellidos', etiqueta: 'Apellidos', grupo: 'Datos de la persona y familia', tipo: 'texto' },
+      { clave: 'cedula', etiqueta: 'Cédula', grupo: 'Datos de la persona y familia', tipo: 'texto' },
+      { clave: 'fecha_nacimiento', etiqueta: 'Fecha de nacimiento', grupo: 'Datos de la persona y familia', tipo: 'fecha' },
+      { clave: 'telefono', etiqueta: 'Teléfono', grupo: 'Datos de la persona y familia', tipo: 'texto' },
+      { clave: 'email', etiqueta: 'Correo electrónico', grupo: 'Datos de la persona y familia', tipo: 'texto' },
+      { clave: 'familia', etiqueta: 'Familia', grupo: 'Datos de la persona y familia', tipo: 'texto' },
+      { clave: 'direccion', etiqueta: 'Dirección', grupo: 'Datos de la persona y familia', tipo: 'texto' },
+    ];
+
+    for (const cat of m.catalogos) {
+      lista.push({
+        clave: `cat:${cat.slug}`,
+        etiqueta: cat.nombre,
+        grupo: 'Catálogos',
+        tipo: 'select',
+        opciones: cat.opciones,
+      });
+    }
+
+    const forms = this.formulariosSeleccionados();
+    for (const form of forms) {
+      for (const p of form.preguntas) {
+        let tipo: CampoFiltrableMeta['tipo'] = 'texto';
+        let opciones: SelectOption[] | undefined;
+        if (p.tipo === 'yes_no') {
+          tipo = 'yes_no';
+          opciones = this.siNoOptions;
+        } else if (p.tipo === 'select' || p.tipo === 'radio' || p.tipo === 'checkbox') {
+          tipo = 'select';
+          opciones = (p.opciones ?? []).map((o) => ({ value: o, label: o }));
+        } else if (p.tipo === 'number') {
+          tipo = 'numero';
+        } else if (p.tipo === 'date') {
+          tipo = 'fecha';
+        }
+        lista.push({
+          clave: `form:${p.id}`,
+          etiqueta: p.etiqueta,
+          grupo: `Formulario: ${form.titulo}`,
+          tipo,
+          opciones,
+        });
+      }
+    }
+
+    return lista;
+  });
+
+  readonly camposFiltrablesOptions = computed<SelectOption[]>(() =>
+    this.camposFiltrables().map((c) => ({ value: c.clave, label: c.etiqueta, group: c.grupo })),
+  );
+
+  readonly columnasTabla = computed<ColumnaTabla<Record<string, any>>[]>(() => {
+    const res = this.resultado();
+    if (!res) return [];
+    return res.columnas.map((c) => ({
+      clave: c.key,
+      titulo: c.label,
+      valor: (fila: Record<string, any>) => fila[c.key] ?? '---',
+    }));
+  });
+
+  canExportar(): boolean {
+    return this.auth.hasPermission('reportes', 'exportar');
+  }
+
+  canManagePlantillas(): boolean {
+    return this.auth.hasPermission('reportes', 'plantillas');
+  }
 
   ngOnInit(): void {
-    this.cargandoCatalogo.set(true);
-    this.svc.listarConsultas().subscribe({
+    this.cargarInicial();
+  }
+
+  private cargarInicial(): void {
+    this.cargandoMeta.set(true);
+    this.svc.getConstructorMetadatos().subscribe({
       next: (r) => {
-        this.consultas = r.data ?? [];
-        this.cargandoCatalogo.set(false);
+        const data = r.data;
+        this.meta.set(data);
+        this.columnasSeleccionadas.set([]);
+        this.resultado.set(null);
+        this.cargandoMeta.set(false);
+        this.cargarPlantillas();
       },
       error: (e) => {
-        this.cargandoCatalogo.set(false);
-        this.notify.error('Error', apiErrorMessage(e, 'No se pudieron cargar las consultas.'));
+        this.cargandoMeta.set(false);
+        this.notify.error('Error', apiErrorMessage(e, 'No se pudieron cargar los datos de reportes.'));
       },
     });
   }
 
-  iconoDe(consulta: ConsultaInfo) {
-    switch (consulta.slug) {
-      case 'hogares':
-        return House;
-      case 'formularios':
-        return ClipboardList;
-      case 'personas':
-        return Users;
-      default:
-        return consulta.tipo === 'agregado' ? ChartPie : ChartBar;
-    }
+  cargarPlantillas(): void {
+    this.svc.listarPlantillas().subscribe({
+      next: (r) => this.plantillas.set(r.data ?? []),
+      error: () => this.plantillas.set([]),
+    });
   }
 
-  // ── Selección de consulta ─────────────────────────────────────────────────
+  // ── Reglas dinámicas ─────────────────────────────────────────────────────
 
-  elegir(consulta: ConsultaInfo): void {
-    this.consulta = consulta;
-    this.resultado = null;
-    this.filtros = {};
-    this.columnasElegidas = [...consulta.columnasPorDefecto];
-    this.page = 1;
-    this.panelColumnas.set(false);
-    this.cargarCatalogosDeFiltros(consulta);
+  agregarRegla(): void {
+    this.reglas.push({ campo: '', operador: 'igual', valor: '', valorHasta: '' });
   }
 
-  volverAlCatalogo(): void {
-    this.consulta = null;
-    this.resultado = null;
-    this.filtros = {};
-    this.panelColumnas.set(false);
+  eliminarRegla(idx: number): void {
+    this.reglas.splice(idx, 1);
   }
 
-  /**
-   * Descarga (una sola vez por consulta) los catálogos que alimentan los
-   * selects de filtros: parentescos, estados civiles, niveles educativos…
-   */
-  private cargarCatalogosDeFiltros(consulta: ConsultaInfo): void {
-    const pendientes = consulta.filtros
-      .map((f) => f.catalogo)
-      .filter((nombre): nombre is string => nombre !== null && nombre !== undefined)
-      .filter((nombre) => !this.opcionesCatalogo.has(nombre));
-
-    for (const nombre of [...new Set(pendientes)]) {
-      this.catalogos.getActive(nombre as CatalogoNombre).subscribe({
-        next: (r) => {
-          this.opcionesCatalogo.set(
-            nombre,
-            (r.data ?? []).map((item) => ({ value: item.nombre, label: item.nombre })),
-          );
-        },
-        // Un catálogo que falla no debe tumbar la pantalla: el filtro queda
-        // como texto libre.
-        error: () => this.opcionesCatalogo.set(nombre, []),
-      });
-    }
+  metaCampo(clave: string): CampoFiltrableMeta | undefined {
+    return this.camposFiltrables().find((c) => c.clave === clave);
   }
 
-  // ── Filtros ───────────────────────────────────────────────────────────────
-
-  /** El consejo solo se ofrece al administrador: el voicing ya está acotado. */
-  filtrosVisibles(): FiltroConsulta[] {
-    if (!this.consulta) return [];
-    return this.consulta.filtros.filter(
-      (f) => f.tipo !== 'booleano' && !(f.universal && !this.auth.isAdmin()),
-    );
-  }
-
-  filtrosBooleanos(): FiltroConsulta[] {
-    return this.consulta?.filtros.filter((f) => f.tipo === 'booleano') ?? [];
-  }
-
-  tieneOpciones(filtro: FiltroConsulta): boolean {
-    if (filtro.catalogo) return this.opcionesCatalogo.has(filtro.catalogo);
-    return (filtro.opciones?.length ?? 0) > 0;
-  }
-
-  opcionesDe(filtro: FiltroConsulta): SelectOption[] {
-    if (filtro.catalogo) {
-      return this.opcionesCatalogo.get(filtro.catalogo) ?? [{ value: null, label: 'Cargando…' }];
-    }
-    return (filtro.opciones ?? []).map((o: OpcionFiltro) => ({ value: o.valor, label: o.label }));
-  }
-
-  placeholderDe(filtro: FiltroConsulta): string {
-    switch (filtro.key) {
-      case 'edadMin':
-        return 'EJ: 1';
-      case 'edadMax':
-        return 'EJ: 15';
-      case 'busqueda':
-        return 'NOMBRE, CÉDULA…';
-      default:
-        return 'TODOS';
-    }
-  }
-
-  valorFiltro(key: string): string {
-    const valor = this.filtros[key];
-    return valor === null || valor === undefined ? '' : String(valor);
-  }
-
-  asignar(key: string, valor: unknown): void {
-    const texto = String(valor ?? '').trim();
-    if (texto === '') {
-      delete this.filtros[key];
-      return;
-    }
-    this.filtros[key] = texto;
-  }
-
-  esActivo(key: string): boolean {
-    return this.filtros[key] === true || this.filtros[key] === 'true';
-  }
-
-  alternarBooleano(key: string, valor: boolean): void {
-    if (valor) {
-      this.filtros[key] = true;
+  onCampoReglaChange(regla: ReglaFiltroReporte, nuevoCampo: string): void {
+    regla.campo = nuevoCampo || '';
+    regla.valor = '';
+    regla.valorHasta = '';
+    const info = this.metaCampo(regla.campo);
+    if (info?.tipo === 'texto') {
+      regla.operador = 'contiene';
+    } else if (info?.tipo === 'numero') {
+      regla.operador = 'entre';
     } else {
-      delete this.filtros[key];
+      regla.operador = 'igual';
+    }
+
+    // Marcar automáticamente la columna correspondiente en la tabla
+    if (regla.campo) {
+      const claveCol = regla.campo === 'cat:sexos' ? 'sexo' : regla.campo;
+      const actuales = this.columnasSeleccionadas();
+      if (!actuales.includes(claveCol)) {
+        this.columnasSeleccionadas.set([...actuales, claveCol]);
+      }
     }
   }
 
-  limpiar(): void {
-    this.filtros = {};
-    this.page = 1;
-    this.consultar(1);
-  }
-
-  // ── Columnas ──────────────────────────────────────────────────────────────
-
-  alternarColumna(key: string): void {
-    const indice = this.columnasElegidas.indexOf(key);
-    if (indice >= 0) {
-      this.columnasElegidas.splice(indice, 1);
-    } else {
-      this.columnasElegidas.push(key);
-    }
-  }
-
-  todasLasColumnas(): void {
-    this.columnasElegidas = (this.consulta?.columnas ?? []).map((c) => c.key);
-  }
-
-  // ── Ejecución ─────────────────────────────────────────────────────────────
-
-  consultar(page = 1): void {
-    if (!this.consulta) return;
-
-    this.page = page;
-    this.cargando.set(true);
-
-    this.svc
-      .ejecutarConsulta(this.consulta.slug, {
-        filtros: this.filtros,
-        columnas: this.columnasElegidas,
-        page,
-        limit: this.limit,
-      })
-      .subscribe({
-        next: (r) => {
-          this.resultado = r.data;
-          this.cargando.set(false);
-        },
-        error: (e) => {
-          this.cargando.set(false);
-          this.resultado = null;
-          this.notify.error('No se pudo consultar', apiErrorMessage(e, 'Intenta de nuevo.'));
-        },
-      });
-  }
-
-  cambiarLimit(limit: number): void {
-    this.limit = Number(limit);
-    this.consultar(1);
-  }
-
-  exportar(formato: FormatoExportacion): void {
-    if (!this.consulta) return;
-
-    this.exportando.set(formato);
-    this.svc
-      .exportarConsulta(this.consulta.slug, { filtros: this.filtros, columnas: this.columnasElegidas }, formato)
-      .subscribe({
-        next: (blob) => {
-          this.exportando.set(null);
-          this.svc.guardarComo(blob, this.svc.nombreArchivo(this.consulta!.slug, formato), formato);
-          this.notify.success('Listo', `El archivo se descargó correctamente.`);
-        },
-        error: (e) => {
-          this.exportando.set(null);
-          this.notify.error('No se pudo exportar', apiErrorMessage(e, 'Intenta de nuevo.'));
-        },
-      });
-  }
-
-  // ── Presentación ──────────────────────────────────────────────────────────
-
-  totalRegistros(): number {
-    if (!this.resultado) return 0;
-    if (this.resultado.tipo === 'agregado') return this.resultado.resumen.length;
-    return Number(this.resultado.totales?.['total'] ?? this.resultado.filas.length);
-  }
-
-  /** Columnas de la tabla de detalle según lo que devolvió la consulta. */
-  columnasResultado(): ColumnaTabla<Record<string, unknown>>[] {
-    return (this.resultado?.columnas ?? []).map((c) => ({
-      clave: c.key,
-      titulo: c.label,
-      alineacion: 'left' as const,
-      valor: (fila) => this.celda(fila[c.key]),
-    }));
-  }
-
-  /** Columnas de la tabla de resumen agregado. */
-  columnasResumenTabla(): ColumnaTabla<Record<string, unknown>>[] {
-    return this.columnasResumen().map((c) => ({
-      clave: c.key,
-      titulo: c.label,
-      alineacion: 'left' as const,
-      valor: (fila) => this.celda(fila[c.key]),
-      claseCelda: c.claveNumerica ? 'font-black' : '',
-      claseHeader: c.claveNumerica ? 'text-blue-600' : '',
-    }));
-  }
-
-  /** Tarjetas de resumen del encabezado (totales, hombres, mujeres, hogares…). */
-  tarjetasTotales(): { label: string; valor: number }[] {
-    const totales = this.resultado?.totales;
-    if (!totales) return [];
-
-    const orden = ['total', 'hombres', 'mujeres', 'hogares', 'consejos', 'menores', 'adultosmayores'];
-    return orden
-      .filter((clave) => totales[clave] !== undefined)
-      .map((clave) => ({
-        label: ETIQUETAS_RESUMEN[clave] ?? clave.charAt(0).toUpperCase() + clave.slice(1),
-        valor: Number(totales[clave] ?? 0),
-      }));
-  }
-
-  /**
-   * Columnas del resumen agregado. Cuando la consulta declara franjas etarias
-   * se usan para ponerles nombre legible a las columnas (`f_0_2` → "0 a 2 años").
-   */
-  columnasResumen(): { key: string; label: string; claveNumerica: boolean }[] {
-    const resumen = this.resultado?.resumen ?? [];
-    const claves = Object.keys(resumen[0] ?? {});
-
-    if (this.consulta?.franjas?.length) {
-      const inicial: { key: string; label: string; claveNumerica: boolean }[] = claves
-        .filter((clave) => clave === 'consejo' || clave === 'etiqueta' || clave === 'total')
-        .map((clave) => ({
-          key: clave,
-          label: ETIQUETAS_RESUMEN[clave] ?? clave,
-          claveNumerica: clave === 'total',
-        }));
-
+  operadoresPara(clave: string): SelectOption[] {
+    const tipo = this.metaCampo(clave)?.tipo;
+    if (tipo === 'numero') {
       return [
-        ...inicial,
-        ...this.consulta.franjas.map((franja) => ({
-          key: franja.columna,
-          label: franja.etiqueta,
-          claveNumerica: true,
-        })),
+        { value: 'entre', label: 'Entre dos valores' },
+        { value: 'igual', label: 'Sea igual a' },
+        { value: 'mayor_igual', label: 'Mayor o igual que' },
+        { value: 'menor_igual', label: 'Menor o igual que' },
+        { value: 'diferente', label: 'No sea igual a' },
       ];
     }
-
-    return claves.map((clave) => ({
-      key: clave,
-      label: ETIQUETAS_RESUMEN[clave] ?? clave,
-      claveNumerica: clave !== 'consejo' && clave !== 'etiqueta' && clave !== 'sexo',
-    }));
+    if (tipo === 'fecha') {
+      return [
+        { value: 'entre', label: 'Entre dos fechas' },
+        { value: 'igual', label: 'Sea igual a' },
+        { value: 'mayor_igual', label: 'Desde la fecha' },
+        { value: 'menor_igual', label: 'Hasta la fecha' },
+      ];
+    }
+    if (tipo === 'texto') {
+      return [
+        { value: 'contiene', label: 'Contenga el texto' },
+        { value: 'igual', label: 'Sea igual a' },
+        { value: 'diferente', label: 'No sea igual a' },
+      ];
+    }
+    return [
+      { value: 'igual', label: 'Sea igual a' },
+      { value: 'diferente', label: 'No sea igual a' },
+    ];
   }
 
-  /** Formato de celda: fechas, booleanos y vacíos se muestran legibles. */
-  celda(valor: unknown): string {
-    if (valor === null || valor === undefined || valor === '') return '—';
-    if (valor instanceof Date) {
-      return valor.toLocaleDateString('es-VE');
+  // ── Formularios (selección múltiple con checkboxes) ──────────────────────
+
+  onToggleIncluirFormularios(activo: boolean): void {
+    this.incluirFormularios.set(activo);
+    if (!activo) {
+      this.mostrarDropdownFormularios.set(false);
+      this.limpiarFormularios();
     }
-    if (typeof valor === 'boolean') return valor ? 'Sí' : 'No';
-    return String(valor);
+  }
+
+  toggleFormulario(id: number): void {
+    const actuales = this.formularioIds();
+    const form = (this.meta()?.formularios ?? []).find((f) => f.id === id);
+    const pregKeys = new Set((form?.preguntas ?? []).map((p) => `form:${p.id}`));
+
+    if (actuales.includes(id)) {
+      const nuevos = actuales.filter((x) => x !== id);
+      this.formularioIds.set(nuevos);
+      this.reglas = this.reglas.filter((r) => !pregKeys.has(r.campo));
+      this.columnasSeleccionadas.set(this.columnasSeleccionadas().filter((k) => !pregKeys.has(k)));
+      if (nuevos.length === 0) {
+        this.incluirSinResponder = true;
+      }
+    } else {
+      this.formularioIds.set([...actuales, id]);
+      const colsActuales = this.columnasSeleccionadas();
+      const porAgregar = [...pregKeys].filter((k) => !colsActuales.includes(k));
+      this.columnasSeleccionadas.set([...colsActuales, ...porAgregar]);
+    }
+    if (this.columnasSeleccionadas().length > 0) {
+      this.consultar(1);
+    } else {
+      this.resultado.set(null);
+    }
+  }
+
+  onToggleSinResponder(valor: boolean): void {
+    this.incluirSinResponder = valor;
+    if (this.columnasSeleccionadas().length > 0) {
+      this.consultar(1);
+    }
+  }
+
+  limpiarFormularios(): void {
+    this.formularioIds.set([]);
+    this.incluirSinResponder = true;
+    this.reglas = this.reglas.filter((r) => !r.campo.startsWith('form:'));
+    this.columnasSeleccionadas.set(this.columnasSeleccionadas().filter((k) => !k.startsWith('form:')));
+    if (this.columnasSeleccionadas().length > 0) {
+      this.consultar(1);
+    } else {
+      this.resultado.set(null);
+    }
+  }
+
+  resumenFormulariosSeleccionados(): string {
+    const sel = this.formulariosSeleccionados();
+    if (sel.length === 0) return 'Ninguno (solo datos de las personas)';
+    if (sel.length <= 2) return sel.map((f) => f.titulo).join(', ');
+    return `${sel.length} formularios seleccionados`;
+  }
+
+  // ── Columnas ─────────────────────────────────────────────────────────────
+
+  isColumnaActiva(clave: string): boolean {
+    return this.columnasSeleccionadas().includes(clave);
+  }
+
+  toggleColumna(clave: string): void {
+    const curr = this.columnasSeleccionadas();
+    if (curr.includes(clave)) {
+      this.columnasSeleccionadas.set(curr.filter((c) => c !== clave));
+    } else {
+      this.columnasSeleccionadas.set([...curr, clave]);
+    }
+  }
+
+  limpiarTodasColumnas(): void {
+    this.columnasSeleccionadas.set([]);
+  }
+
+  seleccionarColumnasBasicas(): void {
+    const basicas = (this.meta()?.columnasBase ?? [])
+      .filter((c) => c.defecto)
+      .map((c) => c.clave);
+    const formCols = this.formulariosSeleccionados().flatMap((f) => f.preguntas.map((p) => `form:${p.id}`));
+    this.columnasSeleccionadas.set([...basicas, ...formCols]);
+  }
+
+  seleccionarTodasColumnas(): void {
+    const base = (this.meta()?.columnasBase ?? []).map((c) => c.clave);
+    const cats = (this.meta()?.catalogos ?? [])
+      .filter((c) => c.slug !== 'sexos')
+      .map((c) => `cat:${c.slug}`);
+    const formCols = this.formulariosSeleccionados().flatMap((f) => f.preguntas.map((p) => `form:${p.id}`));
+    this.columnasSeleccionadas.set([...base, ...cats, ...formCols]);
+  }
+
+  // ── Consulta ─────────────────────────────────────────────────────────────
+
+  buildPayload(incluirPaginacion = true): ConstructorConsultaPayload {
+    const reglasLimpias: ReglaFiltroReporte[] = [];
+    for (const r of this.reglas) {
+      if (!r.campo) continue;
+      const tipo = this.metaCampo(r.campo)?.tipo;
+      const v1 = String(r.valor ?? '').trim();
+      const v2 = String(r.valorHasta ?? '').trim();
+
+      if (tipo === 'numero' || tipo === 'fecha') {
+        if (v1 && v2) {
+          reglasLimpias.push({ campo: r.campo, operador: 'entre', valor: v1, valorHasta: v2 });
+        } else if (v1) {
+          reglasLimpias.push({ campo: r.campo, operador: 'mayor_igual', valor: v1 });
+        } else if (v2) {
+          reglasLimpias.push({ campo: r.campo, operador: 'menor_igual', valor: v2 });
+        }
+      } else if (tipo === 'texto') {
+        if (v1) {
+          reglasLimpias.push({ campo: r.campo, operador: 'contiene', valor: v1 });
+        }
+      } else if (v1) {
+        reglasLimpias.push({ campo: r.campo, operador: 'igual', valor: v1 });
+      }
+    }
+
+    const formIdsActivos = this.incluirFormularios() ? [...this.formularioIds()] : [];
+    return {
+      reglas: reglasLimpias,
+      formularioIds: formIdsActivos,
+      soloRespondidos: formIdsActivos.length > 0 ? !this.incluirSinResponder : false,
+      columnas: [...this.columnasSeleccionadas()],
+      ...(incluirPaginacion ? { page: this.page, limit: this.limit } : {}),
+    };
+  }
+
+  consultar(pagina = 1): void {
+    if (this.columnasSeleccionadas().length === 0) {
+      this.notify.error('Sin columnas', 'Marca al menos una columna en el Paso 3 para ver resultados.');
+      return;
+    }
+    this.page = pagina;
+    this.consultando.set(true);
+    this.svc.consultarConstructor(this.buildPayload(true)).subscribe({
+      next: (r) => {
+        this.resultado.set(r.data);
+        this.consultando.set(false);
+      },
+      error: (e) => {
+        this.consultando.set(false);
+        this.notify.error('Error', apiErrorMessage(e, 'No se pudo ejecutar la consulta.'));
+      },
+    });
+  }
+
+  onPaginaChange(nuevaPagina: number): void {
+    this.consultar(nuevaPagina);
+  }
+
+  limpiarFiltros(): void {
+    this.plantillaActiva.set(null);
+    this.reglas = [];
+    this.incluirFormularios.set(false);
+    this.formularioIds.set([]);
+    this.incluirSinResponder = true;
+    this.exportTitulo = 'Reporte de Comunidad';
+    this.exportInstitucion = '';
+    this.columnasSeleccionadas.set([]);
+    this.resultado.set(null);
+  }
+
+  // ── Plantillas guardadas ─────────────────────────────────────────────────
+
+  aplicarPlantilla(p: ReportePlantilla): void {
+    this.plantillaActiva.set(p);
+    const cfg = p.configuracion || {};
+    const ids = Array.isArray(cfg.formularioIds)
+      ? cfg.formularioIds.map(Number).filter((n) => n > 0)
+      : (cfg.formularioId ? [Number(cfg.formularioId)] : []);
+    this.incluirFormularios.set(ids.length > 0);
+    this.formularioIds.set(ids);
+    this.incluirSinResponder = !Boolean(cfg.soloRespondidos);
+    this.reglas = Array.isArray(cfg.reglas)
+      ? cfg.reglas.map((r) => {
+          if (r.operador === 'menor_igual') {
+            return { campo: r.campo, operador: 'entre', valor: '', valorHasta: r.valor };
+          }
+          return { ...r };
+        })
+      : [];
+
+    if (Array.isArray(cfg.columnas) && cfg.columnas.length > 0) {
+      this.columnasSeleccionadas.set([...cfg.columnas]);
+    } else {
+      this.seleccionarColumnasBasicas();
+    }
+
+    this.exportTitulo = p.tituloExport || p.nombre;
+    this.exportInstitucion = p.institucion || '';
+    this.consultar(1);
+  }
+
+  abrirModalPlantilla(modo: 'crear' | 'actualizar'): void {
+    this.plantillaModo = modo;
+    const activa = this.plantillaActiva();
+    if (modo === 'actualizar' && activa) {
+      this.plantillaForm = {
+        nombre: activa.nombre,
+        descripcion: activa.descripcion || '',
+        tituloExport: activa.tituloExport || this.exportTitulo,
+        institucion: activa.institucion || this.exportInstitucion,
+      };
+    } else {
+      this.plantillaForm = {
+        nombre: '',
+        descripcion: '',
+        tituloExport: this.exportTitulo,
+        institucion: this.exportInstitucion,
+      };
+    }
+    this.showPlantillaModal.set(true);
+  }
+
+  guardarPlantilla(): void {
+    const nombre = this.plantillaForm.nombre.trim();
+    if (!nombre) {
+      this.notify.error('Dato requerido', 'Ingresa un nombre para la plantilla.');
+      return;
+    }
+
+    this.guardandoPlantilla.set(true);
+    const body = {
+      nombre,
+      descripcion: this.plantillaForm.descripcion.trim(),
+      tituloExport: this.plantillaForm.tituloExport.trim() || nombre,
+      institucion: this.plantillaForm.institucion.trim(),
+      configuracion: this.buildPayload(false),
+    };
+
+    const activa = this.plantillaActiva();
+    const obs =
+      this.plantillaModo === 'actualizar' && activa
+        ? this.svc.actualizarPlantilla(activa.id, body)
+        : this.svc.crearPlantilla(body);
+
+    obs.subscribe({
+      next: (r) => {
+        this.guardandoPlantilla.set(false);
+        this.showPlantillaModal.set(false);
+        if (r.data) {
+          this.plantillaActiva.set(r.data);
+          this.exportTitulo = r.data.tituloExport || r.data.nombre;
+          this.exportInstitucion = r.data.institucion || '';
+        }
+        this.notify.success(
+          this.plantillaModo === 'actualizar' ? 'Plantilla actualizada' : 'Plantilla guardada',
+          'Podrás reutilizar y editar esta plantilla cuando la necesites.',
+        );
+        this.cargarPlantillas();
+      },
+      error: (e) => {
+        this.guardandoPlantilla.set(false);
+        this.notify.error('Error', apiErrorMessage(e, 'No se pudo guardar la plantilla.'));
+      },
+    });
+  }
+
+  async eliminarPlantilla(p: ReportePlantilla, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    const ok = await this.confirm.ask({
+      tone: 'danger',
+      titulo: 'Eliminar plantilla',
+      mensaje: `Se eliminará la plantilla "${p.nombre}".`,
+      resaltado: p.nombre,
+      confirmarTexto: 'Eliminar',
+    });
+    if (!ok) return;
+
+    this.svc.eliminarPlantilla(p.id).subscribe({
+      next: () => {
+        if (this.plantillaActiva()?.id === p.id) {
+          this.plantillaActiva.set(null);
+        }
+        this.notify.success('Plantilla eliminada');
+        this.cargarPlantillas();
+      },
+      error: (e) => {
+        this.notify.error('Error', apiErrorMessage(e, 'No se pudo eliminar la plantilla.'));
+      },
+    });
+  }
+
+  // ── Exportación PDF / Excel ──────────────────────────────────────────────
+
+  abrirModalExportar(formato: FormatoExportacion): void {
+    if (this.columnasSeleccionadas().length === 0) {
+      this.notify.error('Sin columnas', 'Marca al menos una columna en el Paso 3 antes de descargar.');
+      return;
+    }
+    this.exportFormato = formato;
+    if (!this.exportTitulo.trim()) {
+      this.exportTitulo = this.plantillaActiva()?.tituloExport || this.plantillaActiva()?.nombre || 'Reporte de Comunidad';
+    }
+    this.showExportModal.set(true);
+  }
+
+  confirmarExportacion(): void {
+    const formato = this.exportFormato;
+    const titulo = this.exportTitulo.trim() || 'Reporte de Comunidad';
+    const institucion = this.exportInstitucion.trim();
+
+    this.exportando.set(formato);
+    const payload: ConstructorConsultaPayload = {
+      ...this.buildPayload(false),
+      titulo,
+      institucion,
+    };
+
+    this.svc.exportarConstructor(payload, formato).subscribe({
+      next: (blob) => {
+        const slug = titulo
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/(^-|-$)/g, '')
+          .slice(0, 48) || 'reporte';
+        this.svc.guardarComo(blob, this.svc.nombreArchivo(slug, formato), formato);
+        this.exportando.set(null);
+        this.showExportModal.set(false);
+        this.notify.success('Exportación lista', `Se descargó el archivo ${formato.toUpperCase()}.`);
+      },
+      error: (e) => {
+        this.exportando.set(null);
+        this.notify.error('Error al exportar', apiErrorMessage(e, 'No se pudo generar el archivo.'));
+      },
+    });
+  }
+
+  get catalogosSinSexo() {
+    return (this.meta()?.catalogos ?? []).filter((c) => c.slug !== 'sexos');
   }
 }

@@ -66,6 +66,15 @@ function escribirCabecera(doc: any, resultado: any, contexto: any, anchoUtil: nu
     .fillColor(GRIS)
     .text(contexto.nombreSistema || 'El Valle — Gestión Comunal');
 
+  if (contexto.institucion) {
+    doc
+      .font('Helvetica-Bold')
+      .fillColor('#1B365D')
+      .text(`Dirigido a: ${contexto.institucion}`, { width: anchoUtil })
+      .font('Helvetica')
+      .fillColor(GRIS);
+  }
+
   const criterios =
     resultado.criterios && resultado.criterios.length > 0
       ? resultado.criterios.join('  ·  ')

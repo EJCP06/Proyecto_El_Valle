@@ -126,6 +126,15 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'preguntas-seguridad',
+            canActivate: [permissionGuard],
+            data: { module: 'preguntas_seguridad', action: 'ver' },
+            loadComponent: () =>
+              import('./features/configuracion/configuracion.component').then(
+                (m) => m.ConfiguracionComponent
+              ),
+          },
+          {
             path: ':seccion',
             loadComponent: () =>
               import('./features/configuracion/configuracion.component').then(

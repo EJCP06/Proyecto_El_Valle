@@ -15,6 +15,7 @@ import { LucideAngularModule, ChevronDown, XCircle, CheckCircle2 } from 'lucide-
 export interface SelectOption {
   value: any;
   label: string;
+  group?: string;
 }
 
 /**
@@ -52,6 +53,8 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
   @Input() allowClear = true;
   @Input() clearValue: any = '';
   @Input() maxHeightClass = 'max-h-64';
+  @Input() forceDown = false;
+  @Input() inlineDropdown = false;
   @Input() optionLabel: (item: any) => string = (item) => item?.nombre ?? item?.etiqueta ?? '';
   @Input() optionValue: (item: any) => any = (item) =>
     item && 'id' in item ? item.id : item?.valor;
@@ -78,6 +81,15 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
 
   etiqueta(item: any): string {
     return this.options ? item?.label ?? '' : this.optionLabel(item);
+  }
+
+  mostrarGrupo(index: number): string | null {
+    const lista = this.filtered;
+    const actual = lista[index]?.group;
+    if (!actual) return null;
+    if (index === 0) return actual;
+    const anterior = lista[index - 1]?.group;
+    return actual !== anterior ? actual : null;
   }
 
   valorItem(item: any): any {
@@ -154,7 +166,7 @@ export class AutocompleteSelectComponent implements ControlValueAccessor {
     const rect = el.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
-    this.openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
+    this.openUpward = this.forceDown ? false : (spaceBelow < 220 && spaceAbove > spaceBelow);
 
     // Si algún ancestro tiene transform/filter/backdrop-filter, position:fixed se ancla a él.
     let offsetX = 0;

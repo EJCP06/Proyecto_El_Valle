@@ -156,7 +156,8 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.sub = this.route.params.subscribe((params) => {
-      const slug = params['seccion'] || 'parentescos';
+      const esRutaPreguntas = this.route.snapshot.routeConfig?.path === 'preguntas-seguridad';
+      const slug = params['seccion'] || (esRutaPreguntas ? 'preguntas-seguridad' : 'parentescos');
       this.seccion.set(slug);
       this.definicionActual.set(null);
       this.searchQuery = '';
@@ -184,24 +185,28 @@ export class ConfiguracionComponent implements OnInit, OnDestroy {
     });
   }
 
+  private get moduloPermiso(): string {
+    return this.esPreguntasSeguridad ? 'preguntas_seguridad' : 'catalogos';
+  }
+
   canCreateCatalogo(): boolean {
-    return this.auth.hasPermission('catalogos', 'crear');
+    return this.auth.hasPermission(this.moduloPermiso, 'crear');
   }
 
   canEditCatalogo(): boolean {
-    return this.auth.hasPermission('catalogos', 'editar');
+    return this.auth.hasPermission(this.moduloPermiso, 'editar');
   }
 
   canDeactivateCatalogo(): boolean {
-    return this.auth.hasPermission('catalogos', 'desactivar');
+    return this.auth.hasPermission(this.moduloPermiso, 'desactivar');
   }
 
   canReactivateCatalogo(): boolean {
-    return this.auth.hasPermission('catalogos', 'reactivar');
+    return this.auth.hasPermission(this.moduloPermiso, 'reactivar');
   }
 
   canDeleteCatalogo(): boolean {
-    return this.auth.hasPermission('catalogos', 'eliminar');
+    return this.auth.hasPermission(this.moduloPermiso, 'eliminar');
   }
 
   openCreate() {

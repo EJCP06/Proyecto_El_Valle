@@ -199,6 +199,10 @@ export class FamiliaListComponent implements OnInit {
     return this.auth.hasPermission('familias', 'formularios') || this.auth.hasPermission('formularios', 'ver');
   }
 
+  canResponderFormularios(): boolean {
+    return this.auth.hasPermission('familias', 'responder');
+  }
+
   canCreateFamily(): boolean {
     return this.auth.hasPermission('familias', 'crear');
   }
@@ -246,7 +250,7 @@ export class FamiliaListComponent implements OnInit {
       const famIdRaw = params.get('formulariosFamilia');
       const famId = famIdRaw ? Number(famIdRaw) : 0;
 
-      if (asigId && this.isVocero()) {
+      if (asigId && this.canResponderFormularios()) {
         this.openResponder({ id: asigId, familiaId: famId || undefined });
         this.router.navigate([], {
           relativeTo: this.route,
@@ -385,7 +389,7 @@ export class FamiliaListComponent implements OnInit {
   }
 
   openResponder(a: any) {
-    if (!this.isVocero()) return;
+    if (!this.canResponderFormularios()) return;
     this.responderAsignacion.set(a);
     this.responderLoading.set(true);
     this.responderError.set('');
@@ -449,10 +453,9 @@ export class FamiliaListComponent implements OnInit {
         this.notify.success('Respuestas enviadas', 'Las respuestas se han registrado correctamente.');
         this.closeResponderModal();
         const famActual = this.formulariosFamilia();
+        this.cargarFamilias();
         if (famActual) {
           this.openFormularios(famActual);
-        } else {
-          this.cargarFamilias();
         }
       },
       error: (e) => {

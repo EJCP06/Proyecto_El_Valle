@@ -97,6 +97,10 @@ export class PerfilComponent implements OnInit {
     return councils.map((c) => c.nombre).join(', ');
   }
 
+  canEditPerfil(): boolean {
+    return this.auth.hasPermission('perfil', 'editar');
+  }
+
   cuentaForm = { nombres: '', apellidos: '', tipoDocumento: 'V' as 'V' | 'E' | 'P', cedula: '', email: '', telefono: '', password: '' };
   cuentaSaving = signal(false);
   showEditModal = signal(false);

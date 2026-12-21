@@ -30,7 +30,6 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Consejos', icon: Building2, route: '/app/consejos', module: 'consejos', action: 'ver' },
   { label: 'Familias', icon: Users, route: '/app/familias', module: 'familias', action: 'ver' },
   { label: 'Formularios', icon: ClipboardList, route: '/app/formularios', module: 'formularios', action: 'ver' },
-  { label: 'Reportes', icon: BarChart3, route: '/app/reportes', module: 'reportes', action: 'ver' },
   { label: 'Catálogos', icon: BookOpen, route: '/app/catalogos' },
   {
     label: 'Seguridad',
@@ -38,11 +37,12 @@ export const NAV_ITEMS: NavItem[] = [
     children: [
       { label: 'Perfil', icon: User, route: '/app/perfil' },
       { label: 'Usuarios', icon: Users, route: '/app/usuarios', roles: ['administrador', 'coordinador'] },
-      { label: 'Preguntas de Seguridad', icon: HelpCircle, route: '/app/catalogos/preguntas-seguridad' },
+      { label: 'Preguntas de Seguridad', icon: HelpCircle, route: '/app/catalogos/preguntas-seguridad', module: 'preguntas_seguridad', action: 'ver' },
       { label: 'Permisología', icon: KeyRound, route: '/app/permisologia', roles: ['administrador'] },
       { label: 'Auditoría', icon: ShieldCheck, route: '/app/auditoria', roles: ['administrador'] },
       { label: 'Seguridad de Red', icon: Network, route: '/app/seguridad-red', roles: ['administrador'] },
       { label: 'Backup y Restauración', icon: Database, route: '/app/backup', roles: ['administrador'] },
     ],
   },
+  { label: 'Reportes', icon: BarChart3, route: '/app/reportes', module: 'reportes', action: 'ver' },
 ];

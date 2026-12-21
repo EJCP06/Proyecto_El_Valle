@@ -255,7 +255,7 @@
                             <button
                               type="button"
                               (click)="addOpcionCampo(campo)"
-                              class="inline-flex items-center gap-1 text-xs font-bold text-[#1B365D] dark:text-[#34D399] hover:underline cursor-pointer"
+                              class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1B365D] hover:bg-[#152a4a] dark:bg-[#0D9488] dark:hover:bg-[#0F766E] text-white text-xs font-bold rounded-xl shadow-xs transition-all cursor-pointer"
                             >
                               <span>+ Añadir opción</span>
                             </button>
@@ -273,16 +273,15 @@
                                   [placeholder]="'Opción ' + (j + 1)"
                                   class="flex-1 h-10 px-3.5 bg-[#FFFFFF] dark:bg-[#16223C] border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/15 dark:focus:ring-[#0D9488]/25 focus:border-[#1B365D] dark:focus:border-[#0D9488] transition-all"
                                 />
-                                @if ((campo.opciones?.length ?? 0) > 1) {
-                                  <button
-                                    type="button"
-                                    (click)="removeOpcionCampo(campo, j)"
-                                    title="Quitar opción"
-                                    class="p-1.5 text-slate-400 hover:text-[#D82777] hover:bg-[#D82777]/10 rounded-lg transition-colors cursor-pointer shrink-0"
-                                  >
-                                    <lucide-icon [name]="X" class="w-4 h-4"></lucide-icon>
-                                  </button>
-                                }
+                                <button
+                                  type="button"
+                                  (click)="removeOpcionCampo(campo, j)"
+                                  title="Quitar opción"
+                                  aria-label="Quitar opción"
+                                  class="p-1.5 text-rose-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 rounded-lg transition-colors cursor-pointer shrink-0"
+                                >
+                                  <lucide-icon [name]="XCircle" class="w-4 h-4"></lucide-icon>
+                                </button>
                               </div>
                             }
                           </div>

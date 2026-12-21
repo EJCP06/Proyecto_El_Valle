@@ -51,6 +51,8 @@ export class LoginComponent implements OnInit, OnDestroy {
   verificandoEstado = signal(true);
   accesoAdminMantenimiento = signal(false);
   private intervaloMantenimiento: ReturnType<typeof setInterval> | null = null;
+  private clicksAccesoAdmin = 0;
+  private timerAccesoAdmin: ReturnType<typeof setTimeout> | null = null;
 
   mostrarRecuperacion = signal(false);
   metodoRecuperacion = signal<'correo' | 'preguntas' | 'telegram' | null>(null);
@@ -140,11 +142,45 @@ export class LoginComponent implements OnInit, OnDestroy {
     return this.paso === 1 ? 'Ingresa tu correo' : this.paso === 2 ? 'Responde tus preguntas de seguridad' : 'Crea una nueva contraseña';
   }
 
+  onAnimacionMantenimientoClick(event: MouseEvent) {
+    if (!event.ctrlKey && !event.metaKey) {
+      this.clicksAccesoAdmin = 0;
+      if (this.timerAccesoAdmin) {
+        clearTimeout(this.timerAccesoAdmin);
+        this.timerAccesoAdmin = null;
+      }
+      return;
+    }
+
+    event.preventDefault();
+    this.clicksAccesoAdmin += 1;
+
+    if (this.timerAccesoAdmin) {
+      clearTimeout(this.timerAccesoAdmin);
+    }
+
+    if (this.clicksAccesoAdmin >= 3) {
+      this.clicksAccesoAdmin = 0;
+      this.timerAccesoAdmin = null;
+      this.accesoAdminMantenimiento.set(true);
+      return;
+    }
+
+    this.timerAccesoAdmin = setTimeout(() => {
+      this.clicksAccesoAdmin = 0;
+      this.timerAccesoAdmin = null;
+    }, 1500);
+  }
+
   ngOnDestroy() {
     this.detenerTemporizador();
     if (this.intervaloMantenimiento) {
       clearInterval(this.intervaloMantenimiento);
       this.intervaloMantenimiento = null;
+    }
+    if (this.timerAccesoAdmin) {
+      clearTimeout(this.timerAccesoAdmin);
+      this.timerAccesoAdmin = null;
     }
   }
 
