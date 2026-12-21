@@ -31,15 +31,25 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const esRutaPublicaAuth = PUBLIC_AUTH_PATHS.some((p) => req.url.includes(p));
       if (error.status === 401 && !esRutaPublicaAuth) {
         const code = error.error?.code;
-        if (code === 'SESSION_REVOKED' || code === 'SESSION_INACTIVE') {
+        if (code === 'PERMISSIONS_UPDATED' || code === 'SESSION_REVOKED' || code === 'SESSION_INACTIVE') {
           if (auth.isAuthenticated() && !auth.sessionAlertShown) {
             auth.markSessionAlertShown();
+            const isPerms = code === 'PERMISSIONS_UPDATED';
+            const isDark = document.documentElement.classList.contains('dark');
             Swal.fire({
-              title: code === 'SESSION_INACTIVE' ? 'Sesión terminada' : 'Sesión cerrada',
-              text: apiErrorMessage(error, 'Tu sesión fue cerrada porque iniciaste sesión en otro dispositivo.'),
-              icon: 'warning',
-              confirmButtonText: 'Entendido',
-              confirmButtonColor: '#2563eb',
+              title: isPerms
+                ? 'Permisos actualizados'
+                : code === 'SESSION_INACTIVE'
+                  ? 'Sesión terminada'
+                  : 'Sesión cerrada',
+              text: isPerms
+                ? 'Tus permisos fueron actualizados. Se cerrará tu sesión para que vuelvas a ingresar con los cambios aplicados.'
+                : apiErrorMessage(error, 'Tu sesión fue cerrada porque iniciaste sesión en otro dispositivo.'),
+              icon: isPerms ? 'info' : 'warning',
+              confirmButtonText: isPerms ? 'De acuerdo' : 'Entendido',
+              confirmButtonColor: isDark ? '#0D9488' : '#1B365D',
+              background: isDark ? '#111C33' : '#FFFFFF',
+              color: isDark ? '#F8FAFC' : '#0F172A',
               allowOutsideClick: false,
               allowEscapeKey: false,
             }).then(() => {

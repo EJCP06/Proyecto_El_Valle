@@ -133,10 +133,20 @@ export class SidebarComponent implements OnInit {
   }
 
   logout() {
+    if (this.logoutLoading()) return;
     this.logoutLoading.set(true);
-    this.auth.logout();
-    this.sidebarService.close();
-    this.logoutLoading.set(false);
-    this.router.navigate(["/login"]);
+    this.auth.logoutAsync().subscribe({
+      next: () => {
+        this.sidebarService.close();
+        this.logoutLoading.set(false);
+        this.router.navigate(["/login"]);
+      },
+      error: () => {
+        this.auth.logout(true);
+        this.sidebarService.close();
+        this.logoutLoading.set(false);
+        this.router.navigate(["/login"]);
+      },
+    });
   }
 }

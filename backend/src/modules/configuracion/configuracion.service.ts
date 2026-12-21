@@ -588,6 +588,55 @@ export class ConfiguracionService {
       /* si falla consulta de familias no bloquea las demás notificaciones */
     }
 
+    // 8. Reportes generados / exportados por otro rol (campana + correo + Telegram)
+    try {
+      const repAuditRes = await this.db.query(
+        `SELECT a.id, a.detalle, a.created_at,
+                actor.nombre AS actor_nombre, actor.rol AS actor_rol
+           FROM auditoria a
+           LEFT JOIN usuarios actor ON actor.id = a.usuario_id
+          WHERE a.accion = 'EXPORTAR REPORTE'
+            AND a.created_at >= NOW() - INTERVAL '14 days'
+            AND (a.usuario_id IS NULL OR a.usuario_id <> $1)
+            AND LOWER(COALESCE(actor.rol, '')) <> LOWER($2)
+          ORDER BY a.created_at DESC
+          LIMIT 10`,
+        [userId, rol],
+        { cache: false },
+      );
+
+      for (const r of repAuditRes.rows) {
+        let det: any = {};
+        if (r.detalle && typeof r.detalle === 'object') {
+          det = r.detalle;
+        } else if (typeof r.detalle === 'string') {
+          try {
+            det = JSON.parse(r.detalle);
+          } catch {
+            det = {};
+          }
+        }
+        const actor = r.actor_nombre || 'Un usuario';
+        const rolActor = r.actor_rol ? ` (${r.actor_rol})` : '';
+        const tituloRep = det.titulo || det.consulta || 'Reporte de comunidad';
+        const formato = String(det.formato || '').toUpperCase();
+        const inst = det.institucion ? ` para ${det.institucion}` : '';
+        const filasTxt = typeof det.filas === 'number' ? ` (${det.filas} registro(s))` : '';
+
+        notificaciones.push({
+          id: `audit-reporte-${r.id}`,
+          titulo: `Nuevo reporte generado${formato ? ' (' + formato + ')' : ''}`,
+          mensaje: `${actor}${rolActor} generó el reporte "${tituloRep}"${inst}${filasTxt}.`,
+          fecha: r.created_at,
+          tipo: 'reporte',
+          ruta: '/app/reportes',
+          activa: true,
+        });
+      }
+    } catch {
+      /* si falla consulta de reportes no bloquea las demás notificaciones */
+    }
+
     notificaciones.sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
 
     return { success: true, data: notificaciones };

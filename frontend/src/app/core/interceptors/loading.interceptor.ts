@@ -4,7 +4,7 @@ import { finalize } from 'rxjs';
 import { LoadingService } from '../services/loading.service';
 
 const MUTATION_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
-const IGNORED_PATHS = ['/auth/logout', '/reportes/consultas/'];
+const IGNORED_PATHS = ['/reportes/consultas/'];
 
 /**
  * Interceptor global: muestra automáticamente el overlay centrado "Cargando..."
@@ -23,7 +23,7 @@ export const loadingInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   const loading = inject(LoadingService);
-  loading.show('Cargando...');
+  loading.show(req.url.includes('/auth/logout') ? 'Cerrando sesión...' : 'Cargando...');
 
   return next(req).pipe(
     finalize(() => loading.hide()),

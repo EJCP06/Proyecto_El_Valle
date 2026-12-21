@@ -25,10 +25,10 @@ export class UsuariosService {
     private readonly permisos: PermissionService,
   ) {}
 
-  private async revocarSesionesUsuario(usuarioId: number): Promise<void> {
+  private async revocarSesionesUsuario(usuarioId: number, motivo: string | null = null): Promise<void> {
     const rev = await this.db.query(
-      'UPDATE sesiones_usuario SET revocada = true WHERE usuario_id = $1 AND revocada = false RETURNING jti',
-      [usuarioId],
+      'UPDATE sesiones_usuario SET revocada = true, motivo_revocacion = $2 WHERE usuario_id = $1 AND revocada = false RETURNING jti',
+      [usuarioId, motivo],
       { invalidarCache: false },
     );
     for (const row of rev.rows) {
@@ -266,6 +266,7 @@ export class UsuariosService {
     }
 
     await this.permisos.invalidar(id);
+    await this.revocarSesionesUsuario(id, 'PERMISSIONS_UPDATED');
 
     await this.audit.registrar({
       accion: 'ASIGNAR PERMISOS',
@@ -536,7 +537,9 @@ export class UsuariosService {
     }
 
     await this.permisos.invalidar(id);
-    if (activo === false || rol !== undefined || Boolean(password)) {
+    if (rol !== undefined) {
+      await this.revocarSesionesUsuario(id, 'PERMISSIONS_UPDATED');
+    } else if (activo === false || Boolean(password)) {
       await this.revocarSesionesUsuario(id);
     }
 

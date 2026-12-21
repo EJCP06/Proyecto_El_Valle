@@ -1,6 +1,8 @@
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../common/database/database.service';
 import { PermissionService } from '../../common/auth/permission.service';
+import { RedisService } from '../../common/cache/redis.service';
+import { SESSION_KEY } from '../../common/auth/auth.constants';
 import { AuditService } from '../../common/audit/audit.service';
 
 const ROLES_META: Record<
@@ -34,6 +36,7 @@ export class PermisologiaService {
   constructor(
     private readonly db: DatabaseService,
     private readonly permisos: PermissionService,
+    private readonly redis: RedisService,
     private readonly audit: AuditService,
   ) {}
 
@@ -231,8 +234,24 @@ export class PermisologiaService {
       client.release();
     }
 
-    // Invalidar caché de permisos en Redis para todos los usuarios del rol
+    // Invalidar caché de permisos en Redis y revocar sesiones activas de los usuarios afectados
     await Promise.all(usuariosAfectados.map((uid) => this.permisos.invalidar(uid)));
+
+    if (usuariosAfectados.length > 0) {
+      const revRes = await this.db.query(
+        `UPDATE sesiones_usuario
+            SET revocada = TRUE,
+                motivo_revocacion = 'PERMISSIONS_UPDATED'
+          WHERE usuario_id = ANY($1::int[])
+            AND revocada = FALSE
+          RETURNING jti`,
+        [usuariosAfectados],
+        { invalidarCache: false },
+      );
+      for (const row of revRes.rows) {
+        if (row.jti) await this.redis.del(SESSION_KEY(row.jti));
+      }
+    }
 
     await this.audit.registrar({
       accion: 'MODIFICAR',

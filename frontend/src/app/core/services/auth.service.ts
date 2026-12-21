@@ -1,6 +1,6 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { tap, catchError, switchMap } from 'rxjs/operators';
+import { tap, catchError, switchMap, map } from 'rxjs/operators';
 import { Observable, of } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
@@ -201,6 +201,24 @@ export class AuthService {
         .subscribe();
     }
 
+    this.limpiarSesionLocal();
+  }
+
+  logoutAsync(): Observable<void> {
+    const token = this._token();
+    if (!token) {
+      this.limpiarSesionLocal();
+      return of(void 0);
+    }
+
+    return this.http.post<ApiResponse<any>>(`${this.api}/auth/logout`, {}).pipe(
+      catchError(() => of(null)),
+      tap(() => this.limpiarSesionLocal()),
+      map(() => void 0),
+    );
+  }
+
+  private limpiarSesionLocal(): void {
     this._token.set(null);
     this._user.set(null);
     this._permissions.set([]);

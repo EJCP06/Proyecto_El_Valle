@@ -8,6 +8,7 @@ import { INACTIVIDAD_MS, SESSION_CACHE_TTL_S, SESSION_KEY } from './auth.constan
 interface SesionCache {
   usuarioId: number;
   revocada: boolean;
+  motivoRevocacion?: string | null;
   expiraEn: string;
   ultimaActividad: string;
 }
@@ -50,7 +51,7 @@ export class JwtAuthGuard implements CanActivate {
 
     if (!sesion) {
       const res = await this.db.query(
-        `SELECT usuario_id, revocada, expira_en, ultima_actividad
+        `SELECT usuario_id, revocada, motivo_revocacion, expira_en, ultima_actividad
            FROM sesiones_usuario WHERE jti = $1`,
         [jti],
         { cache: false },
@@ -62,6 +63,7 @@ export class JwtAuthGuard implements CanActivate {
       sesion = {
         usuarioId: row.usuario_id,
         revocada: row.revocada,
+        motivoRevocacion: row.motivo_revocacion ?? null,
         expiraEn: new Date(row.expira_en).toISOString(),
         ultimaActividad: new Date(row.ultima_actividad).toISOString(),
       };
@@ -72,6 +74,16 @@ export class JwtAuthGuard implements CanActivate {
     const expirada = new Date(sesion.expiraEn).getTime() <= ahora;
 
     if (sesion.revocada) {
+      if (sesion.motivoRevocacion === 'PERMISSIONS_UPDATED') {
+        throw new HttpException(
+          {
+            success: false,
+            code: 'PERMISSIONS_UPDATED',
+            message: 'Tus permisos fueron actualizados. Por seguridad, vuelve a iniciar sesión para aplicar los cambios.',
+          },
+          HttpStatus.UNAUTHORIZED,
+        );
+      }
       const fuePorInactividad = new Date(sesion.ultimaActividad).getTime() < ahora - INACTIVIDAD_MS;
       await this.audit.registrar({
         accion: fuePorInactividad ? 'SESIÓN REVOCADA POR INACTIVIDAD' : 'SESIÓN REVOCADA',
