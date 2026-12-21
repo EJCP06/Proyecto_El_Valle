@@ -37,6 +37,7 @@ import {
   AutocompleteSelectComponent,
   SelectOption,
 } from '../../shared/components/autocomplete-select/autocomplete-select.component';
+import { DatePickerComponent } from '../../shared/components/date-picker/date-picker.component';
 import {
   ColumnaTabla,
   TablaDinamicaComponent,
@@ -58,6 +59,7 @@ interface CampoFiltrableMeta {
     DecimalPipe,
     LucideAngularModule,
     AutocompleteSelectComponent,
+    DatePickerComponent,
     TablaDinamicaComponent,
   ],
   templateUrl: './reportes.component.html',
